@@ -81,10 +81,10 @@ const shotFor = (y, th, d) => { // th in radians, or 'auto' for a hood that pick
 const ZONE = { min: 20, max: 104 };   // shooting area of a fixed shooter: inches from the opening
 const sideMax = d => d < 40 ? 1.15 : d < 50 ? 1.9 : 2.7;   // how far to the side a ball still drops in, found by test shots: wider from further out
 const LIMITS = { speed: [2, 9], turn: [60, 720], rate: [0.5, 8], hop: [1, 24], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18] };
-const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two'], move: ['yes', 'no'], hood: ['set', 'auto'] };
+const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two', 'four'], move: ['yes', 'no'], hood: ['set', 'auto'] };
 const BASES = {
   star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
-  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'two', speed: 5.3, turn: 330, rate: 3.7, hop: 4, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
+  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'four', speed: 5.3, turn: 330, rate: 3.7, hop: 4, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
   // Measured from the team CAD: size, exit angle (77 degrees, out of the back), exit height, room for 4 pollen on the ramp. Speeds, range and rate are not in a CAD.
   v1: { name: '11138 V1', back: 5.9, p: { takes: 'pollen', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, len: 16.1, wid: 13.4, iw: 9.3, angle: 77, range: 38, ly: 9 } },
   cad: { name: 'Uploaded robot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'turret', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, len: 17.5, wid: 17.5, iw: 13, angle: 72, range: 40, ly: 14 } },
@@ -97,7 +97,7 @@ const cleanParams = (base, c = {}) => {
 };
 const makeSpec = (base, c) => {
   const p = cleanParams(base, c), B = BASES[base] || BASES.turret, s = { p, base, takes: p.takes, opp: p.opp === 'yes', mech: p.mech === 'yes', block: p.blocker === 'yes', fixed: p.shooter === 'fixed', face: p.face === 'front' ? 1 : -1, lift: p.lift === 'yes', hop: p.hold === 'all' ? 999 : p.hop, rate: p.rate, ly: p.ly, h: Math.max(base === 'star' ? 12.1 : 14.5, p.ly - 2),
-    vf: p.speed * 12, vs: p.speed * 12 * 0.81, w: p.turn * Math.PI / 180 / 0.72, hl: p.len / 2, hw: p.wid / 2, iw: p.iw / 2, back: B.back * p.len / B.p.len, th: p.angle * Math.PI / 180, range: p.range, align: p.align === 'yes', dual: p.intakes === 'two', move: p.move === 'yes', ang: p.hood === 'auto' ? 'auto' : p.angle * Math.PI / 180 };
+    vf: p.speed * 12, vs: p.speed * 12 * 0.81, w: p.turn * Math.PI / 180 / 0.72, hl: p.len / 2, hw: p.wid / 2, iw: p.iw / 2, back: B.back * p.len / B.p.len, th: p.angle * Math.PI / 180, range: p.range, align: p.align === 'yes', dual: p.intakes !== 'one', quad: p.intakes === 'four', move: p.move === 'yes', ang: p.hood === 'auto' ? 'auto' : p.angle * Math.PI / 180 };
   s.near = s.far = 0;
   for (let d = ZONE.min; d <= ZONE.max; d += 1) if (shotFor(s.ly, s.ang, d).ok) { if (!s.near) s.near = d; s.far = d; } else if (s.near) break;   // every distance this shooter can score from
   s.can = s.far - s.near > 4; s.range = clamp(s.range, s.near + 1, Math.max(s.near + 1, s.far - 1)); const q = shotFor(s.ly, s.ang, s.range); s.v = q.v; s.th = q.th; return s;
@@ -105,6 +105,9 @@ const makeSpec = (base, c) => {
 // Ball blocker: a board just inside the front of the robot that slides up and forward. R105 allows 18 x 24 x 29 in tall once the match has started, so it
 // stops at 28.9 in up and 4.35 in past the front (22.35 in on the longest robot). Folded it is inside the 18 in starting cube. t is half its thickness.
 const WALL = { lo: 3.4, tall: 14, up: 11.5, out: 5, back: 0.9, t: 0.25 };
+// Which floor intake a spot at (forward f, sideways l) belongs to: d = how far out from the robot's centre, w = how far along that intake, H = distance
+// to that bumper, W = half the bumper, iw = half the intake. side is 1 for the left and right intakes of a quad intake, k the direction.
+const intakeAt = (s, f, l) => s.quad && Math.abs(l) - s.hw > Math.abs(f) - s.hl ? { d: Math.abs(l), w: f, H: s.hw, W: s.hl, iw: Math.min(s.iw, s.hl - 0.25), k: l < 0 ? -1 : 1, side: 1 } : { d: s.dual ? Math.abs(f) : f, w: l, H: s.hl, W: s.hw, iw: s.iw, k: s.dual && f < 0 ? -1 : 1, side: 0 };
 const CORNER = 10;   // inches from both walls that count as a field corner
 const ARM = { reach: 4.85, see: 15.25 };   // past the front bumper
 const NIB = { reach: 3.4, side: 3, time: 1.2 };   // without the arm: bumper against the flower, and seconds for the floor intake to work one pollen out
@@ -574,15 +577,15 @@ class Sim {
     const it = r.intake = this.live() ? (c.intake === undefined ? 1 : c.intake) : 0; r.grab -= dt;
     if (it > 0 && !place && r.held.length < spec.hop) for (const b of this.balls) { // corner help: the walls stop the bumper short of a ball in a field corner, so the spinning rollers draw it out to the intake
       if (b.st !== 'free' || b.y > 4.5 || Math.abs(b.x) < HALF - CORNER || Math.abs(b.z) < HALF - CORNER || !this.takes(r, b) || b.ig === r.id) continue;
-      const X = b.x - r.x, Z = b.z - r.z, lf0 = X * ch + Z * sh, k = spec.dual && lf0 < 0 ? -1 : 1, lf = lf0 * k, ll = -X * sh + Z * ch;
-      if (lf < spec.hl - 3.8 || lf > spec.hl + spec.hw + 3 || Math.abs(ll) > spec.hw + 2.5) continue;
-      const df = (spec.hl + b.r - lf) * k, dl = clamp(ll, 1 - spec.iw, spec.iw - 1) - ll, d = Math.hypot(df, dl); if (d < 0.3) continue;
+      const X = b.x - r.x, Z = b.z - r.z, I = intakeAt(spec, X * ch + Z * sh, -X * sh + Z * ch);
+      if (I.d < I.H - 3.8 || I.d > I.H + I.W + 3 || Math.abs(I.w) > I.W + 2.5) continue;
+      const out = (I.H + b.r - I.d) * I.k, along = clamp(I.w, 1 - I.iw, I.iw - 1) - I.w, df = I.side ? along : out, dl = I.side ? out : along, d = Math.hypot(df, dl); if (d < 0.3) continue;
       const v = Math.min(34, d * 14), a = df / d * v, q = dl / d * v; b.vx = r.vx + a * ch - q * sh; b.vz = r.vz + a * sh + q * ch;
     }
     // drop-down flower arm: lowers by itself in front of a flower that has pollen at the bottom, and keeps working while the robot shoots
     const armF = spec.mech && it > 0 && !place && (r.held.length < spec.hop || want && r.arm > 0) ? this.flowers.find(f => { if (f.stack[0] ? f.stack[0].kind !== 'pollen' : !(this.o.stock && r.arm > 0)) return false; const L = this.flowerLocal(r, f); return L.f > spec.hl - 2.7 && L.f < spec.hl + ARM.see && Math.abs(L.l) < 9; }) : null;
     // no flower arm: the floor intake can still work the bottom pollen out, slowly, while the robot is pressed against the flower
-    const nibF = !spec.mech && spec.takes !== 'nectar' && it > 0 && !place && r.held.length < spec.hop ? this.flowers.find(f => { const b = f.stack[0], L = this.flowerLocal(r, f); return b && b.kind === 'pollen' && b.y - b.ty < 1.5 && (spec.dual ? Math.abs(L.f) : L.f) > spec.hl && (spec.dual ? Math.abs(L.f) : L.f) < spec.hl + NIB.reach && Math.abs(L.l) < Math.min(NIB.side, spec.iw); }) : null;
+    const nibF = !spec.mech && spec.takes !== 'nectar' && it > 0 && !place && r.held.length < spec.hop ? this.flowers.find(f => { const b = f.stack[0], L = this.flowerLocal(r, f), q = intakeAt(spec, L.f, L.l); return b && b.kind === 'pollen' && b.y - b.ty < 1.5 && q.d > q.H && q.d < q.H + NIB.reach && Math.abs(q.w) < Math.min(NIB.side, q.iw); }) : null;
     r.nib = nibF ? (r.nib || 0) + dt : Math.max(0, (r.nib || 0) - dt * 2);
     if (nibF) { if (!r.status) r.status = 'Intake pulling pollen, slow without a flower mech'; if (r.nib >= NIB.time) { const b = nibF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(nibF); r.nib = 0; r.grab = 0.14; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); } }
     r.arm = clamp(r.arm + (armF ? 3.2 : -3.2) * dt, 0, 1); r.pull = Math.max(0, (r.pull || 0) - 3.5 * dt);
@@ -590,8 +593,8 @@ class Sim {
     if (it > 0 && !place && r.held.length < spec.hop && r.grab <= 0) {
       for (const b of this.balls) {
         if (b.st !== 'free' || b.y > 4.5 || !this.takes(r, b) || b.ig === r.id) continue;
-        const X = b.x - r.x, Z = b.z - r.z, lf0 = X * ch + Z * sh, lf = spec.dual ? Math.abs(lf0) : lf0, ll = -X * sh + Z * ch;
-        if (lf > spec.hl - 3.8 && lf < spec.hl + b.r + 1.6 && Math.abs(ll) < spec.iw) { b.st = 'held'; r.held.push(b); r.grab = 0.14; this.ev('grab', { id: r.id }); break; }
+        const X = b.x - r.x, Z = b.z - r.z, I = intakeAt(spec, X * ch + Z * sh, -X * sh + Z * ch);
+        if (I.d > I.H - 3.8 && I.d < I.H + b.r + 1.6 && Math.abs(I.w) < I.iw) { b.st = 'held'; r.held.push(b); r.grab = 0.14; this.ev('grab', { id: r.id }); break; }
       }
       if (r.grab <= 0 && armF && r.arm >= 1) { // the arm is hooked behind the bottom pollen: drag it into the intake
         const L = this.flowerLocal(r, armF), b = armF.stack[0];
@@ -731,8 +734,8 @@ class Sim {
     const edge = 71 - Math.max(Math.abs(T.x), Math.abs(T.z)); // approach balls on a wall square to it
     if (edge < 9) { if (Math.abs(T.x) > Math.abs(T.z)) { nx = Math.sign(T.x); nz = 0; } else { nz = Math.sign(T.z); nx = 0; } }
     else if (Math.abs(T.z) < 28 && Math.abs(Math.abs(T.x) - 24.2) < 10) { nx = 0; nz = Math.abs(T.z) < 20 ? 0 : -Math.sign(T.z); if (!nz) { nx = Math.sign(24.2 - Math.abs(T.x)) * Math.sign(T.x); nz = 0; } }
-    let hd = Math.atan2(nz, nx); if (r.s.dual && Math.abs(wrap(hd - r.h)) > Math.PI / 2) hd = wrap(hd + Math.PI);   // back intake is closer
-    const e = Math.abs(wrap(hd - r.h)), back = e > 0.5 ? r.s.hl + 8.3 : r.s.hl - (r.skill === 3 ? 4 : 0.15), lim = HALF - r.s.hl - 0.2;
+    let hd = Math.atan2(nz, nx), edgeAt = r.s.hl; if (r.s.quad) { const n = Math.round(wrap(r.h - hd) / (Math.PI / 2)); hd = wrap(hd + n * Math.PI / 2); if (n % 2) edgeAt = r.s.hw; } else if (r.s.dual && Math.abs(wrap(hd - r.h)) > Math.PI / 2) hd = wrap(hd + Math.PI);   // back intake is closer
+    const e = Math.abs(wrap(hd - r.h)), back = e > 0.5 ? edgeAt + 8.3 : edgeAt - (r.skill === 3 ? 4 : 0.15), lim = HALF - edgeAt - 0.2;
     const gx = clamp(T.x - nx * back, -lim, lim), gz = clamp(T.z - nz * back, -lim, lim);
     return out({ ...this.goTo(r, gx, gz, hd, sp), intake: 1, shoot: snap });
   }

@@ -122,7 +122,7 @@ function addRollers(g, e) { // e = 1 front, -1 back
 function makeBot(r) {
   const g = new T.Group(), c = mat(r.a === 'red' ? RED : BLUE), u = {}; dyn.add(g);
   box(17, 0.5, 11, M.dark, 0, 2.6, 0, g);
-  for (const s of [-1, 1]) { box(17.2, 3, 0.3, M.alu, 0, 3, s * 5.9, g); box(17.2, 3, 0.3, M.alu, 0, 3, s * 8.55, g); box(9, 4.2, 0.3, c, -2.5, 9.2, s * 8.7, g); }
+  for (const s of [-1, 1]) { box(17.2, 3, 0.3, M.alu, 0, 3, s * 5.9, g); if (r.s.quad) box(17.2, 0.8, 0.3, M.alu, 0, 5.9, s * 8.55, g); else box(17.2, 3, 0.3, M.alu, 0, 3, s * 8.55, g); box(9, 4.2, 0.3, c, -2.5, 9.2, s * 8.7, g); }
   const num = tex(256, 128, (x, w, h) => { x.fillStyle = r.a === 'red' ? '#d3202e' : '#1c4fc4'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 92px Arial Narrow,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teamOf(r), w / 2, h / 2 + 5); });
   for (const s of [-1, 1]) { const p = mesh(new T.PlaneGeometry(8, 4), mat(0xffffff, { map: num }), -2.5, 9.2, s * 8.9, g, false); if (s < 0) p.rotation.y = Math.PI; }
   u.wheels = []; for (const x of [-6.4, 6.4]) for (const z of [-7.2, 7.2]) {
@@ -210,6 +210,7 @@ const clear = mat(0xe8f4ff, { transparent: true, opacity: 0.38, roughness: 0.15,
 const makeRobot = (r, model) => {
   const b = r.s.base, g = b === 'star' ? makeStar(r) : b === 'v1' ? makeV1(r) : b === 'cad' && model ? makeCad(r, model) : makeBot(r), d = BB.BASES[b].p, z = g.userData.size || [d.len, 0, d.wid];
   g.scale.set(r.s.p.len / z[0], 1, r.s.p.wid / z[2]);
+  if (r.s.quad) g.userData.sides = [-1, 1].map(s => { const q = new T.Group(); q.rotation.y = -s * Math.PI / 2; q.scale.set(z[2] / 17.5, 1, z[0] / 17.5); g.add(q); return addRollers(q, 1); });   // left and right intakes
   if (r.s.block) { // ball blocker: clear board in a coloured frame, on two rails
     const W = BB.WALL, w = new T.Group(), k = g.userData.wall = new T.Group(), hw = r.s.hw, c = mat(r.a === 'red' ? RED : BLUE); w.scale.set(1 / g.scale.x, 1, 1 / g.scale.z); w.position.x = (r.s.hl - W.back) / g.scale.x; g.add(w); w.add(k);
     for (const s of [-1, 1]) { box(0.4, W.tall, 0.7, M.alu, -0.45, W.lo + W.tall / 2, s * (hw - 0.4), w); box(0.5, W.tall, 0.7, c, 0, W.tall / 2, s * (hw - 0.35), k); box(W.out + 0.4, 0.6, 0.5, M.alu, -W.out / 2 - 0.2, 1.5, s * (hw - 0.4), k); }
@@ -220,7 +221,7 @@ const makeRobot = (r, model) => {
 function pose(g, r, dt) { // moving parts of one robot
   const u = g.userData, c = Math.cos(r.h), s = Math.sin(r.h), f = r.vx * c + r.vz * s, l = -r.vx * s + r.vz * c;
   u.wheels.forEach(w => { const x = Math.sign(w.position.x), z = Math.sign(w.position.z); w.rotation.z -= (f + l * x * z * -1 - r.w * z * 12) / 2.05 * dt; });
-  if (u.intake) u.intake.rotation.z += r.intake * dt * -16; if (u.intake2) u.intake2.rotation.z += r.intake * dt * 16; if (u.spin) for (const q of u.spin) q.rotation.z += r.intake * dt * -14;
+  if (u.intake) u.intake.rotation.z += r.intake * dt * -16; if (u.intake2) u.intake2.rotation.z += r.intake * dt * 16; if (u.sides) for (const q of u.sides) q.rotation.z += r.intake * dt * -16; if (u.spin) for (const q of u.spin) q.rotation.z += r.intake * dt * -14;
   if (u.fly) { if (u.cad && r.s.fixed) u.fly.rotation.z -= r.spin * 45 * dt; else if (u.fly.rotation.x) u.fly.rotation.y += r.spin * 45 * dt; }
   const a = r.arm * r.arm * (3 - 2 * r.arm), w = Math.sin(r.pull * Math.PI) * -0.18; u.drop.visible = r.s.mech; u.drop.rotation.z = u.ownArm ? a * -1.85 + w : 1.75 - a * 2.4 + w;
   if (u.side) u.side.forEach((k, i) => { k.rotation.y += r.intake * dt * (i ? 14 : -14); });
@@ -362,7 +363,7 @@ const setParam = (k, v) => { const r = robot(), p = { ...params(r), [k]: v }; if
 const timers = new Map(), later = (f, t = 400) => { clearTimeout(timers.get(f)); timers.set(f, setTimeout(f, t)); };
 const say = t => { $('io').textContent = t; };
 const SIMJS = document.querySelector('script[src^="sim.js"]').getAttribute('src');   // with its version number, so an old saved copy is never mixed in
-const KNOBS = [['h', 'Balls and flowers'], ['takes', 'Floor intake picks up', { pollen: 'Pollen only', nectar: 'Nectar only', both: 'Both' }], ['opp', 'Can pick up opponent’s nectar', { no: 'No', yes: 'Yes, not legal' }], ['mech', 'Flower mech, pulls pollen out of flowers', { yes: 'With', no: 'Without, slower' }], ['blocker', 'Ball blocker', { yes: 'With', no: 'Without' }], ['lift', 'Can put balls in flowers', { yes: 'Yes', no: 'No' }], ['intakes', 'Floor intakes', { one: 'Front only', two: 'Front and back' }], ['hold', 'How many balls it can hold', { set: 'Pick a number', all: 'Unlimited, not legal' }], ['hop', 'Balls it can hold', 1, v => v > 4 ? v + ', over the legal 4' : v], ['iw', 'Intake width', 0.1, v => v.toFixed(1) + ' in'],
+const KNOBS = [['h', 'Balls and flowers'], ['takes', 'Floor intake picks up', { pollen: 'Pollen only', nectar: 'Nectar only', both: 'Both' }], ['opp', 'Can pick up opponent’s nectar', { no: 'No', yes: 'Yes, not legal' }], ['mech', 'Flower mech, pulls pollen out of flowers', { yes: 'With', no: 'Without, slower' }], ['blocker', 'Ball blocker', { yes: 'With', no: 'Without' }], ['lift', 'Can put balls in flowers', { yes: 'Yes', no: 'No' }], ['intakes', 'Floor intakes', { one: 'Front only', two: 'Front and back', four: 'Quad, all 4 sides' }], ['hold', 'How many balls it can hold', { set: 'Pick a number', all: 'Unlimited, not legal' }], ['hop', 'Balls it can hold', 1, v => v > 4 ? v + ', over the legal 4' : v], ['iw', 'Intake width', 0.1, v => v.toFixed(1) + ' in'],
   ['h', 'Shooter'], ['shooter', 'Type', { turret: 'Turret', fixed: 'Fixed' }], ['face', 'Fixed shooter faces', { back: 'Back', front: 'Front' }], ['align', 'Limelight turns the robot to the hive', { yes: 'Yes', no: 'No' }], ['range', 'Favorite distance in auto', 1, v => v + ' in from the hive'], ['hood', 'Auto adjust launch angle', { auto: 'Yes', set: 'No, fixed angle' }], ['angle', 'Launch angle', 1, v => v + '°'], ['ly', 'Launch height', 0.5, v => v.toFixed(1) + ' in'], ['move', 'Shoot on the move', { yes: 'Yes', no: 'No, stop first' }], ['rate', 'Launch rate', 0.1, v => v.toFixed(1) + ' balls per second'],
   ['h', 'Drive'], ['speed', 'Drive speed', 0.1, v => v.toFixed(1) + ' ft/s'], ['turn', 'Turning speed', 5, v => v + '° per second'], ['len', 'Length', 0.1, v => v.toFixed(1) + ' in'], ['wid', 'Width', 0.1, v => v.toFixed(1) + ' in']];
 {
@@ -377,7 +378,7 @@ function syncKnobs() {
   const r = robot(), p = params(r), s = BB.makeSpec(r.base, p);
   for (const [k, , a, f] of KNOBS) if (k !== 'h') { if (typeof a === 'object') $(`k-${k}-${p[k]}`).checked = true; else { if (document.activeElement !== $('k-' + k)) $('k-' + k).value = p[k]; $('v-' + k).textContent = f(p[k]); } }
   for (const k of ['face', 'range', 'angle', 'align', 'hood']) $('f-' + k).hidden = k === 'hood' ? false : k === 'angle' ? p.hood === 'auto' : !s.fixed; $('f-hop').hidden = p.hold === 'all'; $('cant').hidden = s.can;
-  $('about').textContent = ABOUT[r.base] + ' ' + (s.takes === 'both' ? 'Picks up pollen and nectar.' : s.takes === 'pollen' ? 'Its floor intake takes pollen only.' : 'Its floor intake takes nectar only.') + (s.opp ? ' Also grabs the other alliance’s nectar.' : '') + (s.mech ? ' Its flower mech pulls pollen out of flowers.' : s.takes === 'nectar' ? ' No flower mech.' : ' No flower mech, so it pulls pollen out of flowers slowly: push its intake against one.') + (s.block ? ' Has a ball blocker (B) that rises to 28.9 in, inside the 18 × 24 × 29 in FTC limit.' : '') + (s.lift ? ' Can put balls in flowers: F for pollen, G for nectar.' + (s.takes === 'pollen' ? ' Owning a flower takes nectar, so set the intake to Both to score there.' : '') : ' Cannot put balls in flowers.') + (s.fixed && s.can ? ` Its fixed shooter launches out of the ${s.face < 0 ? 'back' : 'front'} and scores from ${s.near} to ${s.far} in away${p.hood === 'auto' ? ', changing its launch angle to suit' : ''}.` : '') + (s.can ? '' : ' Its shooter cannot reach the hive as set up now.');
+  $('about').textContent = ABOUT[r.base] + ' ' + (s.takes === 'both' ? 'Picks up pollen and nectar.' : s.takes === 'pollen' ? 'Its floor intake takes pollen only.' : 'Its floor intake takes nectar only.') + (s.quad ? ' Quad intake: collects from all four sides.' : '') + (s.opp ? ' Also grabs the other alliance’s nectar.' : '') + (s.mech ? ' Its flower mech pulls pollen out of flowers.' : s.takes === 'nectar' ? ' No flower mech.' : ' No flower mech, so it pulls pollen out of flowers slowly: push its intake against one.') + (s.block ? ' Has a ball blocker (B) that rises to 28.9 in, inside the 18 × 24 × 29 in FTC limit.' : '') + (s.lift ? ' Can put balls in flowers: F for pollen, G for nectar.' + (s.takes === 'pollen' ? ' Owning a flower takes nectar, so set the intake to Both to score there.' : '') : ' Cannot put balls in flowers.') + (s.fixed && s.can ? ` Its fixed shooter launches out of the ${s.face < 0 ? 'back' : 'front'} and scores from ${s.near} to ${s.far} in away${p.hood === 'auto' ? ', changing its launch angle to suit' : ''}.` : '') + (s.can ? '' : ' Its shooter cannot reach the hive as set up now.');
 }
 function showRobots() {
   const box = $('bots'), cur = robot(); cfg.bot = cur.id; box.textContent = '';
@@ -432,6 +433,7 @@ function drawPreview(dt) {
   c.getContext('2d').drawImage(gl.domElement, 0, gl.domElement.height - H * pr, W * pr, H * pr, 0, 0, c.width, c.height);
 }
 // ---- starting spot ---- the map is your half seen from your drivers: up is toward the other alliance, right is toward the audience
+if (!cfg.quad) { cfg.quad = 1; const m = cfg.mods.turret; if (m && m.p && m.p.intakes === 'two') m.p.intakes = 'four'; save(); }   // the turret bot's intake used to be front and back; do this once
 if (cfg.start && !(Number.isFinite(cfg.start.at) && Number.isFinite(cfg.start.h))) cfg.start = null;
 const startNow = () => { const r = robot(), s = BB.makeSpec(r.base, params(r)), p = BB.startPose(s, 'red', cfg.start), deg = Math.round(p.h * 180 / Math.PI); return { s, p, at: cfg.start ? cfg.start.at : 4 * 72 + p.x, h: cfg.start ? cfg.start.h : deg }; };
 const facing = d => ['away from your drivers', 'away and right', 'right', 'back and right', 'back at your drivers', 'back and left', 'left', 'away and left'][Math.round(((d % 360) + 360) % 360 / 45) % 8];
