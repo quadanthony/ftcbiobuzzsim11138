@@ -106,10 +106,10 @@ fieldset:disabled .seg{opacity:.45}
 <div id="hud" hidden>
  <div id="bar"><div id="strip"><b><i>FTC</i>CANOPY</b><span>Biobuzz robot simulator</span><span id="mname"></span><b>BIOBUZZ</b></div><div id="bug"><div id="rp" class="pan"></div><div id="rt" class="tms"><span></span><span></span></div><div id="rs" class="sc"></div><div id="ck"><span id="ckico"></span><b id="clk"></b></div><div id="bs" class="sc"></div><div id="bt" class="tms"><span></span><span></span></div><div id="bp" class="pan"></div></div></div>
  <div id="deck"><div id="slots"></div><div id="hv"><div id="hv-red"><b>Red hive</b><span></span><span></span><i><em></em></i></div><div id="hv-blue"><b>Blue hive</b><span></span><span></span><i><em></em></i></div></div><div id="msg"></div></div>
- <div id="keys"><b>WASD</b><span>drive</span><b>Q E / ← →</b><span>turn</span><b>Space</b><span>launch at hive</span><b>F</b><span>pollen into flower</span><b>G</b><span>nectar into flower</span><b>X</b><span>spit out</span><b>T</b><span>intake on or off</span><b>R</b><span>restart</span><b>Shift</b><span>slow drive</span><b>C</b><span>camera</span></div>
+ <div id="keys"><b>WASD</b><span>drive</span><b>Q E / ← →</b><span>turn</span><b>Space</b><span>launch at hive</span><b>F</b><span>pollen into flower</span><b>G</b><span>nectar into flower</span><b>X</b><span>spit out</span><b>T</b><span>intake on or off</span><b>B</b><span>ball blocker up or down</span><b>R</b><span>restart</span><b>Shift</b><span>slow drive</span><b>C</b><span>camera</span></div>
  <div id="pts" class="ways" hidden></div>
  <div id="tools"><button id="bpts" aria-controls="pts">Points</button><button id="bcam">Camera</button><button id="bmute">Sound on</button><button id="bpause">Pause</button></div>
- <div id="pads"><div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div><div class="act"><button data-k="KeyF">Pollen in</button><button data-k="KeyG">Nectar in</button><button data-k="KeyX">Spit</button><button data-k="Space">Launch</button></div></div>
+ <div id="pads"><div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div><div class="act"><button data-k="KeyF">Pollen in</button><button data-k="KeyG">Nectar in</button><button data-k="KeyX">Spit</button><button data-k="KeyB" id="padwall">Blocker</button><button data-k="Space">Launch</button></div></div>
 </div>
 <div id="toast" aria-live="polite"></div>
 <main class="sheet" id="home">
@@ -137,6 +137,7 @@ fieldset:disabled .seg{opacity:.45}
    <fieldset><legend>Who can join</legend><div class="seg" data-n="mpub" data-o="off:Private, code only|on:Public, on the list"></div></fieldset>
    <fieldset><legend>Empty spots</legend><div class="seg" data-n="mfill" data-o="on:Computer robots|off:Leave empty"></div></fieldset>
    <fieldset><legend>Computer robots</legend><div class="seg" data-n="mlevel" data-o="0:Rookie|1:State|2:Worlds"></div></fieldset>
+   <fieldset><legend>Pollen and nectar on the field</legend><div class="seg" data-n="mstock" data-o="off:Normal|on:Unlimited"></div></fieldset>
    <button type="button" class="go" id="mpstart">Start</button>
    <p class="note">The match runs on your computer, so keep this page open.</p>
   </div>
@@ -173,12 +174,13 @@ fieldset:disabled .seg{opacity:.45}
   <label class="rng" for="shead"><span>Facing</span><b id="v-shead"></b><input type="range" id="shead" min="-180" max="180" step="5"></label>
   <button type="button" class="go alt" id="sreset">Use the usual spot</button></fieldset>
  <fieldset class="solo"><legend>Opponents</legend><div class="seg" data-n="level" data-o="0:Rookie|1:State|2:Worlds"></div></fieldset>
+ <fieldset class="solo"><legend>Pollen and nectar on the field</legend><div class="seg" data-n="stock" data-o="off:Normal|on:Unlimited"></div><p class="note" style="padding-top:5px">Unlimited keeps putting new balls on the field and in the flowers, so you never run out. Just for fun, not a real FTC rule.</p></fieldset>
  <fieldset><legend>Launcher</legend><div class="seg" data-n="aim" data-o="auto:AprilTag auto-aim|manual:Manual aim"></div></fieldset>
  <fieldset id="fire"><legend>Autoscorer</legend><div class="seg" data-n="fire" data-o="off:Off, I shoot|on:Shoot when it can"></div><p class="note" id="firenote" style="padding-top:5px"></p></fieldset>
  <fieldset><legend>Your auto period</legend><div class="seg" data-n="autop" data-o="run:Score all it can|drive:Drive it yourself|none:Sit still"></div><p class="note" style="padding-top:5px">Real FTC rules do not let you drive during auto.</p></fieldset>
  <fieldset><legend>Steering</legend><div class="seg" data-n="steer" data-o="field:Field-centric|robot:Robot-centric"></div></fieldset>
  <section class="ways" id="ways"></section>
- <div class="keys2"><b>Gamepad</b><span>Left stick drives, right stick turns, RT launches, A pollen, B nectar, X spits, LB slow, Y camera</span><b>Manual aim</b><span>Point the robot at the cell, ↑ ↓ set launch speed</span></div>
+ <div class="keys2"><b>Gamepad</b><span>Left stick drives, right stick turns, RT launches, A pollen, B nectar, X spits, LB slow, RB ball blocker, Y camera</span><b>Manual aim</b><span>Point the robot at the cell, ↑ ↓ set launch speed</span></div>
  <p class="note" id="best"></p>
  <p class="note">Unofficial fan project. Field sizes, staging, timing and points come from the 2026–27 competition manual (Team Update 14). The match sounds follow the manual’s audio cue table but are recreated here, not the official recordings. The StarterBot’s size comes from goBILDA’s guide; its launch angle and range are estimates. The 11138 V1 comes from the team’s CAD; its speeds and shooting distance are estimates. Not affiliated with FIRST or goBILDA.</p>
 </form>

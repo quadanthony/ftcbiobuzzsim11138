@@ -12,7 +12,7 @@ function pack(sim) { // returns { b: base64 field, s: status lines }
   b8(sim.robots.length);
   for (const r of sim.robots) {
     b8(r.seat); pos(r.x); pos(r.z); ang(r.h); ang(r.tur); unit((r.hood || 1) / 2); unit(r.arm); unit(r.lift); unit(r.spin); unit(r.pull || 0); b8(r.intake + 1); b8((r.w + 16) * 7.9); b16(r.shots);
-    b8((r.left ? 1 : 0) + (r.parked ? 2 : 0) + (r.sol && r.sol.ok ? 4 : 0) + (r.ai ? 8 : 0)); b8(r.held.length); for (const b of r.held) b8(b.id);
+    b8((r.left ? 1 : 0) + (r.parked ? 2 : 0) + (r.sol && r.sol.ok ? 4 : 0) + (r.ai ? 8 : 0) + (r.wall > 0.5 ? 16 : 0)); b8(r.held.length); for (const b of r.held) b8(b.id);
   }
   b8(sim.balls.length);
   for (const b of sim.balls) { b8(STATE.indexOf(b.st) + 4 * COL.indexOf(b.col)); if (b.st === 'free' || b.st === 'flower') { pos(b.x); pos(b.z); b16((b.y + 5) * 200); } }
@@ -26,7 +26,7 @@ function unpack(m) { // throws on a damaged message
   for (const a of ['red', 'blue']) { const q = o.score[a] = {}; for (const k of SCORE) q[k] = b16(); }
   for (let k = b8(); k > 0; k--) {
     const r = { seat: b8(), x: pos(), z: pos(), h: ang(), tur: ang(), hood: unit() * 2, arm: unit(), lift: unit(), spin: unit(), pull: unit(), intake: b8() - 1, w: b8() / 7.9 - 16, shots: b16() }, f = b8();
-    r.left = !!(f & 1); r.parked = !!(f & 2); r.ok = !!(f & 4); r.ai = !!(f & 8); r.held = []; for (let q = b8(); q > 0; q--) r.held.push(b8()); const s = m.s && m.s[o.robots.length]; r.status = typeof s === 'string' ? s.slice(0, 80) : ''; o.robots.push(r);
+    r.left = !!(f & 1); r.parked = !!(f & 2); r.ok = !!(f & 4); r.ai = !!(f & 8); r.up = !!(f & 16); r.held = []; for (let q = b8(); q > 0; q--) r.held.push(b8()); const s = m.s && m.s[o.robots.length]; r.status = typeof s === 'string' ? s.slice(0, 80) : ''; o.robots.push(r);
   }
   for (let k = b8(); k > 0; k--) { const f = b8(), st = STATE[f & 3], b = { st, col: COL[f >> 2] || 'yellow' }; if (st === 'free' || st === 'flower') { b.x = pos(); b.z = pos(); b.y = b16() / 200 - 5; } o.balls.push(b); }
   return o;
@@ -45,7 +45,7 @@ function show(sim, A, B, k, dt) { // draw the moment k of the way from message A
   for (const q of B.robots) {
     const r = sim.robots.find(o => o.seat === q.seat), p = A.robots.find(o => o.seat === q.seat) || q; if (!r) continue; const x = mix(p.x, q.x, k), z = mix(p.z, q.z, k);
     if (dt > 0) { r.vx = lim((x - r.x) / dt, -200, 200); r.vz = lim((z - r.z) / dt, -200, 200); } r.x = x; r.z = z; r.h = turn(p.h, q.h, k); r.tur = turn(p.tur, q.tur, k);
-    for (const f of ['hood', 'arm', 'lift', 'spin', 'pull', 'w']) r[f] = mix(p[f], q[f], k); r.intake = q.intake; r.shots = q.shots; r.left = q.left; r.parked = q.parked; r.ai = q.ai;
+    for (const f of ['hood', 'arm', 'lift', 'spin', 'pull', 'w']) r[f] = mix(p[f], q[f], k); r.wall = lim((r.wall || 0) + (q.up ? 4 : -4) * dt, 0, 1); r.intake = q.intake; r.shots = q.shots; r.left = q.left; r.parked = q.parked; r.ai = q.ai;
     r.held = q.held.map(id => sim.balls[id]).filter(Boolean); r.sol = q.ok ? { ok: true } : q.status[0] === '~' ? { why: q.status.slice(1) } : null; r.status = q.status[0] === '~' ? '' : q.status;
   }
 }
@@ -67,7 +67,7 @@ class Ghost {
   }
 }
 const num = (v, a, b) => { v = +v; return Number.isFinite(v) ? lim(v, a, b) : 0; };
-const cleanInput = q => { q = Array.isArray(q) ? q : []; return { f: num(q[0], -1, 1), s: num(q[1], -1, 1), r: num(q[2], -1, 1), shoot: !!q[3], placeP: !!q[4], placeN: !!q[5], intake: num(q[6], -1, 1), power: num(q[7], 150, 330) || 205, world: !!q[8] }; };
+const cleanInput = q => { q = Array.isArray(q) ? q : []; return { f: num(q[0], -1, 1), s: num(q[1], -1, 1), r: num(q[2], -1, 1), shoot: !!q[3], placeP: !!q[4], placeN: !!q[5], intake: num(q[6], -1, 1), power: num(q[7], 150, 330) || 205, world: !!q[8], block: !!q[9] }; };
 const cleanSeat = (q, BB) => { // another player's robot and settings: nothing in it is trusted
   q = q && typeof q === 'object' ? q : {}; const bot = typeof q.bot === 'string' && Object.prototype.hasOwnProperty.call(BB.BASES, q.bot) ? q.bot : 'turret', st = q.startAt;
   return { bot, params: BB.cleanParams(bot, q.params), autoAim: q.autoAim !== false, playerAuto: !!q.playerAuto, playerDrive: !!q.playerDrive, playerFire: !!q.playerFire, startAt: st && Number.isFinite(st.at) && Number.isFinite(st.h) ? { at: lim(st.at, 0, BB.START_LEN), h: lim(st.h, -180, 180) } : null, name: cleanName(q.name), team: String(q.team || '').replace(/\D/g, '').slice(0, 5) };

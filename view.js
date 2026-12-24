@@ -206,9 +206,16 @@ function makeCad(r, model) {
   q.matrixAutoUpdate = false; q.matrix.copy(m4); g.add(q); for (const p of cadParts(model.parts)) mesh(p.g, cadMat, 0, 0, 0, q); q.scale.set(1, 1, 1);
   const f = new T.Group(); f.scale.set(B.size[0] / 17.5, 1, B.size[2] / 17.5); g.add(f); addArm(f, u); marks(g); extras(r, g, u); g.userData = u; u.size = B.size; return g;
 }
+const clear = mat(0xe8f4ff, { transparent: true, opacity: 0.38, roughness: 0.15, depthWrite: false });
 const makeRobot = (r, model) => {
   const b = r.s.base, g = b === 'star' ? makeStar(r) : b === 'v1' ? makeV1(r) : b === 'cad' && model ? makeCad(r, model) : makeBot(r), d = BB.BASES[b].p, z = g.userData.size || [d.len, 0, d.wid];
-  g.scale.set(r.s.p.len / z[0], 1, r.s.p.wid / z[2]); return g;
+  g.scale.set(r.s.p.len / z[0], 1, r.s.p.wid / z[2]);
+  if (r.s.block) { // ball blocker: clear board in a coloured frame, on two rails
+    const W = BB.WALL, w = new T.Group(), k = g.userData.wall = new T.Group(), hw = r.s.hw, c = mat(r.a === 'red' ? RED : BLUE); w.scale.set(1 / g.scale.x, 1, 1 / g.scale.z); w.position.x = (r.s.hl - W.back) / g.scale.x; g.add(w); w.add(k);
+    for (const s of [-1, 1]) { box(0.4, W.tall, 0.7, M.alu, -0.45, W.lo + W.tall / 2, s * (hw - 0.4), w); box(0.5, W.tall, 0.7, c, 0, W.tall / 2, s * (hw - 0.35), k); box(W.out + 0.4, 0.6, 0.5, M.alu, -W.out / 2 - 0.2, 1.5, s * (hw - 0.4), k); }
+    for (const y of [0.35, W.tall - 0.35]) box(0.5, 0.7, hw * 2 - 1.4, c, 0, y, 0, k); box(0.2, W.tall - 1.4, hw * 2 - 1.4, clear, 0, W.tall / 2, 0, k, false); k.position.y = W.lo;
+  }
+  return g;
 };
 function pose(g, r, dt) { // moving parts of one robot
   const u = g.userData, c = Math.cos(r.h), s = Math.sin(r.h), f = r.vx * c + r.vz * s, l = -r.vx * s + r.vz * c;
@@ -217,6 +224,7 @@ function pose(g, r, dt) { // moving parts of one robot
   if (u.fly) { if (u.cad && r.s.fixed) u.fly.rotation.z -= r.spin * 45 * dt; else if (u.fly.rotation.x) u.fly.rotation.y += r.spin * 45 * dt; }
   const a = r.arm * r.arm * (3 - 2 * r.arm), w = Math.sin(r.pull * Math.PI) * -0.18; u.drop.visible = r.s.mech; u.drop.rotation.z = u.ownArm ? a * -1.85 + w : 1.75 - a * 2.4 + w;
   if (u.side) u.side.forEach((k, i) => { k.rotation.y += r.intake * dt * (i ? 14 : -14); });
+  if (u.wall) u.wall.position.set(BB.WALL.out * (r.wall || 0), BB.WALL.lo + BB.WALL.up * (r.wall || 0), 0);
   if (u.tur) { u.tur.rotation.y = -r.tur; u.hood.rotation.z = r.hood || 1; } if (u.arm) { u.arm.position.y = 11 + r.lift * 13.4; u.chute.rotation.z = -0.35 * r.lift; }
 }
 // where the balls sit inside each robot: forward, sideways, up
@@ -246,11 +254,11 @@ function draw(dt) {
   sim.hives.forEach((h, i) => { hiveG[i].rotation.x = -h.th; });
   sim.robots.forEach((r, i) => {
     const g = botG[i]; g.position.set(r.x, 0, r.z); g.rotation.y = -r.h; pose(g, r, dt);
-    const c = Math.cos(r.h), s = Math.sin(r.h), slot = SLOTS[r.s.base]; r.held.forEach((b, k) => { let [a, d, y] = slot[k % slot.length]; y += 2.9 * Math.floor(k / slot.length); a *= g.scale.x; d *= g.scale.z; b.x = r.x + a * c - d * s; b.z = r.z + a * s + d * c; b.y = y; });
+    const c = Math.cos(r.h), s = Math.sin(r.h), slot = SLOTS[r.s.base]; r.held.forEach((b, k) => { let [a, d, y] = slot[k % slot.length]; y += 2.9 * Math.floor(k / slot.length); a *= g.scale.x; d *= g.scale.z; b.x = r.x + a * c - d * s; b.z = r.z + a * s + d * c; b.y = y; b.deep = k >= 24; });
   });
   for (const b of sim.balls) {
     let m = ballG[b.id]; if (!m) { m = ballG[b.id] = new T.Mesh(bGeo[b.kind], bMat[b.col]); m.castShadow = m.receiveShadow = true; m.rotation.set(b.id, b.id * 2, 0); dyn.add(m); }
-    m.visible = b.st !== 'out'; m.position.set(b.x, b.y, b.z);
+    m.visible = b.st !== 'out' && !(b.st === 'held' && b.deep); m.position.set(b.x, b.y, b.z);
     if (b.st === 'free') { const v = Math.hypot(b.vx, b.vz); if (v > 0.5) { ax.set(b.vz / v, 0, -b.vx / v); m.quaternion.premultiply(qd.setFromAxisAngle(ax, v / b.r * dt)); } }
   }
   const P = view.p || (view.p = new T.Vector3()), L = view.l || (view.l = new T.Vector3()), r = sim.me, sd = sideOf(sim.o.alliance), narrow = cam.aspect < 1;
@@ -296,34 +304,35 @@ const hush = () => { if (bus) { bus.gain.value = 0; bus.disconnect(); bus = null
 const cue = n => { if (!ac || mute) return; if (!bus) { bus = ac.createGain(); bus.connect(ac.destination); } CUES[n](ac, bus, ac.currentTime + 0.02); };
 const speak = (t, beep) => { if (mute) return; if (talk && window.SpeechSynthesisUtterance && talk.getVoices().length) try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 1.1; talk.speak(u); return; } catch (e) {} if (beep) tone(660, 0.18, 0.12); };   // no voice on this device: the countdown beeps instead
 if (talk) try { talk.getVoices(); } catch (e) {}
-const sfx = { start: () => { if (sim.o.mode === 'match') cue('charge'); else { tone(440, 0.25, 0.12); setTimeout(() => tone(660, 0.6, 0.12), 230); } }, shot: () => tone(210, 0.13, 0.11, 'triangle', 70), grab: () => tone(520, 0.06, 0.05, 'triangle', 760), flower: () => tone(700, 0.2, 0.1, 'sine', 1050),
+const sfx = { start: () => { if (sim.o.mode === 'match') cue('charge'); else { tone(440, 0.25, 0.12); setTimeout(() => tone(660, 0.6, 0.12), 230); } }, shot: () => tone(210, 0.13, 0.11, 'triangle', 70), block: () => tone(180, 0.12, 0.12, 'square', 120), grab: () => tone(520, 0.06, 0.05, 'triangle', 760), flower: () => tone(700, 0.2, 0.1, 'sine', 1050),
   tip: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.3, 0.09, 'triangle'), i * 80)), bump: e => { const n = performance.now(); if (n - lastB > 45) { lastB = n; tone(150 + Math.random() * 90, 0.05, Math.min(0.05, e.v / 4000), 'triangle'); } }, crash: () => tone(75, 0.14, 0.12, 'sawtooth', 45),
   autoEnd: () => cue('buzzer3'), count: e => speak(e.n > 3 ? 'Drivers, pick up your controllers' : String(e.n), e.n <= 3), teleop: () => cue('bells3'), endgame: () => cue('chime'), twenty: () => cue('train'), end: () => cue('buzzerEnd'), foul: () => tone(240, 0.5, 0.1, 'square', 160) };
 
 // ---- input ----
-const keys = new Set(), sticks = { sl: [0, 0], sr: [0, 0] }; let intakeOn = true, padY = false, padStart = false;
+const keys = new Set(), sticks = { sl: [0, 0], sr: [0, 0] }; let intakeOn = true, wallUp = false, padB = false, padY = false, padStart = false;
+const flipWall = () => { if (watching || mp.on && mp.watch) return; if (!sim.me.s.block) { toast('This robot has no ball blocker. Add one under Adjust this robot'); return; } wallUp = !wallUp; toast('Ball blocker ' + (wallUp ? 'up' : 'down')); };
 const GAME = ['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 addEventListener('keydown', e => {
   if (e.code === 'KeyR' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !planning && !mp.code && (playing || !$('end').hidden)) { restart(); return; }
   if (!playing) return; if (GAME.includes(e.code)) e.preventDefault(); if (e.repeat) return; keys.add(e.code);
-  if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyT') { intakeOn = !intakeOn; toast('Intake ' + (intakeOn ? 'on' : 'off')); } if (e.code === 'KeyM') setMute(); if (e.code === 'KeyP' || e.code === 'Escape') setPause(!pauseOpen);
+  if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyT') { intakeOn = !intakeOn; toast('Intake ' + (intakeOn ? 'on' : 'off')); } if (e.code === 'KeyB' && !e.metaKey && !e.ctrlKey) flipWall(); if (e.code === 'KeyM') setMute(); if (e.code === 'KeyP' || e.code === 'Escape') setPause(!pauseOpen);
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); if (playing && sim.live() && !mp.on) setPause(true); });
 for (const id of ['sl', 'sr']) { const el = $(id), k = el.firstElementChild; const mv = e => { const b = el.getBoundingClientRect(); let x = (e.clientX - b.left) / 62 - 1, y = (e.clientY - b.top) / 62 - 1; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } sticks[id] = [x, y]; k.style.transform = `translate(${x * 37}px,${y * 37}px)`; }, up = () => { sticks[id] = [0, 0]; k.style.transform = ''; }; el.onpointerdown = e => { el.setPointerCapture(e.pointerId); mv(e); }; el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) mv(e); }; el.onpointerup = el.onpointercancel = up; }
-for (const b of document.querySelectorAll('.act button')) { b.onpointerdown = e => { b.setPointerCapture(e.pointerId); keys.add(b.dataset.k); }; b.onpointerup = b.onpointercancel = () => keys.delete(b.dataset.k); }
+for (const b of document.querySelectorAll('.act button')) { b.onpointerdown = e => { b.setPointerCapture(e.pointerId); keys.add(b.dataset.k); if (b.dataset.k === 'KeyB') flipWall(); }; b.onpointerup = b.onpointercancel = () => keys.delete(b.dataset.k); }
 function input() {
   const K = (...c) => c.some(k => keys.has(k)) ? 1 : 0, dz = v => Math.abs(v) < 0.1 ? 0 : v; let up = K('KeyW') - K('KeyS') - sticks.sl[1], rt = K('KeyD') - K('KeyA') + sticks.sl[0], turn = K('KeyE', 'ArrowRight') - K('KeyQ', 'ArrowLeft') + sticks.sr[0];
   let shoot = K('Space'), pp = K('KeyF'), pn = K('KeyG'), spit = K('KeyX'), slow = K('ShiftLeft', 'ShiftRight');
   const g = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
-  if (g) { const B = i => g.buttons[i] && g.buttons[i].pressed; up -= dz(g.axes[1]); rt += dz(g.axes[0]); turn += dz(g.axes[2] || 0); shoot = shoot || B(7); pp = pp || B(0); pn = pn || B(1); spit = spit || B(2); slow = slow || B(4); if (B(3) && !padY) nextCam(); padY = B(3); if (B(9) && !padStart) setPause(!pauseOpen); padStart = B(9); }
+  if (g) { const B = i => g.buttons[i] && g.buttons[i].pressed; up -= dz(g.axes[1]); rt += dz(g.axes[0]); turn += dz(g.axes[2] || 0); shoot = shoot || B(7); pp = pp || B(0); pn = pn || B(1); spit = spit || B(2); slow = slow || B(4); if (B(3) && !padY) nextCam(); padY = B(3); if (B(5) && !padB) flipWall(); padB = B(5); if (B(9) && !padStart) setPause(!pauseOpen); padStart = B(9); }
   if (cfg.aim === 'manual') sim.me.power = clamp(sim.me.power + (K('ArrowUp') - K('ArrowDown')) * 0.5, 150, 330);
   const n = Math.hypot(up, rt); if (n > 1) { up /= n; rt /= n; } const q = slow ? 0.4 : 1; let f = up, s = rt, world = 0;
   if (cfg.steer === 'field' && view.mode !== 'chase') { const sd = -sideOf(sim.o.alliance), vx = up * sd, vz = rt * sd, c = Math.cos(sim.me.h), d = Math.sin(sim.me.h); f = vx * c + vz * d; s = -vx * d + vz * c; if (mp.on && !mp.host) { world = 1; f = vx; s = vz; } }
-  return { world, f: f * q, s: s * q, r: clamp(turn, -1, 1) * 0.72 * q, shoot, placeP: pp && !pn, placeN: pn, intake: spit ? -1 : intakeOn ? 1 : 0 };
+  return { world, f: f * q, s: s * q, r: clamp(turn, -1, 1) * 0.72 * q, shoot, placeP: pp && !pn, placeN: pn, intake: spit ? -1 : intakeOn ? 1 : 0, block: wallUp };
 }
 
 // ---- interface ----
-const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', mpub: 'off' }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', mpub: 'off', stock: 'off', mstock: 'off', bestu: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 if (!cfg.mods || typeof cfg.mods !== 'object') cfg.mods = {};
 if (cfg.bot === 'custom') { cfg.mods.turret = { name: 'Custom', p: BB.cleanParams('turret', { takes: cfg.takes, shooter: cfg.shooter, face: cfg.face, lift: cfg.lift, speed: cfg.speed, turn: cfg.turn, rate: cfg.rate }) }; cfg.bot = 'turret'; } // older saved settings
 for (const k of ['takes', 'shooter', 'face', 'lift', 'speed', 'turn', 'rate']) delete cfg[k];
@@ -352,7 +361,7 @@ const saveShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(mine.
 const setParam = (k, v) => { const r = robot(), p = { ...params(r), [k]: v }; if (r.built) { cfg.mods[r.id] = { ...cfg.mods[r.id], p }; save(); } else { r.p = p; later(saveShelf); } stale(); syncKnobs(); later(buildPreview, 60); };
 const timers = new Map(), later = (f, t = 400) => { clearTimeout(timers.get(f)); timers.set(f, setTimeout(f, t)); };
 const say = t => { $('io').textContent = t; };
-const KNOBS = [['h', 'Balls and flowers'], ['takes', 'Floor intake picks up', { pollen: 'Pollen only', nectar: 'Nectar only', both: 'Both' }], ['opp', 'Can pick up opponent’s nectar', { no: 'No', yes: 'Yes, not legal' }], ['mech', 'Flower mech, pulls pollen out of flowers', { yes: 'With', no: 'Without' }], ['lift', 'Can put balls in flowers', { yes: 'Yes', no: 'No' }], ['intakes', 'Floor intakes', { one: 'Front only', two: 'Front and back' }], ['hop', 'Balls it can hold', 1, v => v > 4 ? v + ', over the legal 4' : v], ['iw', 'Intake width', 0.1, v => v.toFixed(1) + ' in'],
+const KNOBS = [['h', 'Balls and flowers'], ['takes', 'Floor intake picks up', { pollen: 'Pollen only', nectar: 'Nectar only', both: 'Both' }], ['opp', 'Can pick up opponent’s nectar', { no: 'No', yes: 'Yes, not legal' }], ['mech', 'Flower mech, pulls pollen out of flowers', { yes: 'With', no: 'Without' }], ['blocker', 'Ball blocker', { yes: 'With', no: 'Without' }], ['lift', 'Can put balls in flowers', { yes: 'Yes', no: 'No' }], ['intakes', 'Floor intakes', { one: 'Front only', two: 'Front and back' }], ['hold', 'How many balls it can hold', { set: 'Pick a number', all: 'Unlimited, not legal' }], ['hop', 'Balls it can hold', 1, v => v > 4 ? v + ', over the legal 4' : v], ['iw', 'Intake width', 0.1, v => v.toFixed(1) + ' in'],
   ['h', 'Shooter'], ['shooter', 'Type', { turret: 'Turret', fixed: 'Fixed' }], ['face', 'Fixed shooter faces', { back: 'Back', front: 'Front' }], ['align', 'Limelight turns the robot to the hive', { yes: 'Yes', no: 'No' }], ['range', 'Favorite distance in auto', 1, v => v + ' in from the hive'], ['hood', 'Auto adjust launch angle', { auto: 'Yes', set: 'No, fixed angle' }], ['angle', 'Launch angle', 1, v => v + '°'], ['ly', 'Launch height', 0.5, v => v.toFixed(1) + ' in'], ['move', 'Shoot on the move', { yes: 'Yes', no: 'No, stop first' }], ['rate', 'Launch rate', 0.1, v => v.toFixed(1) + ' balls per second'],
   ['h', 'Drive'], ['speed', 'Drive speed', 0.1, v => v.toFixed(1) + ' ft/s'], ['turn', 'Turning speed', 5, v => v + '° per second'], ['len', 'Length', 0.1, v => v.toFixed(1) + ' in'], ['wid', 'Width', 0.1, v => v.toFixed(1) + ' in']];
 {
@@ -366,8 +375,8 @@ const KNOBS = [['h', 'Balls and flowers'], ['takes', 'Floor intake picks up', { 
 function syncKnobs() {
   const r = robot(), p = params(r), s = BB.makeSpec(r.base, p);
   for (const [k, , a, f] of KNOBS) if (k !== 'h') { if (typeof a === 'object') $(`k-${k}-${p[k]}`).checked = true; else { if (document.activeElement !== $('k-' + k)) $('k-' + k).value = p[k]; $('v-' + k).textContent = f(p[k]); } }
-  for (const k of ['face', 'range', 'angle', 'align', 'hood']) $('f-' + k).hidden = k === 'hood' ? false : k === 'angle' ? p.hood === 'auto' : !s.fixed; $('cant').hidden = s.can;
-  $('about').textContent = ABOUT[r.base] + ' ' + (s.takes === 'both' ? 'Picks up pollen and nectar.' : s.takes === 'pollen' ? 'Its floor intake takes pollen only.' : 'Its floor intake takes nectar only.') + (s.opp ? ' Also grabs the other alliance’s nectar.' : '') + (s.mech ? ' Its flower mech pulls pollen out of flowers.' : ' No flower mech.') + (s.lift ? ' Can put balls in flowers: F for pollen, G for nectar.' + (s.takes === 'pollen' ? ' Owning a flower takes nectar, so set the intake to Both to score there.' : '') : ' Cannot put balls in flowers.') + (s.fixed && s.can ? ` Its fixed shooter launches out of the ${s.face < 0 ? 'back' : 'front'} and scores from ${s.near} to ${s.far} in away${p.hood === 'auto' ? ', changing its launch angle to suit' : ''}.` : '') + (s.can ? '' : ' Its shooter cannot reach the hive as set up now.');
+  for (const k of ['face', 'range', 'angle', 'align', 'hood']) $('f-' + k).hidden = k === 'hood' ? false : k === 'angle' ? p.hood === 'auto' : !s.fixed; $('f-hop').hidden = p.hold === 'all'; $('cant').hidden = s.can;
+  $('about').textContent = ABOUT[r.base] + ' ' + (s.takes === 'both' ? 'Picks up pollen and nectar.' : s.takes === 'pollen' ? 'Its floor intake takes pollen only.' : 'Its floor intake takes nectar only.') + (s.opp ? ' Also grabs the other alliance’s nectar.' : '') + (s.mech ? ' Its flower mech pulls pollen out of flowers.' : ' No flower mech.') + (s.block ? ' Has a ball blocker (B) that rises to 28.9 in, inside the 18 × 24 × 29 in FTC limit.' : '') + (s.lift ? ' Can put balls in flowers: F for pollen, G for nectar.' + (s.takes === 'pollen' ? ' Owning a flower takes nectar, so set the intake to Both to score there.' : '') : ' Cannot put balls in flowers.') + (s.fixed && s.can ? ` Its fixed shooter launches out of the ${s.face < 0 ? 'back' : 'front'} and scores from ${s.near} to ${s.far} in away${p.hood === 'auto' ? ', changing its launch angle to suit' : ''}.` : '') + (s.can ? '' : ' Its shooter cannot reach the hive as set up now.');
 }
 function showRobots() {
   const box = $('bots'), cur = robot(); cfg.bot = cur.id; box.textContent = '';
@@ -447,7 +456,7 @@ $('sat').max = BB.START_LEN; $('sat').oninput = e => setStart({ at: +e.target.va
 let result = null, simJob = 0;
 function stale() { result = null; simJob++; $('simout').hidden = $('watch').hidden = true; $('bsim').disabled = false; $('bsim').textContent = 'Simulate best possible score'; $('simnote').textContent = 'Plays full matches with a driver who never misses, never hesitates and has the field alone.'; }
 $('bsim').onclick = async () => {
-  stale(); const r = robot(), p = params(r), id = simJob, plans = BB.planRuns(p).map(q => ({ ...q, startAt: cfg.start })), out = [], total = plans.length, left = plans.slice(); $('bsim').disabled = true;
+  stale(); const r = robot(), p = params(r), id = simJob, plans = BB.planRuns(p).map(q => ({ ...q, startAt: cfg.start, stock: cfg.stock === 'on' })), out = [], total = plans.length, left = plans.slice(); $('bsim').disabled = true;
   if (!BB.makeSpec(r.base, p).can) $('simnote').textContent = 'This shooter cannot reach the hive, so expect only parking points.';
   const show = () => { $('bsim').textContent = `Playing match ${Math.min(total, out.length + 1)} of ${total}`; }; show();
   const lane = () => new Promise(done => { // one background worker; falls back to this page if workers are blocked
@@ -460,13 +469,13 @@ $('bsim').onclick = async () => {
   if (id !== simJob) return; out.sort((a, b) => b.score.total - a.score.total); result = out[0]; const s = result.score, box = $('simout'); box.textContent = '';
   const add = (t, v, tag = 'div') => { const d = document.createElement(tag), a = document.createElement('span'), b = document.createElement('b'); a.textContent = t; b.textContent = v; d.append(a, b); box.append(d); }, big = document.createElement('strong'); big.textContent = s.total + ' points'; box.append(big);
   add(`Auto hive tips (${s.autoTips})`, s.autoTips * 20); add(`Teleop hive tips (${s.teleTips})`, s.teleTips * 20); add('Leaving and parking', s.leave + s.autoPark + s.park); if (s.flower + s.bottom) add('Flowers', s.flower + s.bottom); if (s.cell) add('Left in the raised cell', s.cell); if (s.garden) add('Garden', s.garden);
-  $('simnote').textContent = `Best of ${total} perfect matches by ${nameOf(r)} alone, with no partner and no fouls. It launched ${result.shots} balls.`; box.hidden = $('watch').hidden = false; $('bsim').disabled = false; $('bsim').textContent = 'Simulate again';
+  $('simnote').textContent = `Best of ${total} perfect matches by ${nameOf(r)} alone, with no partner and no fouls${result.opts.stock ? ', and unlimited pollen and nectar' : ''}. It launched ${result.shots} balls.`; box.hidden = $('watch').hidden = false; $('bsim').disabled = false; $('bsim').textContent = 'Simulate again';
 };
 let playing = false, paused = false, ended = false, watching = false;
 const fireRow = () => { $('fire').disabled = cfg.aim === 'manual'; $('firenote').textContent = cfg.aim === 'manual' ? 'Needs AprilTag auto-aim.' : 'Shoots by itself whenever the ball will go in. You just drive and collect.'; };
-for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset.n; d.innerHTML = d.dataset.o.split('|').map(o => { const [v, t] = o.split(':'); return `<label><input type="radio" id="${n}-${v}" name="${n}" value="${v}"${String(cfg[n]) === v ? ' checked' : ''}><span>${t}</span></label>`; }).join(''); d.onchange = e => { cfg[n] = e.target.value; save(); fireRow(); if (n === 'mlevel' || n === 'mfill' || n === 'mpub') mp.publish(); if (n === 'alliance') { stale(); buildPreview(); } }; }
+for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset.n; d.innerHTML = d.dataset.o.split('|').map(o => { const [v, t] = o.split(':'); return `<label><input type="radio" id="${n}-${v}" name="${n}" value="${v}"${String(cfg[n]) === v ? ' checked' : ''}><span>${t}</span></label>`; }).join(''); d.onchange = e => { cfg[n] = e.target.value; save(); fireRow(); if (n === 'mlevel' || n === 'mfill' || n === 'mpub' || n === 'mstock') mp.publish(); if (n === 'stock') { stale(); bestLine(); } if (n === 'alliance') { stale(); buildPreview(); } }; }
 fireRow();
-showRobots(); const bestLine = () => { $('best').textContent = cfg.best ? 'Your best alliance score: ' + cfg.best : ''; };
+showRobots(); const bestLine = () => { const u = cfg.stock === 'on', v = u ? cfg.bestu : cfg.best; $('best').textContent = v ? `Your best alliance score${u ? ' with unlimited balls' : ''}: ${v}` : ''; };
 const toast = (t, c = '') => { const p = document.createElement('p'); p.textContent = t; p.className = c; $('toast').append(p); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => p.remove(), 2300); };
 const CAMS = ['driver', 'chase', 'top'], CN = { driver: 'Driver station camera', chase: 'Chase camera, robot-centric steering', top: 'Overhead camera' };
 const nextCam = () => { view.mode = CAMS[(CAMS.indexOf(view.mode) + 1) % 3]; toast(CN[view.mode]); };
@@ -494,10 +503,10 @@ const play = async watch => {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
   const R = robot(); watching = !!(watch && watch.opts);
   if (watching) lastRun = watch.opts;
-  const o = watching ? null : { bot: R.base, params: params(R), mode: cfg.mode, alliance: cfg.alliance, level: +cfg.level, autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, seed: (Math.random() * 1e6 | 0) + 1 };
+  const o = watching ? null : { bot: R.base, params: params(R), mode: cfg.mode, alliance: cfg.alliance, level: +cfg.level, autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, stock: cfg.stock === 'on', seed: (Math.random() * 1e6 | 0) + 1 };
   if (o && cfg.mode === 'match' && cfg.autop === 'run') { const B = ['go', 'again', 'restart'].map($), T = B.map(b => b.textContent); planning = true; B.forEach(b => { b.disabled = true; b.textContent = 'Rehearsing auto'; }); const was = $('menu').hidden; try { Object.assign(o, await rehearse(o)); } finally { planning = false; B.forEach((b, i) => { b.disabled = false; b.textContent = T[i]; }); } if ($('menu').hidden !== was) return; }   // left the screen while it was thinking
   load(watching ? { ...watch.opts, model: R.model } : { ...o, model: R.model });
-  playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; keys.clear(); $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
+  playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
   hush(); sim.start(); toast(watching ? 'Perfect driver, alone on the field' : cfg.mode === 'match' ? (cfg.autop === 'run' ? 'Auto: your robot runs its own program' : cfg.autop === 'drive' ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds') : 'Free practice: no clock', 'h');
 };
 $('menu').onsubmit = e => { e.preventDefault(); if (mp.code) { mp.me(); screen('mp'); } else play(); }; $('again').onclick = $('restart').onclick = () => mp.on ? mp.toLobby() : restart(); $('watch').onclick = () => { if (result) play(result); }; $('quit').onclick = $('quit2').onclick = () => mp.on ? mp.leave() : demo('menu'); $('resume').onclick = () => setPause(false);
@@ -543,7 +552,7 @@ function results(high) { // laid out like the results screen shown at FTC events
 }
 let wasHigh = false; $('bdet').onclick = () => { details = !details; $('end').classList.toggle('more', details); results(wasHigh); };
 function finish() {
-  ended = true; const S = sim.score, a = sim.o.alliance; wasHigh = !watching && !mp.on && S[a].total > (cfg.best || 0); if (!watching && !mp.on) { cfg.best = Math.max(cfg.best || 0, S[a].total); cfg.played = (cfg.played || 0) + 1; save(); }
+  ended = true; const S = sim.score, a = sim.o.alliance, hi = sim.o.stock ? 'bestu' : 'best'; wasHigh = !watching && !mp.on && S[a].total > (cfg[hi] || 0); if (!watching && !mp.on) { cfg[hi] = Math.max(cfg[hi] || 0, S[a].total); cfg.played = (cfg.played || 0) + 1; save(); }
   $('et').textContent = watching ? 'Best Possible Score' : mp.on ? 'Online Match' : 'Match ' + cfg.played; results(wasHigh);
   $('efoul').textContent = watching ? 'The perfect driver had the field alone.' : mp.on && !mp.host ? 'The host can take everyone back to the lobby.' : mp.watch && mp.on ? 'You watched this match.' : '';
   $('again').hidden = mp.on && !mp.host; $('again').textContent = mp.on ? 'Back to lobby' : watching ? 'Watch again' : 'Play again'; $('quit2').textContent = mp.on ? 'Leave match' : 'Back to setup'; $('end').hidden = false; $('end').scrollTop = 0;
@@ -567,7 +576,7 @@ function hud() {
   const S = sim.score, r = sim.me, c = Math.max(0, sim.phase === 'practice' ? Math.floor(sim.clock) : Math.ceil(sim.clock - 1e-6));
   bug(S, c);
   $('slots').className = r.s.hop > 4 ? 'many' : '';
-  $('slots').innerHTML = Array.from({ length: r.s.hop }, (_, i) => `<i class="${r.held[i] ? r.held[i].col[0] : ''}"></i>`).join('');
+  $('slots').innerHTML = Array.from({ length: r.s.hop > 24 ? Math.min(24, r.held.length) : r.s.hop }, (_, i) => `<i class="${r.held[i] ? r.held[i].col[0] : ''}"></i>`).join('') + (r.s.hop > 24 ? `<b>${r.held.length} on board</b>` : '');
   const set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   for (const a of ['red', 'blue']) { // balls in each hive's raised cell, and how close their weight is to tipping it
     const h = sim.hives.find(h => h.a === a), el = $('hv-' + a), st = h.stable; let n = 0, g = 0;
@@ -638,7 +647,7 @@ Object.assign(mp, {
   who(id) { const p = mp.r && mp.r.peers().find(p => p.peer === id); return p ? NET.cleanSeat(p.presence.me, BB) : null; },
   publish() { // host: who sits where
     if (!mp.host) return; if (!mp.seats.includes(mp.id()) && mp.id()) mp.seats[mp.seats.indexOf(null)] = mp.id();
-    mp.advert(); mp.share({ host: 1, st: mp.on ? 'play' : 'lobby', seats: mp.seats, lvl: +cfg.mlevel, fill: cfg.mfill === 'on' }); mp.draw();
+    mp.advert(); mp.share({ host: 1, st: mp.on ? 'play' : 'lobby', seats: mp.seats, lvl: +cfg.mlevel, fill: cfg.mfill === 'on', stock: cfg.mstock === 'on' }); mp.draw();
   },
   sit(n) { if (mp.on) return; if (mp.host) { if (!mp.seats[n]) { mp.seats[mp.seats.indexOf(mp.id())] = null; mp.seats[n] = mp.id(); mp.publish(); } } else mp.share({ want: { n, k: Math.random() } }); },
   peers(c) {
@@ -656,20 +665,20 @@ Object.assign(mp, {
     const h = all.find(p => mp.hostId ? p.peer === mp.hostId : p.presence.host === 1 && !p.sameTab);
     if (!h) { if (mp.hostId && !mp.hostLeft) { mp.hostLeft = performance.now(); const r = mp.r; setTimeout(() => { if (mp.r === r && mp.hostLeft) mp.leave('The host left, so the match is over.'); }, 5000); } return; }
     if (Array.isArray(h.presence.out) && h.presence.out.includes(mp.id())) { mp.leave('The host removed you from this match.'); return; }
-    mp.hostId = h.peer; mp.hostLeft = 0; const s = h.presence, was = mp.lobby && mp.lobby.st; mp.lobby = { st: s.st === 'play' ? 'play' : 'lobby', seats: [0, 1, 2, 3].map(n => Array.isArray(s.seats) && typeof s.seats[n] === 'string' ? s.seats[n] : null), lvl: s.lvl, fill: !!s.fill };
+    mp.hostId = h.peer; mp.hostLeft = 0; const s = h.presence, was = mp.lobby && mp.lobby.st; mp.lobby = { st: s.st === 'play' ? 'play' : 'lobby', seats: [0, 1, 2, 3].map(n => Array.isArray(s.seats) && typeof s.seats[n] === 'string' ? s.seats[n] : null), lvl: s.lvl, fill: !!s.fill, stock: !!s.stock };
     if (mp.lobby.st === 'lobby') { if (mp.on) { mp.on = false; mp.mid = 0; demo('mp'); } if (!playing) mpSay(''); mp.draw(); return; }
     if (s.set && s.set.mid !== mp.mid) mp.begin(s.set); if (mp.on) mp.hear(s); if (was !== 'play') mp.draw();
   },
   start() { // host presses Start
     if (!mp.host || mp.on) return; const seats = mp.seats.map(id => { const w = id && mp.who(id); return w ? NET.slimSeat(w, BB) : cfg.mfill === 'on' ? null : false; });
-    const set = { mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 2) }; mp.begin(set); if (!mp.on) return; mp.advert(); sim.start(); const o = { host: 1, st: 'play', seats: mp.seats, set, lvl: set.lvl, fill: cfg.mfill === 'on' }; mp.fixed = new TextEncoder().encode(JSON.stringify(o)).length; mp.share({ ...o, me: null, n: 0, m: null, ev: [] });
+    const set = { mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 2), stock: cfg.mstock === 'on' }; mp.begin(set); if (!mp.on) return; mp.advert(); sim.start(); const o = { host: 1, st: 'play', seats: mp.seats, set, lvl: set.lvl, fill: cfg.mfill === 'on' }; mp.fixed = new TextEncoder().encode(JSON.stringify(o)).length; mp.share({ ...o, me: null, n: 0, m: null, ev: [] });
   },
   begin(set) { // everyone builds the same field
     const seats = [0, 1, 2, 3].map(n => { const q = Array.isArray(set.seats) ? set.seats[n] : null; return q ? NET.cleanSeat(q, BB) : q === false ? false : null; }), mine = (mp.host ? mp.seats : mp.lobby.seats).indexOf(mp.id()); if (!seats.some(q => q !== false)) return;
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
     Object.assign(mp, { mid: set.mid, on: true, snaps: [], log: [], later: [], ghost: null, n: 0, heard: 0, acc: 0, lastTick: performance.now(), watch: mine < 0 || !seats[mine] }); watching = false; hush();
-    load({ seats, mine, alliance: mine >= 2 ? 'blue' : 'red', level: clamp(+set.lvl || 0, 0, 2), seed: set.mid % 1e6 + 1, model: robot().model });
-    playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; keys.clear(); for (const k of ['home', 'menu', 'mp', 'end', 'pause']) $(k).hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
+    load({ seats, mine, alliance: mine >= 2 ? 'blue' : 'red', level: clamp(+set.lvl || 0, 0, 2), stock: !!set.stock, seed: set.mid % 1e6 + 1, model: robot().model });
+    playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); for (const k of ['home', 'menu', 'mp', 'end', 'pause']) $(k).hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
     toast(mp.watch ? 'You are watching this match' : `You are ${SEATS[mine]}. ` + (cfg.autop === 'run' ? 'Auto: your robot drives itself' : cfg.autop === 'drive' ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds'), 'h');
   },
   toLobby() { if (!mp.host) return; mp.on = false; mp.mid = 0; mp.share({ set: null, m: null, ev: null, n: null, ack: null }); const here = new Set(mp.r.peers().map(p => p.peer).filter(id => !mp.banned.has(id))); mp.seats = mp.seats.map(id => here.has(id) ? id : null); mp.placed.clear(); demo('mp'); mp.me(); mp.publish(); },
@@ -706,7 +715,7 @@ Object.assign(mp, {
     while (mp.later.length && mp.later[0].at <= now) { const e = mp.later.shift().e; if (e.type === 'done') { sim.tally = () => {}; sim.rank(); } sim.events.push(e); }
   },
   sendInput(now) {
-    const c = input(), z = v => Math.round(v * 100) / 100, a = [z(c.f), z(c.s), z(c.r), c.shoot ? 1 : 0, c.placeP ? 1 : 0, c.placeN ? 1 : 0, c.intake, Math.round(sim.me.power), c.world ? 1 : 0], k = JSON.stringify(a);
+    const c = input(), z = v => Math.round(v * 100) / 100, a = [z(c.f), z(c.s), z(c.r), c.shoot ? 1 : 0, c.placeP ? 1 : 0, c.placeN ? 1 : 0, c.intake, Math.round(sim.me.power), c.world ? 1 : 0, c.block ? 1 : 0], k = JSON.stringify(a);
     if (now - mp.lastAt < 33 || k === mp.last && now - mp.lastAt < 200) return; mp.last = k; mp.lastAt = now; mp.share({ in: a, q: ++mp.q }); if (mp.ghost) { mp.ghost.sent.set(mp.q, now); if (mp.ghost.sent.size > 80) mp.ghost.sent.delete(mp.ghost.sent.keys().next().value); }
   },
   lost() { return !mp.host && mp.snaps.length && performance.now() - mp.snaps[mp.snaps.length - 1].at > 1500 && !ended ? 'Waiting for the host…' : ''; },
@@ -714,7 +723,7 @@ Object.assign(mp, {
     mp.people(); const inLobby = !!mp.code; $('mphome').textContent = inLobby ? 'Leave this match' : 'Back to home'; $('mpenter').hidden = inLobby; $('mplobby').hidden = !inLobby; if (!inLobby) return;
     $('mpcode').textContent = mp.code; const seats = mp.host ? mp.seats : mp.lobby ? mp.lobby.seats : [null, null, null, null], fill = mp.host ? cfg.mfill === 'on' : !!(mp.lobby && mp.lobby.fill), me = mp.id();
     document.querySelectorAll('#mpseats button').forEach((b, n) => { const id = seats[n], w = id && mp.who(id); b.children[1].textContent = w ? w.name + (id === me ? ' (you)' : '') : fill ? 'Computer' : 'Empty'; b.children[2].textContent = w ? (w.team ? w.team + ', ' : '') + BB.BASES[w.bot].name : 'Tap to sit here'; b.disabled = !!id; b.classList.toggle('mine', !!id && id === me); });
-    const people = seats.filter(Boolean).length; $('mphost').hidden = !mp.host; $('mpwait').hidden = mp.host; $('mpwait').textContent = !mp.hostId && !mp.host ? 'Looking for the host…' : mp.lobby && mp.lobby.st === 'play' ? 'A match is being played.' : 'Waiting for the host to start the match.'; $('mpstart').textContent = people > 1 ? `Start with ${people} players` : 'Start alone';
+    const people = seats.filter(Boolean).length; $('mphost').hidden = !mp.host; $('mpwait').hidden = mp.host; $('mpwait').textContent = !mp.hostId && !mp.host ? 'Looking for the host…' : mp.lobby && mp.lobby.st === 'play' ? 'A match is being played.' : 'Waiting for the host to start the match.' + (mp.lobby && mp.lobby.stock ? ' Unlimited pollen and nectar is on.' : ''); $('mpstart').textContent = people > 1 ? `Start with ${people} players` : 'Start alone';
   }
 });
 mp.reset(); $('mpseats').innerHTML = SEATS.map((n, i) => `<button type="button" class="${i < 2 ? 'red' : 'blue'}"><b>${n}</b><span></span><small></small></button>`).join(''); document.querySelectorAll('#mpseats button').forEach((b, n) => { b.onclick = () => mp.sit(n); });
