@@ -284,12 +284,13 @@ function draw(dt) {
   let fov = 50, k = 6;
   if (!playing) { view.t += dt * (reduce ? 0 : 0.09); const R = 205; P.set(Math.cos(view.t + 0.9) * R, 92, Math.sin(view.t + 0.9) * R); L.set(0, 22, 0); k = 99; fov = 46; }
   else if (view.mode === 'driver') { P.set(sd * (narrow ? 215 : 132), narrow ? 150 : 80, 0); L.set(sd * 6, 14, 0); fov = narrow ? 66 : 58; }
+  else if (view.mode === 'crowd') { P.set(0, 52, 238); L.set(0, 23, 0); fov = clamp(Math.atan(0.4 / cam.aspect) * 360 / Math.PI, 34, 76); }   // a seat in the third row, over the heads in front
   else if (view.mode === 'top') { P.set(sd * 14, narrow ? 260 : 178, 0); L.set(0, 0, 0); fov = narrow ? 62 : 52; }
   else { P.set(r.x - Math.cos(r.h) * 46, 40, r.z - Math.sin(r.h) * 46); L.set(r.x + Math.cos(r.h) * 34, 17, r.z + Math.sin(r.h) * 34); fov = 62; k = 7; }
   const e = view.first ? 1 : 1 - Math.exp(-k * dt); cam.position.lerp(P, e); view.look.lerp(L, e); view.first = false; cam.lookAt(view.look);
   { const w = innerWidth, h = innerHeight, o = playing && !$('hud').hidden && innerWidth > 820 ? Math.round($('bar').offsetHeight * 0.42) : 0; if (view.off !== o + ':' + w + ':' + h) { view.off = o + ':' + w + ':' + h; if (o) cam.setViewOffset(w, h, 0, o, w, h); else cam.clearViewOffset(); } }
   if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
-  for (const a of ['red', 'blue']) for (const p of crew[a]) p.visible = !(playing && a === sim.o.alliance && view.mode !== 'top' && true);
+  for (const a of ['red', 'blue']) for (const p of crew[a]) p.visible = !(playing && a === sim.o.alliance && view.mode !== 'top' && view.mode !== 'crowd');
   gl.render(scene, cam);
 }
 const fit = () => { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
@@ -505,8 +506,10 @@ for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset
 fireRow();
 showRobots(); const bestKey = (solo, stock) => 'best' + (solo ? 't' : '') + (stock ? 'u' : ''), bestLine = () => { const u = cfg.stock === 'on', t = cfg.mode === 'timed', v = cfg[bestKey(t, u)]; $('best').textContent = v ? `Your best ${t ? 'timed practice' : 'alliance'} score${u ? ' with unlimited balls' : ''}: ${v}` : ''; };
 const toast = (t, c = '') => { const p = document.createElement('p'); p.textContent = t; p.className = c; $('toast').append(p); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => p.remove(), 2300); };
-const CAMS = ['driver', 'chase', 'top'], CN = { driver: 'Driver station camera', chase: 'Chase camera, robot-centric steering', top: 'Overhead camera' };
-const nextCam = () => { view.mode = CAMS[(CAMS.indexOf(view.mode) + 1) % 3]; toast(CN[view.mode]); };
+const CAMS = ['driver', 'chase', 'top'], CN = { driver: 'Driver station camera', chase: 'Chase camera, robot-centric steering', top: 'Overhead camera', crowd: 'Audience camera' };
+const nextCam = () => { const L = mp.on && mp.watch ? ['crowd', ...CAMS] : CAMS; view.mode = L[(L.indexOf(view.mode) + 1) % L.length]; toast(CN[view.mode]); };
+// Not on an alliance: you sit in the audience and your camera starts there. Back on a robot, the camera you had before returns.
+const takeSeat = sit => { document.body.classList.toggle('sit', sit); if (sit === !!view.sat) return; view.sat = sit; if (sit) { view.back = view.mode; view.mode = 'crowd'; } else view.mode = view.back || 'driver'; view.first = true; };
 const setMute = () => { mute = !mute; $('bmute').textContent = mute ? 'Sound off' : 'Sound on'; if (mute) hush(); };
 const setPause = p => { if (!playing || ended) return; if (mp.on) { $('ptitle').textContent = 'Match menu'; $('restart').hidden = !mp.host; $('restart').textContent = mp.tour ? 'Stop this match without a score' : 'End match, back to lobby'; $('quit').textContent = mp.tour ? 'Leave tournament' : 'Leave match'; pauseOpen = p; $('pause').hidden = !p; keys.clear(); return; } $('ptitle').textContent = 'Paused'; $('restart').hidden = false; $('restart').textContent = 'Restart'; $('quit').textContent = 'Back to setup'; pauseOpen = paused = p; $('pause').hidden = !p; keys.clear(); if (p) hush(); };
 let pauseOpen = false, at = 'home';
@@ -535,7 +538,7 @@ const play = async watch => {
   if (o && cfg.mode !== 'practice' && cfg.autop === 'run') { const B = ['go', 'again', 'restart'].map($), T = B.map(b => b.textContent); planning = true; B.forEach(b => { b.disabled = true; b.textContent = 'Rehearsing auto'; }); const was = $('menu').hidden; try { Object.assign(o, await rehearse(o)); } finally { planning = false; B.forEach((b, i) => { b.disabled = false; b.textContent = T[i]; }); } if ($('menu').hidden !== was) return; }   // left the screen while it was thinking
   load(watching ? { ...watch.opts, model: R.model } : { ...o, model: R.model });
   playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
-  hush(); sim.start(); if (!watching && cfg.mode !== 'practice') gradeStart(); toast(watching ? 'Perfect driver, alone on the field' : cfg.mode !== 'practice' ? (cfg.autop === 'run' ? 'Auto: your robot runs its own program' : cfg.autop === 'drive' ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds') : 'Free practice: no clock', 'h');
+  takeSeat(false); hush(); sim.start(); if (!watching && cfg.mode !== 'practice') gradeStart(); toast(watching ? 'Perfect driver, alone on the field' : cfg.mode !== 'practice' ? (cfg.autop === 'run' ? 'Auto: your robot runs its own program' : cfg.autop === 'drive' ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds') : 'Free practice: no clock', 'h');
 };
 $('menu').onsubmit = e => { e.preventDefault(); if (mp.code) { mp.me(); screen('mp'); } else play(); }; $('again').onclick = $('restart').onclick = () => mp.on ? mp.toLobby() : restart(); $('watch').onclick = () => { if (result) play(result); }; $('quit').onclick = $('quit2').onclick = () => mp.on ? mp.leave() : demo('menu'); $('resume').onclick = () => setPause(false);
 $('bcam').onclick = () => { nextCam(); $('bcam').blur(); }; $('bmute').onclick = () => { setMute(); $('bmute').blur(); }; $('bpause').onclick = () => setPause(true);
@@ -746,8 +749,8 @@ Object.assign(mp, {
     Object.assign(mp, { mid: set.mid, on: true, snaps: [], log: [], later: [], ghost: null, n: 0, heard: 0, acc: 0, lastTick: performance.now(), watch: mine < 0 || !seats[mine], now: String(set.nm || 'Tournament match').slice(0, 40), po: !!(mp.tour && set.po), shown: 0, delay: mp.tour && mine < 0 ? 60 + 2 * mp.gap(mp.tour.t.length) : 110 }); $('end').classList.toggle('po', mp.po); watching = false; $('board').hidden = true; $('bbrd').hidden = $('ebrd').hidden = !mp.tour; hush();
     load({ seats, mine, alliance: mine >= 2 ? 'blue' : 'red', level: clamp(+set.lvl || 0, 0, 3), stock: false, seed: set.mid % 1e6 + 1, model: robot().model });
     playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); for (const k of ['home', 'menu', 'mp', 'end', 'pause']) $(k).hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
-    gradeStart();
-    toast((mp.tour ? `${mp.now}. ` : '') + (mp.watch ? 'You are watching this match' : `You are ${SEATS[mine]}. ` + (sim.me.o.playerAuto ? 'Auto: your robot drives itself' : sim.me.o.playerDrive ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds')), 'h');
+    gradeStart(); takeSeat(mp.watch);
+    toast((mp.tour ? `${mp.now}. ` : '') + (mp.watch ? 'You are in the audience' : `You are ${SEATS[mine]}. ` + (sim.me.o.playerAuto ? 'Auto: your robot drives itself' : sim.me.o.playerDrive ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds')), 'h');
   },
   toLobby() { if (!mp.host) return; mp.on = false; mp.mid = 0; mp.share({ set: null, m: null, ev: null, n: null, ack: null }); const here = new Set(mp.r.peers().map(p => p.peer).filter(id => !mp.banned.has(id))); mp.seats = mp.seats.map(id => !mp.tour && here.has(id) ? id : null); demo('mp'); mp.me(); mp.publish(); },
   note(ev) { for (const e of ev) if (HEARD.includes(e.type)) { const { t, x, z, ...rest } = e; mp.log.push({ k: ++mp.heard, at: performance.now(), ...rest }); } },
