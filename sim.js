@@ -229,7 +229,7 @@ class Sim {
     for (const r of this.robots) {
       let c = {};
       if (this.live()) {
-        if (r.ai || this.selfRun(r)) c = r.hum && !r.ai && !r.o.playerAuto ? {} : this.think(r, dt);
+        if (r.ai || this.selfRun(r)) { c = r.hum && !r.ai && !r.o.playerAuto ? {} : this.think(r, dt); if (this.selfRun(r) && this.clock < 0.9 && (r.ai || r.o.playerAuto)) c = this.offWall(r, c); }
         else { const given = (r.me ? input : inputs && inputs[r.seat]) || {}; c = r.o.playerFire && r.o.autoAim ? this.autoFire(r, given, dt) : given; }
       }
       if (r.ai && r.s.block && !r.hum && r.skill >= 1 && this.phase === 'teleop') c = { ...c, block: this.guard(r, dt) };
@@ -269,7 +269,17 @@ class Sim {
     const c = Math.cos(r.h), s = Math.sin(r.h), L = r.s.hl, W = r.s.hw;
     return [[L, W], [L, -W], [-L, W], [-L, -W]].map(([f, l]) => [r.x + c * f - s * l, r.z + s * f + c * l]);
   }
-  touchWall(r) { return this.corners(r).some(([x, z]) => Math.abs(x) > HALF - 0.4 || Math.abs(z) > HALF - 0.4); }
+  touchWall(r) { return this.corners(r).some(([x, z]) => Math.abs(x) > HALF - 0.1 || Math.abs(z) > HALF - 0.1); }   // robots start 0.05 in from the wall, which counts as touching it
+  giveWay(r, c) { // do not shove a partner that is between this robot and a wall
+    const m = this.robots.find(o => o !== r && o.a === r.a); if (!m) return c; const k = Math.cos(r.h), d = Math.sin(r.h), dx = m.x - r.x, dz = m.z - r.z, near = Math.max(r.s.hl, r.s.hw) + Math.max(m.s.hl, m.s.hw);
+    let vx = (c.f || 0) * k - (c.s || 0) * d, vz = (c.f || 0) * d + (c.s || 0) * k; const e = this.corners(m), wall = (i, g) => Math.max(...e.map(t => t[i] * g)) > HALF - 0.6, push = (p, q, v, i) => wall(i, Math.sign(p)) && Math.abs(p) < near + 2 && Math.abs(q) < near + 1 && Math.abs(p) > Math.abs(q) && v * p > -0.15 * Math.abs(p);
+    if (push(dx, dz, vx, 0)) vx = -0.15 * Math.sign(dx); else if (push(dz, dx, vz, 1)) vz = -0.15 * Math.sign(dz); else return c;
+    return { ...c, f: vx * k + vz * d, s: -vx * d + vz * k };
+  }
+  offWall(r, c) { // the last moments of auto: a robot running its own program backs off a wall it is against, so its leave points count
+    let x = 0, z = 0; for (const [a, b] of this.corners(r)) { if (Math.abs(a) > HALF - 0.8) x = -Math.sign(a); if (Math.abs(b) > HALF - 0.8) z = -Math.sign(b); } if (!x && !z) return this.giveWay(r, c);
+    const q = 0.35 / Math.hypot(x, z), k = Math.cos(r.h), d = Math.sin(r.h); return { ...c, f: (x * k + z * d) * q, s: (-x * d + z * k) * q, r: 0 };
+  }
   inZone(r) {
     const q = LOADING[r.a];
     return !!obb(r.x, r.z, r.h, r.s.hl, r.s.hw, (q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2, 0, (q.x1 - q.x0) / 2, (q.z1 - q.z0) / 2);
