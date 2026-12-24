@@ -107,6 +107,7 @@ const makeSpec = (base, c) => {
 const WALL = { lo: 3.4, tall: 14, up: 11.5, out: 5, back: 0.9, t: 0.25 };
 const CORNER = 10;   // inches from both walls that count as a field corner
 const ARM = { reach: 4.85, see: 15.25 };   // past the front bumper
+const NIB = { reach: 3.4, side: 3, time: 1.2 };   // without the arm: bumper against the flower, and seconds for the floor intake to work one pollen out
 
 // Starting spot: at = inches along the walls of your half, h = heading in degrees. Both are for red, blue is the same turned half way round.
 // at runs 0 centre line, 72 corner, 216 corner, 288 centre line. h is 0 facing the other alliance and grows toward the audience.
@@ -517,12 +518,12 @@ class Sim {
     const S = r.s, moving = Math.abs(c.f || 0) + Math.abs(c.s || 0) + Math.abs(c.r || 0) > 0.05; r.rest = moving ? 0 : (r.rest || 0) + dt;
     if (!r.held.length) r.burst = false;
     if (c.shoot || c.placeP || c.placeN || c.intake < 0 || !r.held.length) return c;
-    if (r.arm > 0 && r.held.length < S.hop) return c;   // let the flower arm finish
     if (S.lift && this.phase === 'teleop' && this.endgame() && r.held.every(b => b.kind === 'nectar' && b.col === r.a)) return c;   // keep nectar for the flowers
     if (!S.move && Math.hypot(r.vx, r.vz) >= 5) return c;
     const q = this.aim(r); if (!q.ok) { if (S.fixed) r.burst = false; return c; }
     if (!S.fixed) return { ...c, shoot: 1 };
     const e = Math.abs(wrap(q.h - r.h));
+    if ((r.arm > 0 || r.nib > 0) && e > 0.3 && r.held.length < Math.min(S.hop, ROBOT.max)) return c;   // turning to shoot would swing the arm off the flower: fill up first
     if (Math.abs(c.r || 0) > 0.05 || !S.align) { r.burst = false; return e < 0.06 ? { ...c, shoot: 1 } : c; }   // the driver is steering: only fire if it already points at the hive
     if (e < 0.35 || r.held.length >= Math.min(S.hop, ROBOT.max) || r.rest > 0.4) r.burst = true;   // do not swing the robot around while it is still collecting
     return r.burst ? { ...c, shoot: 1 } : c;
@@ -578,8 +579,12 @@ class Sim {
       const df = (spec.hl + b.r - lf) * k, dl = clamp(ll, 1 - spec.iw, spec.iw - 1) - ll, d = Math.hypot(df, dl); if (d < 0.3) continue;
       const v = Math.min(34, d * 14), a = df / d * v, q = dl / d * v; b.vx = r.vx + a * ch - q * sh; b.vz = r.vz + a * sh + q * ch;
     }
-    // drop-down flower arm: lowers by itself in front of a flower that has pollen at the bottom
-    const armF = spec.mech && it > 0 && !place && !want && r.held.length < spec.hop ? this.flowers.find(f => { if (!f.stack[0] || f.stack[0].kind !== 'pollen') return false; const L = this.flowerLocal(r, f); return L.f > spec.hl - 2.7 && L.f < spec.hl + ARM.see && Math.abs(L.l) < 9; }) : null;
+    // drop-down flower arm: lowers by itself in front of a flower that has pollen at the bottom, and keeps working while the robot shoots
+    const armF = spec.mech && it > 0 && !place && (r.held.length < spec.hop || want && r.arm > 0) ? this.flowers.find(f => { if (f.stack[0] ? f.stack[0].kind !== 'pollen' : !(this.o.stock && r.arm > 0)) return false; const L = this.flowerLocal(r, f); return L.f > spec.hl - 2.7 && L.f < spec.hl + ARM.see && Math.abs(L.l) < 9; }) : null;
+    // no flower arm: the floor intake can still work the bottom pollen out, slowly, while the robot is pressed against the flower
+    const nibF = !spec.mech && spec.takes !== 'nectar' && it > 0 && !place && r.held.length < spec.hop ? this.flowers.find(f => { const b = f.stack[0], L = this.flowerLocal(r, f); return b && b.kind === 'pollen' && b.y - b.ty < 1.5 && (spec.dual ? Math.abs(L.f) : L.f) > spec.hl && (spec.dual ? Math.abs(L.f) : L.f) < spec.hl + NIB.reach && Math.abs(L.l) < Math.min(NIB.side, spec.iw); }) : null;
+    r.nib = nibF ? (r.nib || 0) + dt : Math.max(0, (r.nib || 0) - dt * 2);
+    if (nibF) { if (!r.status) r.status = 'Intake pulling pollen, slow without a flower mech'; if (r.nib >= NIB.time) { const b = nibF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(nibF); r.nib = 0; r.grab = 0.14; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); } }
     r.arm = clamp(r.arm + (armF ? 3.2 : -3.2) * dt, 0, 1); r.pull = Math.max(0, (r.pull || 0) - 3.5 * dt);
     if (armF && !r.status) { const L = this.flowerLocal(r, armF); r.status = L.f < spec.hl + ARM.reach && Math.abs(L.l) < 4 ? 'Flower arm pulling pollen' : 'Flower arm down, drive into the flower'; }
     if (it > 0 && !place && r.held.length < spec.hop && r.grab <= 0) {
@@ -590,7 +595,7 @@ class Sim {
       }
       if (r.grab <= 0 && armF && r.arm >= 1) { // the arm is hooked behind the bottom pollen: drag it into the intake
         const L = this.flowerLocal(r, armF), b = armF.stack[0];
-        if (L.f > spec.hl - 0.75 && L.f < spec.hl + ARM.reach && Math.abs(L.l) < 4) { armF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(armF); r.grab = 0.35; r.pull = 1; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); }
+        if (b && r.held.length < spec.hop && b.y - b.ty < 1.5 && L.f > spec.hl - 0.75 && L.f < spec.hl + ARM.reach && Math.abs(L.l) < 4) { armF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(armF); r.grab = 0.35; r.pull = 1; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); }
       }
     } else if (it < 0 && r.held.length && r.grab <= 0) {
       const b = r.held.pop(), k = spec.hl + b.r + 0.6; r.grab = 0.22;
