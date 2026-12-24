@@ -361,6 +361,7 @@ const saveShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(mine.
 const setParam = (k, v) => { const r = robot(), p = { ...params(r), [k]: v }; if (r.built) { cfg.mods[r.id] = { ...cfg.mods[r.id], p }; save(); } else { r.p = p; later(saveShelf); } stale(); syncKnobs(); later(buildPreview, 60); };
 const timers = new Map(), later = (f, t = 400) => { clearTimeout(timers.get(f)); timers.set(f, setTimeout(f, t)); };
 const say = t => { $('io').textContent = t; };
+const SIMJS = document.querySelector('script[src^="sim.js"]').getAttribute('src');   // with its version number, so an old saved copy is never mixed in
 const KNOBS = [['h', 'Balls and flowers'], ['takes', 'Floor intake picks up', { pollen: 'Pollen only', nectar: 'Nectar only', both: 'Both' }], ['opp', 'Can pick up opponent’s nectar', { no: 'No', yes: 'Yes, not legal' }], ['mech', 'Flower mech, pulls pollen out of flowers', { yes: 'With', no: 'Without' }], ['blocker', 'Ball blocker', { yes: 'With', no: 'Without' }], ['lift', 'Can put balls in flowers', { yes: 'Yes', no: 'No' }], ['intakes', 'Floor intakes', { one: 'Front only', two: 'Front and back' }], ['hold', 'How many balls it can hold', { set: 'Pick a number', all: 'Unlimited, not legal' }], ['hop', 'Balls it can hold', 1, v => v > 4 ? v + ', over the legal 4' : v], ['iw', 'Intake width', 0.1, v => v.toFixed(1) + ' in'],
   ['h', 'Shooter'], ['shooter', 'Type', { turret: 'Turret', fixed: 'Fixed' }], ['face', 'Fixed shooter faces', { back: 'Back', front: 'Front' }], ['align', 'Limelight turns the robot to the hive', { yes: 'Yes', no: 'No' }], ['range', 'Favorite distance in auto', 1, v => v + ' in from the hive'], ['hood', 'Auto adjust launch angle', { auto: 'Yes', set: 'No, fixed angle' }], ['angle', 'Launch angle', 1, v => v + '°'], ['ly', 'Launch height', 0.5, v => v.toFixed(1) + ' in'], ['move', 'Shoot on the move', { yes: 'Yes', no: 'No, stop first' }], ['rate', 'Launch rate', 0.1, v => v.toFixed(1) + ' balls per second'],
   ['h', 'Drive'], ['speed', 'Drive speed', 0.1, v => v.toFixed(1) + ' ft/s'], ['turn', 'Turning speed', 5, v => v + '° per second'], ['len', 'Length', 0.1, v => v.toFixed(1) + ' in'], ['wid', 'Width', 0.1, v => v.toFixed(1) + ' in']];
@@ -461,7 +462,7 @@ $('bsim').onclick = async () => {
   const show = () => { $('bsim').textContent = `Playing match ${Math.min(total, out.length + 1)} of ${total}`; }; show();
   const lane = () => new Promise(done => { // one background worker; falls back to this page if workers are blocked
     let w, cur; const next = () => { if (id !== simJob || !(cur = left.shift())) { if (w) w.terminate(); done(); return; } w.postMessage({ bot: r.base, params: p, alliance: cfg.alliance, plan: cur }); };
-    try { w = new Worker('sim.js'); } catch (e) { done(); return; }
+    try { w = new Worker(SIMJS); } catch (e) { done(); return; }
     w.onmessage = e => { if (id !== simJob) { w.terminate(); done(); return; } out.push(e.data); show(); next(); }; w.onerror = e => { e.preventDefault(); if (cur) left.unshift(cur); w.terminate(); done(); }; next();
   });
   await Promise.all(Array.from({ length: clamp((navigator.hardwareConcurrency || 4) - 2, 1, 4) }, lane));
@@ -471,6 +472,7 @@ $('bsim').onclick = async () => {
   add(`Auto hive tips (${s.autoTips})`, s.autoTips * 20); add(`Teleop hive tips (${s.teleTips})`, s.teleTips * 20); add('Leaving and parking', s.leave + s.autoPark + s.park); if (s.flower + s.bottom) add('Flowers', s.flower + s.bottom); if (s.cell) add('Left in the raised cell', s.cell); if (s.garden) add('Garden', s.garden);
   $('simnote').textContent = `Best of ${total} perfect matches by ${nameOf(r)} alone, with no partner and no fouls${result.opts.stock ? ', and unlimited pollen and nectar' : ''}. It launched ${result.shots} balls.`; box.hidden = $('watch').hidden = false; $('bsim').disabled = false; $('bsim').textContent = 'Simulate again';
 };
+$('f-shooter').before($('fire'));   // the autoscorer sits with the shooter settings
 let playing = false, paused = false, ended = false, watching = false;
 const fireRow = () => { $('fire').disabled = cfg.aim === 'manual'; $('firenote').textContent = cfg.aim === 'manual' ? 'Needs AprilTag auto-aim.' : 'Shoots by itself whenever the ball will go in. You just drive and collect.'; };
 for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset.n; d.innerHTML = d.dataset.o.split('|').map(o => { const [v, t] = o.split(':'); return `<label><input type="radio" id="${n}-${v}" name="${n}" value="${v}"${String(cfg[n]) === v ? ' checked' : ''}><span>${t}</span></label>`; }).join(''); d.onchange = e => { cfg[n] = e.target.value; save(); fireRow(); if (n === 'mlevel' || n === 'mfill' || n === 'mpub' || n === 'mstock') mp.publish(); if (n === 'stock') { stale(); bestLine(); } if (n === 'alliance') { stale(); buildPreview(); } }; }
@@ -491,7 +493,7 @@ async function rehearse(o) {
   const plans = BB.autoPlans(o.params), end = performance.now() + 5000, left = plans.slice(), out = [], W = []; let stop;
   const timeUp = new Promise(q => { stop = setTimeout(q, 5000); }), lane = () => new Promise(done => {
     let w, cur; const next = () => { if (!(cur = left.shift())) return done(); w.postMessage({ auto: { ...o, ...cur } }); };
-    try { w = new Worker('sim.js'); } catch (e) { return done(); } W.push(w); w.onmessage = e => { out.push({ p: cur, v: e.data.value }); next(); }; w.onerror = e => { e.preventDefault(); if (cur) left.unshift(cur); done(); }; next();
+    try { w = new Worker(SIMJS); } catch (e) { return done(); } W.push(w); w.onmessage = e => { out.push({ p: cur, v: e.data.value }); next(); }; w.onerror = e => { e.preventDefault(); if (cur) left.unshift(cur); done(); }; next();
   });
   await Promise.race([Promise.all(Array.from({ length: clamp((navigator.hardwareConcurrency || 4) - 2, 1, 4) }, lane)), timeUp]); clearTimeout(stop); for (const w of W) w.terminate();
   while (left.length && performance.now() < end && out.length < plans.length) { const p = left.shift(); out.push({ p, v: BB.tryAuto({ ...o, ...p }).value }); await new Promise(q => setTimeout(q, 0)); }

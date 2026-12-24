@@ -160,6 +160,7 @@ fieldset:disabled .seg{opacity:.45}
  <p class="note" id="io" role="status">Export saves this robot and its settings to a file. Upload takes one of those files, or an STL from your CAD.</p>
  <div class="two" id="turnrow" hidden><button type="button" class="go alt" id="byaw">Turn model 90°</button><button type="button" class="go alt" id="btip">Tip model 90°</button></div>
  <details id="tune"><summary>Adjust this robot</summary><div id="knobs"></div>
+  <fieldset id="fire"><legend>Autoscorer</legend><div class="seg" data-n="fire" data-o="off:Off, I shoot|on:Shoot when it can"></div><p class="note" id="firenote" style="padding-top:5px"></p></fieldset>
   <div class="two"><button type="button" class="go alt" id="breset">Reset to original</button><button type="button" class="go alt" id="bdel" hidden>Remove robot</button></div>
  </details>
  <section id="simbox" class="solo"><button type="button" class="go alt" id="bsim">Simulate best possible score</button>
@@ -176,7 +177,6 @@ fieldset:disabled .seg{opacity:.45}
  <fieldset class="solo"><legend>Opponents</legend><div class="seg" data-n="level" data-o="0:Rookie|1:State|2:Worlds"></div></fieldset>
  <fieldset class="solo"><legend>Pollen and nectar on the field</legend><div class="seg" data-n="stock" data-o="off:Normal|on:Unlimited"></div><p class="note" style="padding-top:5px">Unlimited keeps putting new balls on the field and in the flowers, so you never run out. Just for fun, not a real FTC rule.</p></fieldset>
  <fieldset><legend>Launcher</legend><div class="seg" data-n="aim" data-o="auto:AprilTag auto-aim|manual:Manual aim"></div></fieldset>
- <fieldset id="fire"><legend>Autoscorer</legend><div class="seg" data-n="fire" data-o="off:Off, I shoot|on:Shoot when it can"></div><p class="note" id="firenote" style="padding-top:5px"></p></fieldset>
  <fieldset><legend>Your auto period</legend><div class="seg" data-n="autop" data-o="run:Score all it can|drive:Drive it yourself|none:Sit still"></div><p class="note" style="padding-top:5px">Real FTC rules do not let you drive during auto.</p></fieldset>
  <fieldset><legend>Steering</legend><div class="seg" data-n="steer" data-o="field:Field-centric|robot:Robot-centric"></div></fieldset>
  <section class="ways" id="ways"></section>
@@ -196,5 +196,5 @@ fieldset:disabled .seg{opacity:.45}
  </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js"></script><script src="net.js"></script><script src="online.js"></script><script src="cad.js"></script><script src="bot11138.js"></script><script src="view.js"></script>
+<script src="sim.js?v=2"></script><script src="net.js?v=2"></script><script src="online.js?v=2"></script><script src="cad.js?v=2"></script><script src="bot11138.js?v=2"></script><script src="view.js?v=2"></script>
 </body></html>
