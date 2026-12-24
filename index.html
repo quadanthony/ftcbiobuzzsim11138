@@ -138,7 +138,7 @@ fieldset:disabled .seg{opacity:.45}
    <fieldset><legend>Who can join</legend><div class="seg" data-n="mpub" data-o="off:Private, code only|on:Public, on the list"></div></fieldset>
    <fieldset><legend>Empty spots</legend><div class="seg" data-n="mfill" data-o="on:Computer robots|off:Leave empty"></div></fieldset>
    <fieldset><legend>Computer robots</legend><div class="seg" data-n="mlevel" data-o="0:Rookie|1:State|2:Worlds"></div></fieldset>
-   <fieldset><legend>Pollen and nectar on the field</legend><div class="seg" data-n="mstock" data-o="off:Normal|on:Unlimited"></div></fieldset>
+   <p class="note">Online matches use legal FTC settings: normal pollen and nectar on the field, and legal robots only.</p>
    <button type="button" class="go" id="mpstart">Start</button>
    <p class="note">The match runs on your computer, so keep this page open.</p>
   </div>
@@ -153,6 +153,7 @@ fieldset:disabled .seg{opacity:.45}
  <p class="solo">Drive a mecanum robot through a full 2026–27 FTC match. Fill the raised cell to tip your hive, claim flowers in the last minute, then park.</p>
  <button class="go" id="go">Start</button>
  <label class="rng" for="team"><span>Your team number</span><input type="text" id="team" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+ <p class="note" id="legalnote" hidden>Online matches only allow legal robots: up to 4 balls on board, 4 pollen at the start, no opponent nectar, no driving during auto, and no starting in the loading zone. Your single-player settings are kept.</p>
  <fieldset><legend>Robot</legend><div class="seg wrap" id="bots"></div></fieldset>
  <canvas id="prev" width="840" height="440" role="img" aria-label="Selected robot"></canvas>
  <p class="note" id="about"></p>
@@ -197,5 +198,5 @@ fieldset:disabled .seg{opacity:.45}
  </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=9"></script><script src="net.js?v=9"></script><script src="online.js?v=9"></script><script src="cad.js?v=9"></script><script src="bot11138.js?v=9"></script><script src="view.js?v=9"></script>
+<script src="sim.js?v=10"></script><script src="net.js?v=10"></script><script src="online.js?v=10"></script><script src="cad.js?v=10"></script><script src="bot11138.js?v=10"></script><script src="bot3954.js?v=10"></script><script src="view.js?v=10"></script>
 </body></html>

@@ -87,6 +87,8 @@ const BASES = {
   turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'four', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
   // Measured from the team CAD: size, exit angle (77 degrees, out of the back), exit height, room for 4 pollen on the ramp. Speeds, range and rate are not in a CAD.
   v1: { name: '11138 V1', back: 5.9, p: { takes: 'pollen', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 16.1, wid: 13.4, iw: 9.3, angle: 77, range: 38, ly: 9 } },
+  // Measured from its CAD: size with the intakes folded, barrel 67.4 degrees and 15.7 in up over the middle, 2.96 in bore (pollen fits, nectar does not). Speeds, range and rate are guesses.
+  monster: { name: 'Intake Monster', back: 0, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'front', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'four', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 17.2, wid: 16.5, iw: 13.2, angle: 67.4, range: 40, ly: 15.7 } },
   cad: { name: 'Uploaded robot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'turret', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 13, angle: 72, range: 40, ly: 14 } },
 };
 const cleanParams = (base, c = {}) => {
@@ -95,6 +97,8 @@ const cleanParams = (base, c = {}) => {
   for (const k in LIMITS) { const v = typeof c[k] === 'number' || typeof c[k] === 'string' && c[k] !== '' ? +c[k] : NaN; o[k] = clamp(Number.isFinite(v) ? v : d[k], ...LIMITS[k]); }
   for (const k of ['hop', 'pp', 'pn']) o[k] = Math.round(o[k]); o.iw = Math.min(o.iw, o.wid - 0.5); return o;
 };
+// Online matches: only what the manual allows. At most 4 balls on board (G407), no opponent nectar (G408), exactly 4 pollen at the start (G304.G).
+const legal = p => ({ ...p, opp: 'no', hold: 'set', hop: Math.min(p.hop, 4), pp: 4, pn: 0 });
 const makeSpec = (base, c) => {
   const p = cleanParams(base, c), B = BASES[base] || BASES.turret, s = { p, base, takes: p.takes, opp: p.opp === 'yes', mech: p.mech === 'yes', block: p.blocker === 'yes', fixed: p.shooter === 'fixed', face: p.face === 'front' ? 1 : -1, lift: p.lift === 'yes', hop: p.hold === 'all' ? 999 : p.hop, rate: p.rate, ly: p.ly, h: Math.max(base === 'star' ? 12.1 : 14.5, p.ly - 2),
     vf: p.speed * 12, vs: p.speed * 12 * 0.81, w: p.turn * Math.PI / 180 / 0.72, hl: p.len / 2, hw: p.wid / 2, iw: p.iw / 2, back: B.back * p.len / B.p.len, th: p.angle * Math.PI / 180, range: p.range, align: p.align === 'yes', dual: p.intakes !== 'one', quad: p.intakes === 'four', move: p.move === 'yes', ang: p.hood === 'auto' ? 'auto' : p.angle * Math.PI / 180 };
@@ -115,12 +119,13 @@ const NIB = { reach: 3.4, side: 3, time: 1.2 };   // without the arm: bumper aga
 // Starting spot: at = inches along the walls of your half, h = heading in degrees. Both are for red, blue is the same turned half way round.
 // at runs 0 centre line, 72 corner, 216 corner, 288 centre line. h is 0 facing the other alliance and grows toward the audience.
 const START_LEN = 4 * HALF, CORNER_PILE = [-66.2, 70.5, 5.75, 1.5];
+const inLoading = (q, h, s) => { const z = LOADING.red; return !!obb(q.x, q.z, h, s.hl, s.hw, (z.x0 + z.x1) / 2, (z.z0 + z.z1) / 2, 0, (z.x1 - z.x0) / 2, (z.z1 - z.z0) / 2); };
 const wallSpot = (s, at, h) => { const ex = s.hl * Math.abs(Math.cos(h)) + s.hw * Math.abs(Math.sin(h)) + 0.05, ez = s.hl * Math.abs(Math.sin(h)) + s.hw * Math.abs(Math.cos(h)) + 0.05, side = at >= HALF && at <= 3 * HALF;
   return side ? { x: ex - HALF, z: clamp(at - 2 * HALF, ez - HALF, HALF - ez), h } : { x: clamp(at < HALF ? -at : at - START_LEN, ex - HALF, -ex), z: (at < HALF ? -1 : 1) * (HALF - ez), h }; };
-const startPose = (s, a, start) => {
+const startPose = (s, a, start, strict) => {   // strict: not in the loading zone either (G304.E)
   let p; if (!start || !Number.isFinite(+start.at) || !Number.isFinite(+start.h)) p = { x: -20, z: HALF - s.hl - 0.05, h: s.fixed && s.face < 0 ? Math.PI / 2 : -Math.PI / 2 };
   else {
-    const h = wrap(start.h * Math.PI / 180), at = clamp(+start.at, 0, START_LEN), free = q => !FLOWERS.some(f => obb(q.x, q.z, h, s.hl, s.hw, f.x, f.z, 0, 2.6, 2.6)) && !obb(q.x, q.z, h, s.hl, s.hw, CORNER_PILE[0], CORNER_PILE[1], 0, CORNER_PILE[2], CORNER_PILE[3]);
+    const h = wrap(start.h * Math.PI / 180), at = clamp(+start.at, 0, START_LEN), free = q => !(strict && inLoading(q, h, s)) && !FLOWERS.some(f => obb(q.x, q.z, h, s.hl, s.hw, f.x, f.z, 0, 2.6, 2.6)) && !obb(q.x, q.z, h, s.hl, s.hw, CORNER_PILE[0], CORNER_PILE[1], 0, CORNER_PILE[2], CORNER_PILE[3]);
     p = wallSpot(s, at, h); for (let d = 0; d < 80 && !free(p); d += 0.5) for (const k of [-1, 1]) { const u = at + k * d; if (u < 0 || u > START_LEN) continue; const q = wallSpot(s, u, h); if (free(q)) { p = q; break; } }   // flowers and the corner pollen are in the way: nearest open spot
   }
   return a === 'red' ? p : { x: -p.x, z: -p.z, h: wrap(p.h + Math.PI) };
@@ -166,7 +171,7 @@ class Sim {
       const me = this.o.seats ? n === this.o.mine : a === this.o.alliance && i === 0, hum = this.o.seats ? !!seat : me, own = seat ? { ...SEAT, ...seat } : this.o, s = makeSpec(hum ? own.bot : 'turret', hum ? own.params : {}), away = s.fixed && s.face < 0;
       const r = { id: this.robots.length, s, arm: 0, wall: 0, a, i, me, hum, seat: n, o: own, pulled: 0, ai: !hum || this.o.allAI || this.o.perfect, x: i ? sideOf(a) * (HALF - s.hl - 0.05) : x, z: i ? z : -sideOf(a) * (HALF - s.hl - 0.05), h: away ? wrap(h + Math.PI) : h, vx: 0, vz: 0, w: 0, held: [], intake: 1, lift: 0, tur: 0, spin: 0, cool: 0, grab: 0, put: 0,
         power: 205, status: '', sol: null, own: hum && !this.o.allAI, skill: me && this.o.perfect ? 3 : me || a === this.o.alliance ? Math.max(1, this.o.level) : this.o.level, mem: { bl: {}, stuck: 0, esc: 0 }, cmd: {}, shots: 0, made: 0 };
-      if (hum && own.startAt) Object.assign(r, startPose(s, a, own.startAt));
+      if (hum && own.startAt) Object.assign(r, startPose(s, a, own.startAt, !!this.o.seats));
       if (this.o.seats) { // two partners cannot start in the same place: the second one moves to a usual spot that is free
         const mate = this.robots.find(o => o.a === a), hit = p => mate && obb(mate.x, mate.z, mate.h, mate.s.hl + 1, mate.s.hw + 1, p.x, p.z, p.h, s.hl, s.hw);
         if (hit(r)) { const k = sideOf(a), side = { x: k * (HALF - s.hl - 0.05), z: -k * 2, h: wrap((a === 'red' ? 0 : Math.PI) + (away ? Math.PI : 0)) }, p = [side, startPose(s, a, null)].find(p => !hit(p)); if (p) Object.assign(r, p); }
@@ -755,7 +760,7 @@ const bestRun = (bot, params, alliance, plan) => {
 // Before a match the player's robot rehearses its autonomous period with a few different plans; the match is repeatable, so the best one plays out the same.
 const autoPlans = params => { const o = []; for (const side of [0, 25]) for (const noPark of [false, true]) for (const rush of params && params.move === 'no' ? [0] : [0, 0.6]) o.push({ rush, plan: { side, noPark } }); return o; };
 const tryAuto = o => { const s = new Sim(o), a = o.alliance; s.start(); let n = 0; while ((s.phase === 'auto' || s.phase === 'trans') && n++ < 6000) { s.step({}); s.events.length = 0; } const q = s.score[a], f = s.score[other(a)].fouls; return { value: q.total - f + s.me.shots * 0.01, tips: q.autoTips, total: q.total }; };
-const api = { WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
+const api = { legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
 if (typeof module !== 'undefined') module.exports = api; else root.BB = api;
 if (typeof importScripts === 'function') root.onmessage = e => { if (e.data.auto) { root.postMessage(tryAuto(e.data.auto)); return; } const { bot, params, alliance, plan } = e.data; root.postMessage(bestRun(bot, params, alliance, plan)); };
 })(typeof self !== 'undefined' ? self : this);

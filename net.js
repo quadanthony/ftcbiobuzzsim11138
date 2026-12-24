@@ -68,9 +68,9 @@ class Ghost {
 }
 const num = (v, a, b) => { v = +v; return Number.isFinite(v) ? lim(v, a, b) : 0; };
 const cleanInput = q => { q = Array.isArray(q) ? q : []; return { f: num(q[0], -1, 1), s: num(q[1], -1, 1), r: num(q[2], -1, 1), shoot: !!q[3], placeP: !!q[4], placeN: !!q[5], intake: num(q[6], -1, 1), power: num(q[7], 150, 330) || 205, world: !!q[8], block: !!q[9] }; };
-const cleanSeat = (q, BB) => { // another player's robot and settings: nothing in it is trusted
+const cleanSeat = (q, BB) => { // another player's robot and settings: nothing in it is trusted, and only legal settings get through (no driving in auto: G401)
   q = q && typeof q === 'object' ? q : {}; const bot = typeof q.bot === 'string' && Object.prototype.hasOwnProperty.call(BB.BASES, q.bot) ? q.bot : 'turret', st = q.startAt;
-  return { bot, params: BB.cleanParams(bot, q.params), autoAim: q.autoAim !== false, playerAuto: !!q.playerAuto, playerDrive: !!q.playerDrive, playerFire: !!q.playerFire, startAt: st && Number.isFinite(st.at) && Number.isFinite(st.h) ? { at: lim(st.at, 0, BB.START_LEN), h: lim(st.h, -180, 180) } : null, name: cleanName(q.name), team: String(q.team || '').replace(/\D/g, '').slice(0, 5) };
+  return { bot, params: BB.legal(BB.cleanParams(bot, q.params)), autoAim: q.autoAim !== false, playerAuto: !!q.playerAuto || !!q.playerDrive, playerDrive: false, playerFire: !!q.playerFire, startAt: st && Number.isFinite(st.at) && Number.isFinite(st.h) ? { at: lim(st.at, 0, BB.START_LEN), h: lim(st.h, -180, 180) } : null, name: cleanName(q.name), team: String(q.team || '').replace(/\D/g, '').slice(0, 5) };
 };
 const cleanName = v => String(v || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
 const slimSeat = (q, BB) => { const d = BB.BASES[q.bot].p, params = {}; for (const k in q.params) if (q.params[k] !== d[k]) params[k] = q.params[k]; return { ...q, params }; };   // only what differs from the stock robot
