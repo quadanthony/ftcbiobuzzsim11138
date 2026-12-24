@@ -170,7 +170,7 @@ class Sim {
       const n = (a === 'red' ? 0 : 2) + i, seat = this.o.seats ? this.o.seats[n] : null; if (seat === false) continue;
       const me = this.o.seats ? n === this.o.mine : a === this.o.alliance && i === 0, hum = this.o.seats ? !!seat : me, own = seat ? { ...SEAT, ...seat } : this.o, s = makeSpec(hum ? own.bot : 'turret', hum ? own.params : {}), away = s.fixed && s.face < 0;
       const r = { id: this.robots.length, s, arm: 0, wall: 0, a, i, me, hum, seat: n, o: own, pulled: 0, ai: !hum || this.o.allAI || this.o.perfect, x: i ? sideOf(a) * (HALF - s.hl - 0.05) : x, z: i ? z : -sideOf(a) * (HALF - s.hl - 0.05), h: away ? wrap(h + Math.PI) : h, vx: 0, vz: 0, w: 0, held: [], intake: 1, lift: 0, tur: 0, spin: 0, cool: 0, grab: 0, put: 0,
-        power: 205, status: '', sol: null, own: hum && !this.o.allAI, skill: me && this.o.perfect ? 3 : me || a === this.o.alliance ? Math.max(1, this.o.level) : this.o.level, mem: { bl: {}, stuck: 0, esc: 0 }, cmd: {}, shots: 0, made: 0 };
+        power: 205, status: '', sol: null, own: hum && !this.o.allAI, skill: hum && this.o.perfect ? 3 : me || a === this.o.alliance ? Math.max(1, this.o.level) : this.o.level, mem: { bl: {}, stuck: 0, esc: 0 }, cmd: {}, shots: 0, made: 0 };
       if (hum && own.startAt) Object.assign(r, startPose(s, a, own.startAt, !!this.o.seats));
       if (this.o.seats) { // two partners cannot start in the same place: the second one moves to a usual spot that is free
         const mate = this.robots.find(o => o.a === a), hit = p => mate && obb(mate.x, mate.z, mate.h, mate.s.hl + 1, mate.s.hw + 1, p.x, p.z, p.h, s.hl, s.hw);
@@ -757,10 +757,18 @@ const bestRun = (bot, params, alliance, plan) => {
   const o = { mode: 'match', bot, params, alliance, solo: true, perfect: true, allAI: true, ...plan }, s = new Sim(o); s.start(); let n = 0; while (s.phase !== 'done' && n++ < 25000) { s.step({}); s.events.length = 0; }
   return { opts: o, score: { ...s.score[alliance] }, shots: s.me.shots, pulled: s.me.pulled };
 };
+// The same for a whole alliance: team is [robot 1, robot 2], false for an empty spot. Both get a perfect driver and nobody plays against them.
+const teamRuns = team => { const L = team.map(q => q ? planRuns(cleanParams(q.bot, q.params)) : null), n = Math.max(...L.map(l => l ? l.length : 0)); return Array.from({ length: n }, (_, k) => L.map((l, i) => l && l[(k + i * 3) % l.length])); };
+const teamRun = (team, alliance, plans, stock) => {
+  const two = team.map((q, i) => q ? { bot: q.bot, params: q.params, startAt: q.startAt || null, ...(plans[i] || {}) } : false), none = [false, false], s = new Sim({ mode: 'match', seats: alliance === 'red' ? [...two, ...none] : [...none, ...two], mine: (alliance === 'red' ? 0 : 2) + (two[0] ? 0 : 1), alliance, perfect: true, allAI: true, level: 2, stock, seed: 101 });
+  s.start(); let n = 0; while (s.phase !== 'done' && n++ < 25000) { s.step({}); s.events.length = 0; } const c = s.score[alliance]; return c.total - c.fouls;
+};
+// Grade: points without fouls as a share of the alliance's perfect score.
+const grade = (pts, perfect) => { const p = perfect > 0 ? pts / perfect * 100 : pts > 0 ? 101 : 0; return { pct: Math.floor(p + 1e-9), g: p > 100 ? 'S' : p >= 90 ? 'A' : p >= 80 ? 'B' : p >= 70 ? 'C' : p >= 60 ? 'D' : 'F' }; };
 // Before a match the player's robot rehearses its autonomous period with a few different plans; the match is repeatable, so the best one plays out the same.
 const autoPlans = params => { const o = []; for (const side of [0, 25]) for (const noPark of [false, true]) for (const rush of params && params.move === 'no' ? [0] : [0, 0.6]) o.push({ rush, plan: { side, noPark } }); return o; };
 const tryAuto = o => { const s = new Sim(o), a = o.alliance; s.start(); let n = 0; while ((s.phase === 'auto' || s.phase === 'trans') && n++ < 6000) { s.step({}); s.events.length = 0; } const q = s.score[a], f = s.score[other(a)].fouls; return { value: q.total - f + s.me.shots * 0.01, tips: q.autoTips, total: q.total }; };
-const api = { legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
+const api = { teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
 if (typeof module !== 'undefined') module.exports = api; else root.BB = api;
-if (typeof importScripts === 'function') root.onmessage = e => { if (e.data.auto) { root.postMessage(tryAuto(e.data.auto)); return; } const { bot, params, alliance, plan } = e.data; root.postMessage(bestRun(bot, params, alliance, plan)); };
+if (typeof importScripts === 'function') root.onmessage = e => { if (e.data.team) { root.postMessage({ total: teamRun(e.data.team, e.data.alliance, e.data.plans, e.data.stock) }); return; } if (e.data.auto) { root.postMessage(tryAuto(e.data.auto)); return; } const { bot, params, alliance, plan } = e.data; root.postMessage(bestRun(bot, params, alliance, plan)); };
 })(typeof self !== 'undefined' ? self : this);

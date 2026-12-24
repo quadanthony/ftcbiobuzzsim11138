@@ -332,6 +332,7 @@ const keys = new Set(), sticks = { sl: [0, 0], sr: [0, 0] }; let intakeOn = true
 const flipWall = () => { if (watching || mp.on && mp.watch) return; if (!sim.me.s.block) { toast('This robot has no ball blocker. Add one under Adjust this robot'); return; } wallUp = !wallUp; toast('Ball blocker ' + (wallUp ? 'up' : 'down')); };
 const GAME = ['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 addEventListener('keydown', e => {
+  if (e.code === 'Escape' && !$('board').hidden) { mp.board(false); return; }
   if (e.code === 'KeyR' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !planning && !mp.code && (playing || !$('end').hidden)) { restart(); return; }
   if (!playing) return; if (GAME.includes(e.code)) e.preventDefault(); if (e.repeat) return; keys.add(e.code);
   if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyT') { intakeOn = !intakeOn; toast('Intake ' + (intakeOn ? 'on' : 'off')); } if (e.code === 'KeyB' && !e.metaKey && !e.ctrlKey) flipWall(); if (e.code === 'KeyM') setMute(); if (e.code === 'KeyP' || e.code === 'Escape') setPause(!pauseOpen);
@@ -351,7 +352,7 @@ function input() {
 }
 
 // ---- interface ----
-const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', mpub: 'off', stock: 'off', bestu: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', mpub: 'off', stock: 'off', tname: '', tper: '5', bestu: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 if (!cfg.mods || typeof cfg.mods !== 'object') cfg.mods = {};
 if (cfg.bot === 'custom') { cfg.mods.turret = { name: 'Custom', p: BB.cleanParams('turret', { takes: cfg.takes, shooter: cfg.shooter, face: cfg.face, lift: cfg.lift, speed: cfg.speed, turn: cfg.turn, rate: cfg.rate }) }; cfg.bot = 'turret'; } // older saved settings
 for (const k of ['takes', 'shooter', 'face', 'lift', 'speed', 'turn', 'rate']) delete cfg[k];
@@ -505,7 +506,7 @@ const toast = (t, c = '') => { const p = document.createElement('p'); p.textCont
 const CAMS = ['driver', 'chase', 'top'], CN = { driver: 'Driver station camera', chase: 'Chase camera, robot-centric steering', top: 'Overhead camera' };
 const nextCam = () => { view.mode = CAMS[(CAMS.indexOf(view.mode) + 1) % 3]; toast(CN[view.mode]); };
 const setMute = () => { mute = !mute; $('bmute').textContent = mute ? 'Sound off' : 'Sound on'; if (mute) hush(); };
-const setPause = p => { if (!playing || ended) return; if (mp.on) { $('ptitle').textContent = 'Match menu'; $('restart').hidden = !mp.host; $('restart').textContent = 'End match, back to lobby'; $('quit').textContent = 'Leave match'; pauseOpen = p; $('pause').hidden = !p; keys.clear(); return; } $('ptitle').textContent = 'Paused'; $('restart').hidden = false; $('restart').textContent = 'Restart'; $('quit').textContent = 'Back to setup'; pauseOpen = paused = p; $('pause').hidden = !p; keys.clear(); if (p) hush(); };
+const setPause = p => { if (!playing || ended) return; if (mp.on) { $('ptitle').textContent = 'Match menu'; $('restart').hidden = !mp.host; $('restart').textContent = mp.tour ? 'Stop this match without a score' : 'End match, back to lobby'; $('quit').textContent = mp.tour ? 'Leave tournament' : 'Leave match'; pauseOpen = p; $('pause').hidden = !p; keys.clear(); return; } $('ptitle').textContent = 'Paused'; $('restart').hidden = false; $('restart').textContent = 'Restart'; $('quit').textContent = 'Back to setup'; pauseOpen = paused = p; $('pause').hidden = !p; keys.clear(); if (p) hush(); };
 let pauseOpen = false, at = 'home';
 const screen = n => { if (at !== n) $(n).scrollTop = 0; at = n; for (const k of ['home', 'menu', 'mp']) $(k).hidden = k !== n; if (n !== 'mp') { $('menu').classList.toggle('forMp', !!mp.code); syncKnobs(); drawStart(); } $('go').textContent = mp.code ? 'Done' : 'Start'; $('mhome').textContent = mp.code ? 'Back to lobby' : 'Back to home'; };
 const demo = n => { hush(); pauseOpen = false; if (playing && !ended && !watching && sim.o.mode === 'match' && sim.live() && !mp.on) cue('foghorn'); playing = false;   // match stopped
@@ -532,7 +533,7 @@ const play = async watch => {
   if (o && cfg.mode !== 'practice' && cfg.autop === 'run') { const B = ['go', 'again', 'restart'].map($), T = B.map(b => b.textContent); planning = true; B.forEach(b => { b.disabled = true; b.textContent = 'Rehearsing auto'; }); const was = $('menu').hidden; try { Object.assign(o, await rehearse(o)); } finally { planning = false; B.forEach((b, i) => { b.disabled = false; b.textContent = T[i]; }); } if ($('menu').hidden !== was) return; }   // left the screen while it was thinking
   load(watching ? { ...watch.opts, model: R.model } : { ...o, model: R.model });
   playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
-  hush(); sim.start(); toast(watching ? 'Perfect driver, alone on the field' : cfg.mode !== 'practice' ? (cfg.autop === 'run' ? 'Auto: your robot runs its own program' : cfg.autop === 'drive' ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds') : 'Free practice: no clock', 'h');
+  hush(); sim.start(); if (!watching && cfg.mode !== 'practice') gradeStart(); toast(watching ? 'Perfect driver, alone on the field' : cfg.mode !== 'practice' ? (cfg.autop === 'run' ? 'Auto: your robot runs its own program' : cfg.autop === 'drive' ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds') : 'Free practice: no clock', 'h');
 };
 $('menu').onsubmit = e => { e.preventDefault(); if (mp.code) { mp.me(); screen('mp'); } else play(); }; $('again').onclick = $('restart').onclick = () => mp.on ? mp.toLobby() : restart(); $('watch').onclick = () => { if (result) play(result); }; $('quit').onclick = $('quit2').onclick = () => mp.on ? mp.leave() : demo('menu'); $('resume').onclick = () => setPause(false);
 $('bcam').onclick = () => { nextCam(); $('bcam').blur(); }; $('bmute').onclick = () => { setMute(); $('bmute').blur(); }; $('bpause').onclick = () => setPause(true);
@@ -576,12 +577,40 @@ function results(high) { // laid out like the results screen shown at FTC events
   const rows = [['Leave & Park', s => s.leave + s.autoPark + s.park, [['Leaving the wall', s => s.leave], ['Auto park', s => s.autoPark], ['Final park', s => s.park]]], ['Hive', s => (s.autoTips + s.teleTips) * 20 + s.cell, [['Auto tips', s => s.autoTips * 20], ['Teleop tips', s => s.teleTips * 20], ['Left in raised cell', s => s.cell]]], ['Flower', s => s.flower + s.bottom, [['Balls in owned flowers', s => s.flower], ['Bottom nectar bonus', s => s.bottom]]], ['Garden', s => s.garden, []], ['Foul', s => s.fouls, []]], tr = (c, n, f) => `<tr class="${c}"><td>${f(S.red)}</td><th scope="row">${n.replace('&', '&amp;')}</th><td>${f(S.blue)}</td></tr>`;
   $('etab').innerHTML = rows.map(([n, f, sub]) => `<tbody>${tr('', n, f)}${details ? sub.map(([m, g]) => tr('sub', m, g)).join('') : ''}</tbody>`).join(''); $('bdet').textContent = details ? 'Hide details' : 'Details'; $('bdet').setAttribute('aria-expanded', details);
 }
-let wasHigh = false; $('bdet').onclick = () => { details = !details; $('end').classList.toggle('more', details); results(wasHigh); };
+// ---- grades ---- each alliance's points, without fouls, against the best its two robots could do together with perfect drivers. That best is worked out
+// in the background during the match and remembered.
+const PERFECT = 'biobuzz-perfect-2', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: 'turret', params: {}, startAt: null }; });
+let par = { key: '', ws: [], red: null, blue: null };
+function gradeStart() {
+  const stock = !!sim.o.stock, jobs = ['red', 'blue'].map(a => ({ a, team: squad(a) })).filter(j => j.team.some(Boolean)); for (const j of jobs) j.key = SIMJS + JSON.stringify([j.a, j.team, stock]); const key = jobs.map(j => j.key).join('|'); if (par.key === key) return;
+  for (const w of par.ws) w.terminate(); let old = {}; try { old = JSON.parse(localStorage.getItem(PERFECT) || '{}') || {}; } catch (e) {}
+  const job = par = { key, ws: [], red: null, blue: null }, left = []; for (const j of jobs) { if (Number.isFinite(old[j.key])) { job[j.a] = old[j.key]; continue; } const runs = BB.teamRuns(j.team); j.top = 0; j.n = runs.length; for (const plans of runs) left.push({ j, plans }); } if (!left.length) return;
+  const got = (c, v) => { const j = c.j; j.top = Math.max(j.top, v); if (--j.n) return; job[j.a] = j.top; let now = {}; try { now = JSON.parse(localStorage.getItem(PERFECT) || '{}') || {}; } catch (e) {} const keep = Object.entries(now).slice(-39); keep.push([j.key, j.top]); try { localStorage.setItem(PERFECT, JSON.stringify(Object.fromEntries(keep))); } catch (e) {} };
+  const here = () => { if (par !== job) return; if (!ended) { setTimeout(here, 500); return; } const c = left.shift(); if (!c) return; got(c, BB.teamRun(c.j.team, c.j.a, c.plans, stock)); setTimeout(here, 30); };   // no background workers: wait until the match is over
+  let busy = 0; const lane = () => { // a few runs at once, leaving most of the computer free for the match
+    const w = new Worker(SIMJS); let cur = null; job.ws.push(w); busy++; const next = () => { cur = left.shift(); if (cur) w.postMessage({ team: cur.j.team, alliance: cur.j.a, plans: cur.plans, stock }); else { w.terminate(); busy--; } };
+    w.onmessage = e => { if (par !== job) return; got(cur, e.data.total); next(); }; w.onerror = e => { e.preventDefault(); if (par !== job) return; w.terminate(); if (cur) left.unshift(cur); if (!--busy) here(); }; next();
+  };
+  try { for (let n = clamp(((navigator.hardwareConcurrency || 4) - 2) / 2 | 0, 1, 3); n > 0; n--) lane(); } catch (e) { if (!busy) here(); }
+}
+let gradeT = 0;
+function gradeShow() {
+  clearTimeout(gradeT); for (const c of document.querySelectorAll('.grade')) c.remove(); if (!ended || watching || !par.key) return;
+  for (const a of ['red', 'blue']) {
+    if (!sim.robots.some(r => r.a === a)) continue; const S = sim.score[a], best = par[a], card = document.createElement('p'), l = document.createElement('strong'), t = document.createElement('span'), h = document.createElement('b'), d = document.createElement('small'); card.setAttribute('role', 'status');
+    if (best !== null) { const pts = S.total - S.fouls, q = BB.grade(pts, best); card.className = 'grade g' + q.g; l.textContent = q.g; h.textContent = `${NAME[a]} grade: ${q.pct}%`; d.textContent = `${pts} of ${best} perfect points${S.fouls ? ', fouls not counted' : ''}`; card.title = 'Points without fouls, divided by the most these robots could score together with perfect drivers'; }
+    else { card.className = 'grade'; l.textContent = '…'; h.textContent = NAME[a] + ' grade'; d.textContent = 'Working out the perfect score'; gradeT = setTimeout(gradeShow, 400); }
+    t.append(h, d); card.append(l, t); $('rt' + a[0]).append(card);
+  }
+}
+let wasHigh = false; $('bdet').onclick = () => { details = !details; $('end').classList.toggle('more', details); results(wasHigh); gradeShow(); };
 function finish() {
   ended = true; const S = sim.score, a = sim.o.alliance, hi = bestKey(sim.o.solo, sim.o.stock); wasHigh = !watching && !mp.on && S[a].total > (cfg[hi] || 0); if (!watching && !mp.on) { cfg[hi] = Math.max(cfg[hi] || 0, S[a].total); if (!sim.o.solo) cfg.played = (cfg.played || 0) + 1; save(); }
-  $('et').textContent = watching ? 'Best Possible Score' : mp.on ? 'Online Match' : sim.o.solo ? 'Timed Practice' : 'Match ' + cfg.played; results(wasHigh);
-  $('efoul').textContent = watching ? 'The perfect driver had the field alone.' : mp.on && !mp.host ? 'The host can take everyone back to the lobby.' : mp.watch && mp.on ? 'You watched this match.' : '';
-  $('again').hidden = mp.on && !mp.host; $('again').textContent = mp.on ? 'Back to lobby' : watching ? 'Watch again' : 'Play again'; $('quit2').textContent = mp.on ? 'Leave match' : 'Back to setup'; $('end').hidden = false; $('end').scrollTop = 0;
+  if (mp.on && mp.host && mp.tour) mp.record();
+  $('end').classList.toggle('net', !!mp.on);
+  $('et').textContent = watching ? 'Best Possible Score' : mp.on ? mp.tour ? mp.now : 'Match Results' : sim.o.solo ? 'Timed Practice' : 'Match ' + cfg.played; results(wasHigh);
+  $('efoul').textContent = watching ? 'The perfect driver had the field alone.' : mp.on && mp.po && S.red.total === S.blue.total ? 'A tie. This match is played again.' : mp.on && !mp.host ? mp.tour ? 'The host will open the next screen.' : 'The host can take everyone back to the lobby.' : mp.watch && mp.on ? 'You watched this match.' : '';
+  $('again').hidden = mp.on && !mp.host; $('again').textContent = mp.on ? mp.tour ? { pick: 'Choose alliances', done: 'See the final places' }[mp.tour.s] || 'Next match' : 'Back to lobby' : watching ? 'Watch again' : 'Play again'; $('quit2').textContent = mp.on ? mp.tour ? 'Leave tournament' : 'Leave match' : 'Back to setup'; $('end').hidden = false; $('end').scrollTop = 0; gradeShow();
 }
 // ---- scorebug, laid out like the FTC event stream: alliance panels, team numbers, scores, clock ----
 const ICO = { hive: '<path d="M3 11 12 4l9 7v9H3z"/>', lock: '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><path d="M5 11h14v9H5z"/><path d="M12 14v3"/>', bot: '<path d="M5 8h14v10H5zM12 8V4M2 11v4M22 11v4M8 21h8"/><path d="M9 12v1.5M15 12v1.5"/>', pad: '<path d="M7 7h10a5 5 0 0 1 5 5.500c0 5-3 6-5 3.500l-1-1H8l-1 1c-2 2.500-5 1.500-5-3.500A5 5 0 0 1 7 7z"/><path d="M7.500 10v3M6 11.500h3M16 11.500h.5"/>' };
@@ -625,89 +654,101 @@ const SEATS = ['Red 1', 'Red 2', 'Blue 1', 'Blue 2'], LETTERS = 'ABCDEFGHJKMNPQR
 const mpSay = (t, bad) => { $('mpnote').textContent = t; $('mpnote').classList.toggle('warn', !!bad); };
 const OFFLINE = !inClaude ? 'Could not reach the online service. Check your internet connection and try again.' : 'Online play is not available here. Open the game at its claude.ai link while signed in. Friends have to be invited to it by the owner, because the live connection does not reach people who only have a public link.';
 Object.assign(mp, {
-  reset() { Object.assign(mp, { r: null, code: '', host: false, on: false, hostId: '', hostLeft: 0, seats: [null, null, null, null], placed: new Set(), banned: new Set(), lobby: null, mid: 0, snaps: [], sent: 0, n: 0, log: [], heard: 0, inp: {}, q: 0, last: '', lastAt: 0, lastTick: 0, acc: 0, off: mp.off || [] }); for (const f of mp.off) f(); mp.off = []; },
+  reset() { Object.assign(mp, { r: null, code: '', host: false, on: false, hostId: '', hostLeft: 0, seats: [null, null, null, null], placed: new Set(), banned: new Set(), lobby: null, tour: null, deny: [], teamKey: '', tourKey: '', cur: null, now: '', po: false, shown: 0, mid: 0, snaps: [], sent: 0, n: 0, log: [], heard: 0, inp: {}, q: 0, last: '', lastAt: 0, lastTick: 0, acc: 0, off: mp.off || [] }); for (const f of mp.off) f(); mp.off = []; },
   advert() { // tell the public list about this match, or take it off
-    const o = mp.host && mp.code && cfg.mpub === 'on' ? { c: mp.code, name: cfg.name || 'Player', n: mp.seats.filter(Boolean).length, st: mp.on ? 'play' : 'lobby' } : null, k = JSON.stringify(o); if (!mp.room || k === mp.adv) return; mp.adv = k; if (mp.room.direct) mp.room.announce(o); else mp.room.presence({ open: o }).catch(() => {});
+    const T = mp.tour, o = !mp.host || !mp.code || cfg.mpub !== 'on' ? null : T ? T.s === 'done' ? null : { c: mp.code, t: 1, name: mp.label(T.t.find(t => t.id === mp.id())) || cfg.team, n: T.t.length, st: T.s === 'join' ? 'lobby' : 'play' } : { c: mp.code, name: mp.team(), who: cfg.name || '', n: mp.seats.filter(Boolean).length, st: mp.on ? 'play' : 'lobby' }, k = JSON.stringify(o); if (!mp.room || k === mp.adv) return; mp.adv = k; if (mp.room.direct) mp.room.announce(o); else mp.room.presence({ open: o }).catch(() => {});
   },
   see() { // live list of public matches
-    if (!mp.room || mp.unsee) return; $('mpsee').hidden = true; $('mpnone').textContent = 'Looking for public matches…';
+    if (!mp.room || mp.unsee) return; $('mpsee').hidden = true; $('mpnone').textContent = `Looking for public ${mp.tmode ? 'tournaments' : 'matches'}…`;
     if (mp.room.direct) mp.unsee = mp.room.browse(mp.rows); else { const go = c => mp.rows(c.peers.filter(p => !p.sameTab).map(p => ONLINE.cleanAd(p.presence.open)).filter(Boolean)); mp.unsee = mp.room.onPeers(go, () => mp.rows(null)); }
   },
+  team: () => `${cfg.team} ${TOUR.cleanTeam(cfg.tname)}`.trim(),
+  by(team, who) { const t = String(team || '').replace(/[^\p{L}\p{N} _.'&!-]/gu, '').trim().slice(0, 30), w = who ? NET.cleanName(String(who)) : ''; return t || w ? 'Hosted by ' + (t && w ? `${t} (${w})` : t || w) : ''; },
   hideList() { if (mp.unsee) mp.unsee(); mp.unsee = null; $('mpsee').hidden = false; $('mplist').textContent = $('mpnone').textContent = ''; },
   rows(l) {
-    $('mpnone').textContent = !l ? 'The list could not be loaded. Trying again…' : l.length ? '' : 'No public matches right now. Make one and it will show up here for others.'; const box = $('mplist'), had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.c : ''; box.textContent = '';
-    for (const o of l || []) { const b = document.createElement('button'), t = document.createElement('b'), s = document.createElement('span'), g = document.createElement('strong'), full = o.n > 3; b.type = 'button'; b.dataset.c = o.c; t.textContent = NET.cleanName(o.name) + '’s match'; s.textContent = `${o.n} of 4 players, ${o.st === 'play' ? 'playing now' : 'in the lobby'}`; g.textContent = o.st === 'play' || full ? 'Watch' : 'Join'; b.append(t, s, g); b.onclick = () => mp.enter(o.c, false); box.append(b); if (had === o.c) b.focus(); }
+    if (l) l = l.filter(o => !!o.t === !!mp.tmode); const most = mp.tmode ? mp.room && !mp.room.direct ? 8 : TOUR.MAX : 4;
+    $('mpnone').textContent = !l ? 'The list could not be loaded. Trying again…' : l.length ? '' : mp.tmode ? 'No public tournaments right now. Create one and it will show up here for others.' : 'No public matches right now. Make one and it will show up here for others.'; const box = $('mplist'), had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.c : ''; box.textContent = '';
+    for (const o of l || []) { const b = document.createElement('button'), t = document.createElement('b'), s = document.createElement('span'), g = document.createElement('strong'), full = o.n >= most; b.type = 'button'; b.dataset.c = o.c; t.textContent = mp.by(o.name, o.who); s.textContent = o.t ? `${o.n} ${o.n === 1 ? 'team' : 'teams'}, ${o.st === 'play' ? 'already started' : 'waiting to start'}` : `${o.n} of 4 players, ${o.st === 'play' ? 'playing now' : 'in the lobby'}`; g.textContent = o.st === 'play' || full ? 'Watch' : 'Join'; b.append(t, s, g); b.onclick = () => mp.enter(o.c, false); box.append(b); if (had === o.c) b.focus(); }
   },
   kick(id) { // host: send someone out. Their robot is handed to a computer if a match is on
     if (!mp.host || id === mp.id()) return; mp.banned.add(id); mp.sayOut(); if (mp.r.kick) mp.r.kick(id); mp.peers({ peers: mp.r.peers() });
   },
   sayOut() { const o = mp.r.peers().map(p => p.peer).filter(id => mp.banned.has(id)).slice(0, 12), k = o.join(); if (k !== mp.outKey) { mp.outKey = k; mp.share({ out: o.length ? o : null }); } },
   people() { // host: everyone else who is here, with a button to remove them
-    const l = mp.host && mp.r ? mp.r.peers().filter(p => !p.sameTab && p.kind !== 'agent' && !mp.banned.has(p.peer) && p.presence.me).map(p => ({ id: p.peer, name: mp.who(p.peer).name, n: mp.seats.indexOf(p.peer) })) : [], k = JSON.stringify(l); if (k === mp.peopleKey) return; mp.peopleKey = k;
+    const l = mp.host && mp.r ? mp.r.peers().filter(p => !p.sameTab && p.kind !== 'agent' && !mp.banned.has(p.peer) && p.presence.me).map(p => ({ id: p.peer, name: mp.tour ? mp.label(mp.tour.t.find(t => t.id === p.peer)) || 'Player without a team' : mp.who(p.peer).name, n: mp.tour ? -2 : mp.seats.indexOf(p.peer) })) : [], k = JSON.stringify(l); if (k === mp.peopleKey) return; mp.peopleKey = k;
     for (const box of [$('mpkick'), $('pkick')]) {
-      box.textContent = ''; if (!l.length) continue; const h = document.createElement('h2'); h.textContent = 'Players'; box.append(h);
-      for (const o of l) { const d = document.createElement('div'), t = document.createElement('b'), b = document.createElement('button'); t.textContent = o.name + (o.n < 0 ? ', watching' : ', ' + SEATS[o.n]); b.type = 'button'; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + o.name); let sure = 0; b.onclick = () => { if (sure) { clearTimeout(sure); mp.kick(o.id); return; } b.textContent = 'Tap again'; b.setAttribute('aria-label', 'Tap again to remove ' + o.name); sure = setTimeout(() => { sure = 0; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + o.name); }, 3000); }; d.append(t, b); box.append(d); }
+      box.textContent = ''; if (!l.length) continue; const h = document.createElement('h2'); h.textContent = mp.tour ? 'Remove a team' : 'Players'; box.append(h);
+      for (const o of l) { const d = document.createElement('div'), t = document.createElement('b'), b = document.createElement('button'); t.textContent = o.name + (o.n === -2 ? '' : o.n < 0 ? ', watching' : ', ' + SEATS[o.n]); b.type = 'button'; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + o.name); let sure = 0; b.onclick = () => { if (sure) { clearTimeout(sure); mp.kick(o.id); return; } b.textContent = 'Tap again'; b.setAttribute('aria-label', 'Tap again to remove ' + o.name); sure = setTimeout(() => { sure = 0; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + o.name); }, 3000); }; d.append(t, b); box.append(d); }
     }
   },
   id() { const p = mp.r && mp.r.peers().find(p => p.sameTab); return p ? p.peer : ''; },
   async open() {
-    screen('mp'); mp.draw(); if (mp.room) { mpSay(''); return true; } $('mpdirect').hidden = inClaude; mpSay('Connecting…'); $('mpgo').disabled = $('mppub').disabled = $('mpsee').disabled = $('mpjoin').disabled = true;
+    screen('mp'); mp.draw(); if (mp.room) { mpSay(''); return true; } $('mpdirect').hidden = inClaude; mpSay('Connecting…'); $('mpgo').disabled = $('mppub').disabled = $('mpsee').disabled = $('mpjoin').disabled = $('tgo').disabled = $('tpub').disabled = true;
     try { mp.room = !inClaude ? await ONLINE.load().then(() => ONLINE) : await Promise.race([window.claude.use('room'), new Promise(q => setTimeout(() => q(null), 20000))]); } catch (e) { mp.room = null; }
-    $('mpgo').disabled = $('mppub').disabled = $('mpsee').disabled = $('mpjoin').disabled = !mp.room; mpSay(mp.room ? '' : OFFLINE, !mp.room); return !!mp.room;
+    $('mpgo').disabled = $('mppub').disabled = $('mpsee').disabled = $('mpjoin').disabled = $('tgo').disabled = $('tpub').disabled = !mp.room; mpSay(mp.room ? '' : OFFLINE, !mp.room); return !!mp.room;
   },
   async enter(code, host) {
-    if (!mp.room || mp.busy) return; mp.busy = true; cfg.name = NET.cleanName($('mpname').value); $('mpname').value = cfg.name; save(); mpSay(host ? 'Making your match…' : 'Looking for that match…');
+    if (!mp.room || mp.busy || mp.tmode && !mp.saveTeam()) return; mp.busy = true; if (!mp.tmode) { const n = TOUR.cleanNum($('tnum').value); if (n) cfg.team = $('team').value = n; $('tnum').value = cfg.team; cfg.tname = $('tname').value = TOUR.cleanTeam($('tname').value); later(buildPreview, 60); } cfg.name = NET.cleanName($('mpname').value); $('mpname').value = cfg.name; save(); mpSay(host ? mp.tmode ? 'Making your tournament…' : 'Making your match…' : 'Looking for that match…');
     try {
-      const r = await (mp.room.direct ? mp.room.join(code.toLowerCase(), host) : mp.room.join('bb-' + code.toLowerCase())); if (at !== 'mp') { r.leave().catch(() => {}); mp.busy = false; return; }   // went back while it was connecting
-      mp.reset(); mp.hideList(); mp.r = r; mp.code = code; mp.host = host; mp.since = performance.now();
+      const r = await (mp.room.direct ? mp.room.join(code.toLowerCase(), host, host && mp.tmode ? TOUR.MAX - 1 : undefined) : mp.room.join('bb-' + code.toLowerCase())); if (at !== 'mp') { r.leave().catch(() => {}); mp.busy = false; return; }   // went back while it was connecting
+      mp.reset(); mp.hideList(); mp.r = r; mp.code = code; mp.host = host; if (host && mp.tmode) mp.tour = TOUR.fresh(+cfg.tper); mp.since = performance.now();
       const gone = e => { if (mp.r === r) mp.leave(e && e.code === 'not_granted' ? OFFLINE : 'The connection was lost. Join again with the same code.'); };
       mp.off = [r.onPeers(c => { if (mp.r === r) mp.peers(c); }, gone)]; mp.me(); if (host) mp.publish(); mpSay(host ? '' : 'Looking for that match…'); mp.draw();
       if (!host) setTimeout(() => { if (mp.r === r && !mp.hostId) mp.leave('No match found with that code. Check the letters, and that the host still has the lobby open.'); }, 7000);
     } catch (e) { mpSay(e && ['not_granted', 'not_permitted', 'revoked', 'offline'].includes(e.code) ? OFFLINE : e && e.code === 'no_match' ? 'No match found with that code. Check the letters, and that the host still has the lobby open.' : e && e.code === 'blocked' ? 'Found the match, but could not connect to the host. Some school and work Wi-Fi blocks this. Try another network or a phone hotspot.' : 'Could not connect. Try again in a moment.', true); }
     mp.busy = false;
   },
-  leave(why) { const r = mp.r; mp.reset(); mp.advert(); if (r) r.leave().catch(() => {}); if (playing) demo('mp'); else screen('mp'); mp.draw(); mpSay(why || '', !!why); },
+  leave(why) { $('board').hidden = $('bbrd').hidden = $('ebrd').hidden = true; mp.drawn = ''; const r = mp.r; mp.reset(); mp.advert(); if (r) r.leave().catch(() => {}); if (playing) demo('mp'); else screen('mp'); mp.draw(); mpSay(why || '', !!why); },
   share(o) { if (mp.r) mp.r.presence(o).catch(() => {}); },
   mine() { const r = robot(); return NET.cleanSeat({ bot: r.base, params: params(r), autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, name: cfg.name, team: cfg.team }, BB); },
-  me() { mp.share({ me: NET.slimSeat(mp.mine(), BB) }); mp.draw(); },
+  me() { mp.share({ me: NET.slimSeat(mp.mine(), BB), reg: { num: TOUR.cleanNum(cfg.team), name: TOUR.cleanTeam(cfg.tname) } }); mp.draw(); },
   who(id) { const p = mp.r && mp.r.peers().find(p => p.peer === id); return p ? NET.cleanSeat(p.presence.me, BB) : null; },
   publish() { // host: who sits where
-    if (!mp.host) return; if (!mp.seats.includes(mp.id()) && mp.id()) mp.seats[mp.seats.indexOf(null)] = mp.id();
-    mp.advert(); mp.share({ host: 1, st: mp.on ? 'play' : 'lobby', seats: mp.seats, lvl: +cfg.mlevel, fill: cfg.mfill === 'on' }); mp.draw();
+    if (!mp.host) return; if (!mp.tour && mp.id() && !mp.placed.has(mp.id())) { mp.placed.add(mp.id()); if (!mp.seats.includes(mp.id())) mp.seats[mp.seats.indexOf(null)] = mp.id(); }
+    mp.advert(); mp.share({ by: mp.tour ? null : mp.team(), host: 1, st: mp.on ? 'play' : 'lobby', seats: mp.seats, lvl: +cfg.mlevel, fill: cfg.mfill === 'on', tour: mp.tour ? TOUR.pack(mp.tour, mp.deny) : null }); mp.draw();
   },
-  sit(n) { if (mp.on) return; if (mp.host) { if (!mp.seats[n]) { mp.seats[mp.seats.indexOf(mp.id())] = null; mp.seats[n] = mp.id(); mp.publish(); } } else mp.share({ want: { n, k: Math.random() } }); },
+  sit(n) { if (mp.on || mp.tour) return; if (mp.host) { if (mp.move(mp.id(), n)) mp.publish(); } else mp.share({ want: { n, k: Math.random() } }); },
+  move(id, n) { // host: n is a seat, 'red', 'blue', or 'off' to sit out
+    const now = mp.seats.indexOf(id), free = n === 'off' ? -1 : n === 'red' || n === 'blue' ? (n === 'red' ? [0, 1] : [2, 3]).find(k => !mp.seats[k] || k === now) : [0, 1, 2, 3].includes(n) && !mp.seats[n] ? n : undefined;
+    if (free === undefined || free === now || (n === 'red' && now >= 0 && now < 2) || (n === 'blue' && now > 1)) return false; if (now >= 0) mp.seats[now] = null; if (free >= 0) mp.seats[free] = id; return true;
+  },
   peers(c) {
     if (mp.host && mp.banned.size) mp.sayOut(); const all = c.peers.filter(p => p.kind !== 'agent' && !mp.banned.has(p.peer));
     if (mp.host) {
+      if (mp.tour) mp.teams(all);
       let ch = false; const here = new Set(all.map(p => p.peer));
       mp.seats.forEach((id, n) => { if (!id) return; const rb = mp.on && sim.robots.find(r => r.seat === n); if (here.has(id)) { if (rb && rb.ai && rb.hum) { rb.ai = false; toast(rb.o.name + ' is back', 'h'); } } else if (mp.on) { if (rb && !rb.ai) { rb.ai = true; toast(rb.o.name + ' left, a computer takes over', 'h'); } } else { mp.seats[n] = null; ch = true; } });
-      if (!mp.on) for (const p of all) {
+      if (!mp.on && !mp.tour) for (const p of all) {
         if (p.sameTab || !p.presence.me) continue; const w = p.presence.want, now = mp.seats.indexOf(p.peer);
-        if (w && typeof w === 'object' && [0, 1, 2, 3].includes(w.n) && mp.inp[p.peer + 'w'] !== w.k) { mp.inp[p.peer + 'w'] = w.k; if (!mp.seats[w.n]) { if (now >= 0) mp.seats[now] = null; mp.seats[w.n] = p.peer; ch = true; } }
+        if (w && typeof w === 'object' && mp.inp[p.peer + 'w'] !== w.k) { mp.inp[p.peer + 'w'] = w.k; mp.placed.add(p.peer); if (mp.move(p.peer, w.n)) ch = true; }
         else if (now < 0 && !mp.placed.has(p.peer)) { const n = [2, 1, 3, 0].find(n => !mp.seats[n]); if (n !== undefined) { mp.seats[n] = p.peer; ch = true; } mp.placed.add(p.peer); }
       }
-      if (!mp.seats.includes(mp.id()) && mp.id()) ch = true; if (ch) mp.publish(); else mp.draw(); return;
+      if (!mp.tour && mp.id() && !mp.placed.has(mp.id())) ch = true; if (ch) mp.publish(); else mp.draw(); return;
     }
     const h = all.find(p => mp.hostId ? p.peer === mp.hostId : p.presence.host === 1 && !p.sameTab);
     if (!h) { if (mp.hostId && !mp.hostLeft) { mp.hostLeft = performance.now(); const r = mp.r; setTimeout(() => { if (mp.r === r && mp.hostLeft) mp.leave('The host left, so the match is over.'); }, 5000); } return; }
     if (Array.isArray(h.presence.out) && h.presence.out.includes(mp.id())) { mp.leave('The host removed you from this match.'); return; }
-    mp.hostId = h.peer; mp.hostLeft = 0; const s = h.presence, was = mp.lobby && mp.lobby.st; mp.lobby = { st: s.st === 'play' ? 'play' : 'lobby', seats: [0, 1, 2, 3].map(n => Array.isArray(s.seats) && typeof s.seats[n] === 'string' ? s.seats[n] : null), lvl: s.lvl, fill: !!s.fill };
+    mp.hostId = h.peer; mp.hostLeft = 0; const s = h.presence, was = mp.lobby && mp.lobby.st; mp.lobby = { st: s.st === 'play' ? 'play' : 'lobby', seats: [0, 1, 2, 3].map(n => Array.isArray(s.seats) && typeof s.seats[n] === 'string' ? s.seats[n] : null), lvl: s.lvl, fill: !!s.fill, by: typeof s.by === 'string' ? s.by : '' }; const tk = JSON.stringify(s.tour || null); if (tk !== mp.tourKey) { mp.tourKey = tk; mp.tour = TOUR.clean(s.tour); mp.draw(); }
     if (mp.lobby.st === 'lobby') { if (mp.on) { mp.on = false; mp.mid = 0; demo('mp'); } if (!playing) mpSay(''); mp.draw(); return; }
-    if (s.set && s.set.mid !== mp.mid) mp.begin(s.set); if (mp.on) mp.hear(s); if (was !== 'play') mp.draw();
+    const my = mp.lobby.seats.indexOf(mp.id()), back = mp.on && mp.watch && !ended && my >= 0 && s.set && Array.isArray(s.set.seats) && !!s.set.seats[my];   // came back in the middle of a match: take the controls again
+    if (s.set && (s.set.mid !== mp.mid || back)) mp.begin(s.set); if (mp.on) mp.hear(s); if (was !== 'play') mp.draw();
   },
   start() { // host presses Start
-    if (!mp.host || mp.on) return; const seats = mp.seats.map(id => { const w = id && mp.who(id); return w ? NET.slimSeat(w, BB) : cfg.mfill === 'on' ? null : false; });
-    const set = { mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 2) }; mp.begin(set); if (!mp.on) return; mp.advert(); sim.start(); const o = { host: 1, st: 'play', seats: mp.seats, set, lvl: set.lvl, fill: cfg.mfill === 'on' }; mp.fixed = new TextEncoder().encode(JSON.stringify(o)).length; mp.share({ ...o, me: null, n: 0, m: null, ev: [] });
+    if (!mp.host || mp.on) return; if (mp.tour && !mp.lineUp()) return; const seats = mp.tour ? mp.tour.set : mp.seats.map(id => { const w = id && mp.who(id); return w ? NET.slimSeat(w, BB) : cfg.mfill === 'on' ? null : false; });
+    const set = { ...(mp.tour ? { nm: mp.cur.name, po: mp.cur.k ? 1 : 0 } : {}), mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 2) }; mp.begin(set); if (!mp.on) return; mp.advert(); if (mp.r.watchers) { const w = mp.tour ? mp.r.peers().map(p => p.peer).filter(id => !mp.seats.includes(id)) : []; mp.r.watchers(w, mp.gap(w.length)); }
+    if (mp.tour) { const here = new Set(mp.r.peers().map(p => p.peer)); mp.seats.forEach((id, n) => { const r = sim.robots.find(r => r.seat === n); if (id && !here.has(id) && r) r.ai = true; }); }   // a team that is away: a computer drives, so its partner is not alone
+    sim.start(); const o = { by: mp.tour ? null : mp.team(), host: 1, st: 'play', seats: mp.seats, set, lvl: set.lvl, fill: cfg.mfill === 'on', tour: mp.tour ? TOUR.pack(mp.tour, mp.deny) : null }; mp.fixed = new TextEncoder().encode(JSON.stringify(o)).length; mp.share({ ...o, me: null, n: 0, m: null, ev: [] });
   },
   begin(set) { // everyone builds the same field
-    const seats = [0, 1, 2, 3].map(n => { const q = Array.isArray(set.seats) ? set.seats[n] : null; return q ? NET.cleanSeat(q, BB) : q === false ? false : null; }), mine = (mp.host ? mp.seats : mp.lobby.seats).indexOf(mp.id()); if (!seats.some(q => q !== false)) return;
+    const seats = [0, 1, 2, 3].map(n => { const q = Array.isArray(set.seats) ? set.seats[n] : null; return q ? NET.cleanSeat(q, BB) : q === false ? false : null; }), mine = (mp.host ? mp.seats : mp.lobby.seats).indexOf(mp.id()); if (!seats.some(q => q !== false)) return; mpSay('');
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
-    Object.assign(mp, { mid: set.mid, on: true, snaps: [], log: [], later: [], ghost: null, n: 0, heard: 0, acc: 0, lastTick: performance.now(), watch: mine < 0 || !seats[mine] }); watching = false; hush();
+    Object.assign(mp, { mid: set.mid, on: true, snaps: [], log: [], later: [], ghost: null, n: 0, heard: 0, acc: 0, lastTick: performance.now(), watch: mine < 0 || !seats[mine], now: String(set.nm || 'Tournament match').slice(0, 40), po: !!(mp.tour && set.po), shown: 0, delay: mp.tour && mine < 0 ? 60 + 2 * mp.gap(mp.tour.t.length) : 110 }); $('end').classList.toggle('po', mp.po); watching = false; $('board').hidden = true; $('bbrd').hidden = $('ebrd').hidden = !mp.tour; hush();
     load({ seats, mine, alliance: mine >= 2 ? 'blue' : 'red', level: clamp(+set.lvl || 0, 0, 2), stock: false, seed: set.mid % 1e6 + 1, model: robot().model });
     playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); for (const k of ['home', 'menu', 'mp', 'end', 'pause']) $(k).hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
-    toast(mp.watch ? 'You are watching this match' : `You are ${SEATS[mine]}. ` + (sim.me.o.playerAuto ? 'Auto: your robot drives itself' : sim.me.o.playerDrive ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds'), 'h');
+    gradeStart();
+    toast((mp.tour ? `${mp.now}. ` : '') + (mp.watch ? 'You are watching this match' : `You are ${SEATS[mine]}. ` + (sim.me.o.playerAuto ? 'Auto: your robot drives itself' : sim.me.o.playerDrive ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds')), 'h');
   },
-  toLobby() { if (!mp.host) return; mp.on = false; mp.mid = 0; mp.share({ set: null, m: null, ev: null, n: null, ack: null }); const here = new Set(mp.r.peers().map(p => p.peer).filter(id => !mp.banned.has(id))); mp.seats = mp.seats.map(id => here.has(id) ? id : null); mp.placed.clear(); demo('mp'); mp.me(); mp.publish(); },
+  toLobby() { if (!mp.host) return; mp.on = false; mp.mid = 0; mp.share({ set: null, m: null, ev: null, n: null, ack: null }); const here = new Set(mp.r.peers().map(p => p.peer).filter(id => !mp.banned.has(id))); mp.seats = mp.seats.map(id => !mp.tour && here.has(id) ? id : null); demo('mp'); mp.me(); mp.publish(); },
   note(ev) { for (const e of ev) if (HEARD.includes(e.type)) { const { t, x, z, ...rest } = e; mp.log.push({ k: ++mp.heard, at: performance.now(), ...rest }); } },
   tick(dt, now) {
     if (mp.host) mp.run(now); else { mp.watchFrame(now, dt); if (!mp.watch) mp.sendInput(now); }
@@ -719,10 +760,11 @@ Object.assign(mp, {
       const n = mp.seats.indexOf(p.peer); if (n < 0 || p.sameTab || mp.banned.has(p.peer)) continue; const k = mp.inp[p.peer] || (mp.inp[p.peer] = { q: null, at: now }); if (p.presence.q !== k.q) { k.q = p.presence.q; k.at = now; } if (now - k.at > 1000) continue;   // gone quiet: stop their robot
       const c = NET.cleanInput(p.presence.in), r = sim.robots.find(r => r.seat === n); if (!r) continue; r.power = c.power; if (c.world) { const a = Math.cos(r.h), b = Math.sin(r.h), x = c.f, z = c.s; c.f = x * a + z * b; c.s = -x * b + z * a; } I[n] = c;
     }
+    if (mp.tour) for (const p of mp.r.peers()) { const n = mp.seats.indexOf(p.peer); if (n >= 0) mp.shown |= 1 << n; }
     while (mp.acc >= 1 / 120) { sim.step(c0, I); mp.acc -= 1 / 120; }
     mp.note(sim.events);   // events() plays them here and empties the list right after
     if (now - mp.sent < (sim.phase === 'done' ? 400 : 42)) return; mp.sent = now; mp.log = mp.log.filter(e => now - e.at < 1500).slice(-16);
-    const o = { n: ++mp.n, m: NET.pack(sim), ev: mp.log.map(({ at, ...e }) => e), ack: {} }; for (const p of mp.r.peers()) { const k = mp.inp[p.peer], n = mp.seats.indexOf(p.peer); if (k && k.q && n >= 0) o.ack[n] = [k.q, Math.round(now - k.at)]; } while (o.ev.length && mp.fixed + JSON.stringify(o).length > 3800) o.ev.shift();   // one message holds at most 4 KB
+    const o = { n: ++mp.n, m: NET.pack(sim), ev: mp.log.map(({ at, ...e }) => e), ack: {} }; for (const p of mp.r.peers()) { const k = mp.inp[p.peer], n = mp.seats.indexOf(p.peer); if (k && k.q && n >= 0) o.ack[n] = [k.q, Math.round(now - k.at)]; } while (o.ev.length && (mp.room.direct ? 0 : mp.fixed) + JSON.stringify(o).length > 3800) o.ev.shift();   // one message holds at most 4 KB
     mp.share(o);
   },
   hear(s) { // guest: a new picture of the field
@@ -746,17 +788,88 @@ Object.assign(mp, {
   },
   lost() { return !mp.host && mp.snaps.length && performance.now() - mp.snaps[mp.snaps.length - 1].at > 1500 && !ended ? 'Waiting for the host…' : ''; },
   draw() {
-    mp.people(); const inLobby = !!mp.code; $('mphome').textContent = inLobby ? 'Leave this match' : 'Back to home'; $('mpenter').hidden = inLobby; $('mplobby').hidden = !inLobby; if (!inLobby) return;
-    $('mpcode').textContent = mp.code; const seats = mp.host ? mp.seats : mp.lobby ? mp.lobby.seats : [null, null, null, null], fill = mp.host ? cfg.mfill === 'on' : !!(mp.lobby && mp.lobby.fill), me = mp.id();
-    document.querySelectorAll('#mpseats button').forEach((b, n) => { const id = seats[n], w = id && mp.who(id); b.children[1].textContent = w ? w.name + (id === me ? ' (you)' : '') : fill ? 'Computer' : 'Empty'; b.children[2].textContent = w ? (w.team ? w.team + ', ' : '') + BB.BASES[w.bot].name : 'Tap to sit here'; b.disabled = !!id; b.classList.toggle('mine', !!id && id === me); });
-    const people = seats.filter(Boolean).length; $('mphost').hidden = !mp.host; $('mpwait').hidden = mp.host; $('mpwait').textContent = !mp.hostId && !mp.host ? 'Looking for the host…' : mp.lobby && mp.lobby.st === 'play' ? 'A match is being played.' : 'Waiting for the host to start the match.'; $('mpstart').textContent = people > 1 ? `Start with ${people} players` : 'Start alone';
+    mp.people(); const inLobby = !!mp.code; { const t = inLobby ? !!mp.tour : !!mp.tmode; $('mp').classList.toggle('tmode', t); $('menu').classList.toggle('forTour', inLobby && t); $('mptitle').textContent = t ? 'Tournament' : 'Multiplayer'; $('mppubh').textContent = t ? 'Public tournaments' : 'Public matches'; $('mpsee').textContent = t ? 'Show public tournaments' : 'Show public matches'; $('mpcodeh').textContent = t ? 'Tournament code' : 'Match code'; $('tme').hidden = inLobby && (!t || mp.tour.s !== 'join'); $('tsave').hidden = !inLobby; if (!$('board').hidden) mp.drawBoard(); } $('mphome').textContent = inLobby ? mp.tour ? 'Leave this tournament' : 'Leave this match' : 'Back to home'; $('mpenter').hidden = inLobby; $('mplobby').hidden = !inLobby; if (!inLobby) return;
+    $('mpcode').textContent = mp.code; $('mpwait').hidden = mp.host; $('mpwho').hidden = !mp.host; if (mp.tour) { mp.drawTour(); return; } const seats = mp.host ? mp.seats : mp.lobby ? mp.lobby.seats : [null, null, null, null], fill = mp.host ? cfg.mfill === 'on' : !!(mp.lobby && mp.lobby.fill), me = mp.id();
+    document.querySelectorAll('#mpseats button').forEach((b, n) => { const id = seats[n], w = id && mp.who(id); b.children[1].textContent = w ? w.name + (id === me ? ' (you)' : id === mp.hostId ? ' (host)' : '') : fill ? 'Computer' : 'Empty'; b.children[2].textContent = w ? (w.team ? w.team + ', ' : '') + BB.BASES[w.bot].name : 'Tap to sit here'; b.disabled = !!id; b.classList.toggle('mine', !!id && id === me); });
+    { const w = mp.host ? cfg.name : mp.hostId && (mp.who(mp.hostId) || {}).name, t = mp.host ? mp.team() : mp.lobby && mp.lobby.by; $('tby').textContent = mp.by(t, w); $('tby').hidden = !$('tby').textContent; }
+    const my = seats.indexOf(me); for (const [k, a, b] of [['red', 0, 1], ['blue', 2, 3], ['off', -1, -1]]) { const b0 = $('side-' + k), on = my === a || my === b; b0.setAttribute('aria-pressed', on); b0.disabled = !on && k !== 'off' && !!seats[a] && !!seats[b]; b0.lastChild.textContent = on ? 'You are here' : b0.disabled ? 'Full' : k === 'off' ? 'Watch the match' : 'Join this side'; }
+    const bench = mp.r.peers().filter(p => p.kind !== 'agent' && p.presence.me && !mp.banned.has(p.peer) && !seats.includes(p.peer)).map(p => mp.who(p.peer).name + (p.peer === me ? ' (you)' : '')); $('mpbench').textContent = bench.length ? 'Sitting out: ' + bench.join(', ') : ''; $('mpbench').hidden = !bench.length;
+    const people = seats.filter(Boolean).length; $('mpstart').disabled = !people && !fill; $('mphost').hidden = !mp.host; $('mpwait').hidden = mp.host; $('mpwait').textContent = !mp.hostId && !mp.host ? 'Looking for the host…' : mp.lobby && mp.lobby.st === 'play' ? 'A match is being played.' : 'Waiting for the host to start the match.'; $('mpstart').textContent = people > 1 ? `Start with ${people} players` : people ? 'Start with 1 player' : fill ? 'Start, computers only' : 'Nobody is playing yet';
   }
 });
-mp.reset(); $('mpseats').innerHTML = SEATS.map((n, i) => `<button type="button" class="${i < 2 ? 'red' : 'blue'}"><b>${n}</b><span></span><small></small></button>`).join(''); document.querySelectorAll('#mpseats button').forEach((b, n) => { b.onclick = () => mp.sit(n); });
-$('mpname').value = cfg.name; $('hsolo').onclick = () => screen('menu'); $('hmulti').onclick = () => mp.open(); $('mhome').onclick = () => { if (mp.code) { mp.me(); screen('mp'); } else screen('home'); }; $('mphome').onclick = () => { if (mp.code) mp.leave(); else { mp.hideList(); screen('home'); } };
+Object.assign(mp, { // ---- tournaments ---- the host keeps the teams, the schedule and the results, and shares them with everyone. The logic is in tour.js.
+  label: t => t ? `${t.num} ${t.name}` : '',
+  mineTeam() { const k = TOUR.tag(mp.id()); return mp.tour ? mp.tour.t.findIndex(t => t.tag === k) : -1; },
+  saveTeam() { const num = TOUR.cleanNum($('tnum').value), name = TOUR.cleanTeam($('tname').value); if (!num) { mpSay('Type a team number first, 1 to 5 digits.', true); $('tnum').focus(); return false; } if (!name) { mpSay('Type a team name first.', true); $('tname').focus(); return false; } cfg.team = $('tnum').value = $('team').value = num; cfg.tname = $('tname').value = name; save(); later(buildPreview, 60); return true; },
+  setPer(d) { const v = clamp((parseInt(d === undefined ? $('tper').value : +cfg.tper + d, 10) || +cfg.tper || 5), 1, TOUR.MOST); cfg.tper = String(v); $('tper').value = v; save(); $('tless').disabled = v <= 1; $('tmore').disabled = v >= TOUR.MOST; if (mp.host && mp.tour && mp.tour.s === 'join') { mp.tour.per = +cfg.tper; mp.publish(); } },
+  teams(all) { // host: who is here, and which team are they
+    const T = mp.tour; mp.deny = TOUR.enroll(T, all.filter(p => p.presence.reg && typeof p.presence.reg === 'object').map(p => ({ id: p.peer, reg: p.presence.reg })), mp.room.direct ? TOUR.MAX : 8); TOUR.settle(T); mp.acts(all);
+    for (const t of T.t) if (t.old) { const n = mp.seats.indexOf(t.old); if (n >= 0) { mp.seats[n] = t.id; if (mp.on) mp.share({ seats: mp.seats }); } delete t.old; }
+    const w = TOUR.pack(T, mp.deny), k = JSON.stringify(w); if (k !== mp.teamKey) { mp.teamKey = k; mp.share({ tour: w }); mp.draw(); } mp.advert();
+  },
+  gap: n => clamp(n * 5, 75, 160),   // milliseconds between pictures for people who watch
+  acts(all) { // host: captains and invited teams answer from their own page
+    const T = mp.tour; for (const p of all) { const a = p.presence.act; if (p.sameTab || !a || typeof a !== 'object' || mp.inp[p.peer + 'a'] === a.k) continue; mp.inp[p.peer + 'a'] = a.k; const i = T.t.findIndex(t => t.id === p.peer); if (i >= 0) TOUR.act(T, i, a.t, a.v); }
+  },
+  choose(t, v) { if (mp.host) { TOUR.act(mp.tour, mp.mineTeam(), t, v); mp.peers({ peers: mp.r.peers() }); } else mp.share({ act: { t, v: v === undefined ? -1 : v, k: Math.random() } }); },
+  startTour() { const T = mp.tour; if (!mp.host || !T || T.s !== 'join' || T.t.length < 2) return; T.q = TOUR.schedule(T.t.length, T.per); T.r = []; T.s = 'quals'; mp.publish(); $('mp').scrollTop = 0; },
+  again() { const T = mp.tour; if (!mp.host || !T) return; Object.assign(T, TOUR.fresh(+cfg.tper), { t: T.t }); mp.teams(mp.r.peers().filter(p => p.kind !== 'agent' && !mp.banned.has(p.peer))); mp.publish(); $('mp').scrollTop = 0; },
+  lineUp() { // host: seats for the next match
+    const T = mp.tour, q = mp.cur = TOUR.next(T); if (!q) return false; mp.seats = q.m.map(i => i < 0 ? null : T.t[i].id);
+    T.set = q.m.map(i => { if (i < 0) return null; const t = T.t[i], w = mp.r.peers().some(p => p.peer === t.id && p.presence.me) && mp.who(t.id); if (w) t.last = w; return NET.slimSeat({ ...(t.last || NET.cleanSeat({}, BB)), name: t.name, team: t.num }, BB); }); return true;
+  },
+  record() { const T = mp.tour; const q = mp.cur; if (!q) return; mp.cur = null; TOUR.record(T, sim.score, q.m.reduce((b, i, n) => b | (i >= 0 && !(mp.shown >> n & 1) ? 1 << n : 0), 0)); const w = TOUR.pack(T, mp.deny); mp.teamKey = JSON.stringify(w); mp.share({ tour: w }); mp.advert(); mp.draw(); },
+  board(on) { $('board').hidden = !on; if (on) { mp.drawBoard(); $('board').scrollTop = 0; $('bclose').focus({ preventScroll: true }); } },
+  table(T) { // rankings
+    const t = document.createElement('table'), me = mp.mineTeam(), row = (tag, c) => { const r = document.createElement('tr'); for (const [v, k] of c) { const d = document.createElement(tag); if (k) d.className = k; if (v instanceof Node) d.append(v); else d.textContent = v; r.append(d); } return r; };
+    const h = document.createElement('thead'), b = document.createElement('tbody'); h.append(row('th', [['Place'], ['Team', 'l'], ['Avg RP'], ['Avg score'], ['Avg tips'], ['W-L-T', 'x'], ['Played', 'x']])); t.append(h, b);
+    for (const o of TOUR.rank(T)) { const n = document.createElement('span'), num = document.createElement('b'), nm = document.createElement('small'); num.textContent = o.num; nm.textContent = o.name + (o.i === me ? ' (you)' : ''); n.append(num, nm); const f = (v, d) => o.n ? v.toFixed(d) : '–', r = row('td', [[T.r.length ? o.place : '–', 'p'], [n, 'l'], [f(o.rp, 2), 'rp'], [f(o.pts, 1)], [f(o.tips, 1)], [`${o.w}-${o.l}-${o.d}`, 'x'], [o.n, 'x']]); if (o.i === me) r.className = 'me'; b.append(r); }
+    return t;
+  },
+  drawBoard() { const T = mp.tour; if (!T) { mp.board(false); return; } const k = JSON.stringify([T.t, T.r, T.s]); if ($('btable').dataset.k === k && $('btable').firstChild) return; $('btable').dataset.k = k; $('btable').replaceChildren(mp.table(T)); $('bnote').textContent = T.r.length && T.r.length === T.q.length ? 'Final qualification ranking.' : T.r.length ? `After ${T.r.length} of ${T.q.length} matches.` : 'No matches played yet.'; },
+  drawTour() {
+    const T = mp.tour, el = (tag, c, t) => { const e = document.createElement(tag); if (c) e.className = c; if (t !== undefined) e.textContent = t; return e; }, me = mp.mineTeam(), i = T.r.length, up = TOUR.next(T), bad = (mp.host ? mp.deny : T.x || []).find(x => x[0] === TOUR.tag(mp.id())), why = bad && bad[1], join = T.s === 'join', done = T.s === 'done', most = mp.room.direct ? TOUR.MAX : 8;
+    $('tstat').className = why ? 'warn' : 'note'; $('tstat').textContent = why === 'taken' ? join ? 'That team number is already taken. Choose a different one, then press Save team.' : 'That team is already playing, so you are watching.' : why === 'full' ? 'This tournament is full, so you are watching.' : why === 'late' ? 'This tournament already started, so you are watching. If you were playing before, join again with the same team number.' : why === 'num' ? 'Choose a team number, then press Save team.' : me >= 0 && join ? `You are in as ${mp.label(T.t[me])}.` : ''; $('tstat').hidden = !$('tstat').textContent; const ht = TOUR.tag(mp.host ? mp.id() : mp.hostId), hn = T.t.findIndex(t => t.tag === ht); $('tby').textContent = hn >= 0 ? 'Hosted by ' + mp.label(T.t[hn]) : ''; $('tby').hidden = hn < 0;
+    const k = JSON.stringify([TOUR.pack(T), me, why, hn]); if (k !== mp.drawn) {
+      mp.drawn = k; const box = $('tbox'); box.textContent = '';
+      const side = (q, a, r) => { const d = el('div', a ? 'blue' : 'red'); for (const s of a ? [2, 3] : [0, 1]) { const t = T.t[q.m[s]], l = el('span', q.m[s] >= 0 && q.m[s] === me ? 'me' : ''); l.append(el('b', '', t ? t.num + (q.x >> s & 1 ? '*' : '') : 'Computer')); if (!r && t) l.append(el('small', '', t.name + (t.here ? '' : ', away'))); d.append(l); } return d; };
+      const tm = i => mp.label(T.t[i]) || 'Computer', ally = a => a.map(tm).join(' + '), btn = (t, c, f) => { const b = el('button', 'go ' + c, t); b.type = 'button'; b.onclick = f; return b; };
+      if (done) {
+        const L = TOUR.places(T), top = L.filter(o => o.place === 1), w = el('div', 'champ'), win = top[0]; w.append(el('span', '', win.a >= 0 ? 'Tournament winners' : 'Tournament winner')); for (const i of win.m) w.append(el('strong', '', T.t[i].num), el('b', '', T.t[i].name));
+        const p = me >= 0 && L.find(o => o.m.includes(me)); if (p) w.append(el('em', '', p.place === 1 ? 'You won!' : `You finished ${mp.nth(p.place)}.`)); box.append(w, el('h2', '', 'Final places')); const l = el('ol', 'places');
+        for (const o of L) { const d = el('li', o.m.includes(me) ? 'me' : ''), t = el('div'); d.append(el('b', '', mp.nth(o.place)), t); for (const i of o.m) { const n = el('span'); n.append(el('b', '', T.t[i].num), ' ' + T.t[i].name + (i === me ? ' (you)' : '')); t.append(n); } if (o.a >= 0) d.append(el('small', '', 'Alliance ' + (o.a + 1))); l.append(d); } box.append(l);
+      }
+      if (T.s === 'pick') { // alliance selection
+        const c = TOUR.lead(T), inv = T.inv, all = TOUR.rank(T), K = TOUR.alliances(T.t.length), pl = i => all.find(o => o.i === i).place; box.append(el('h2', '', 'Alliance selection'));
+        if (inv >= 0 && inv === me) { const d = el('div', 'ask'), two = el('div', 'two'); d.append(el('b', '', `${tm(c)} invites you to Alliance ${T.a.length + 1}!`), el('p', '', 'If you say no, nobody else can invite you. You can still play if you become a captain.')); two.append(btn('Accept', '', () => mp.choose('yes')), btn('Decline', 'alt', () => mp.choose('no'))); d.append(two); box.append(d); }
+        else box.append(el('p', '', inv >= 0 ? `${tm(c)} invited ${tm(inv)}. Waiting for the answer.` : c === me ? `You are the captain of Alliance ${T.a.length + 1}. Tap a team to invite it.` : `${tm(c)} is choosing a partner.`));
+        const l = el('ol', 'places'), ls = TOUR.leads(T); for (let n = 0; n < K; n++) { const a = T.a[n], cap = a ? a[0] : ls[n - T.a.length], d = el('li', n === T.a.length ? 'now' : ''), t = el('div'); t.append(el('span', '', `${tm(cap)}${cap === me ? ' (you)' : ''}, captain`), el('span', a ? '' : 'dim', a ? tm(a[1]) + (a[1] === me && me >= 0 ? ' (you)' : '') : n === T.a.length ? inv >= 0 ? tm(inv) + '?' : 'Choosing now' : 'Not chosen yet')); d.append(el('b', '', 'A' + (n + 1)), t); l.append(d); } box.append(l);
+        const o = TOUR.open(T); if (o.length && inv < 0) { box.append(el('h2', '', 'Teams to choose from')); const g = el('div', 'cands'); for (const q of o) { const b = el('button'); b.type = 'button'; b.disabled = c !== me; b.append(el('b', '', q.num), el('span', '', q.name), el('small', '', `Rank ${pl(q.i)}, ${q.rp.toFixed(2)} RP, ${q.pts.toFixed(0)} points, ${q.tips.toFixed(1)} tips`)); b.onclick = () => mp.choose('inv', q.i); g.append(b); } box.append(g); }
+      }
+      if (up) { const c = el('div', 'next'), s = up.m.indexOf(me); c.append(side(up, 0), side(up, 1)); box.append(el('h2', '', 'Next: ' + up.name), c, el('p', '', me < 0 ? '' : s >= 0 ? `You are up! You play as ${SEATS[s]}.` : 'You sit this one out and watch.')); }
+      if (T.a.length && T.s !== 'pick') { // double elimination bracket
+        const B = TOUR.bracket(T), code = (n, f) => { const d = el('div'), a = T.a[n]; d.append(el('b', '', a ? 'A' + (n + 1) : f[0] === 'W' ? `Winner ${f.slice(1)}` : `Loser ${f.slice(1)}`)); if (a) d.append(el('small', '', a.map(i => i < 0 ? 'Computer' : T.t[i].num).join(' '))); if (a && a.includes(me) && me >= 0) d.classList.add('me'); return d; };
+        for (const [part, name] of [['U', 'Upper bracket'], ['L', 'Lower bracket'], ['F', 'Finals']]) { const M = B.list.filter(o => o.part === part && (o.need || o.res)); if (!M.length) continue; box.append(el('h2', '', name)); const l = el('ol', 'sched br'); for (const o of M) { const d = el('li', B.next && B.next.k === o.k ? 'now' : ''), R = code(o.red, o.from[0]), U = code(o.blue, o.from[1]); R.classList.add('red'); U.classList.add('blue'); if (o.res) (o.res[1] > o.res[2] ? U : R).classList.add('out'); d.append(el('b', '', 'M' + o.k), R, el('i', '', o.res ? `${o.res[1]} – ${o.res[2]}` : B.next && B.next.k === o.k ? 'Next' : o.maybe ? 'If needed' : 'vs'), U); l.append(d); } box.append(l); }
+        box.append(el('p', 'note', T.a.length > 2 ? 'Double elimination: lose once and you drop to the lower bracket, lose twice and you are out.' : 'First alliance to win 2 matches wins the tournament.')); box.append(el('h2', '', 'Alliances')); const l = el('ol', 'places'); T.a.forEach((a, n) => { const d = el('li', a.includes(me) && me >= 0 ? 'me' : ''), t = el('div'); for (const i of a) t.append(el('span', '', tm(i))); d.append(el('b', '', 'A' + (n + 1)), t); l.append(d); }); box.append(l);
+      }
+      if (join) { box.append(el('h2', '', `Teams, ${T.t.length} of ${most}`)); const l = el('ol', 'tlist'); T.t.forEach((t, n) => { const d = el('li', n === me ? 'me' : ''); d.append(el('b', '', t.num), el('span', '', t.name + (n === me ? ' (you)' : ''))); if (n === hn) d.append(el('small', '', 'Host')); l.append(d); }); box.append(l); }
+      else { box.append(el('h2', '', 'Qualification matches')); const l = el('ol', 'sched'); T.q.forEach((q, n) => { const r = T.r[n], d = el('li', n === i ? 'now' : ''); d.append(el('b', '', 'Q' + (n + 1)), side(q, 0, 1), el('i', '', r ? `${r[0]} – ${r[1]}` : n === i ? 'Next' : 'vs'), side(q, 1, 1)); l.append(d); }); box.append(l); if (T.q.some(q => q.x)) box.append(el('p', 'note', '* Extra match to fill the field. It does not count for that team’s ranking.')); }
+    }
+    $('tbrd').hidden = join; $('thost').hidden = !mp.host; $('tset').hidden = !join; $('mpwait').hidden = mp.host; $('mpwait').textContent = !mp.hostId && !mp.host ? 'Looking for the host…' : done ? 'The tournament is over. The host can start a new one.' : T.s === 'pick' ? '' : join ? 'Waiting for the host to start the tournament.' : 'Waiting for the host to start the next match.';
+    const n = T.t.length, m = n > 1 ? Math.ceil(n * T.per / Math.min(4, n)) : 0; const pk = T.s === 'pick', mins = Math.ceil((m + [0, 0, 3, 0, 7, 0, 11, 0, 15][TOUR.alliances(n)]) * 3.2); $('tgoq').classList.toggle('alt', pk); $('tgoq').disabled = join && n < 2; $('tgoq').textContent = done ? 'New tournament, same teams' : join ? n < 2 ? 'Waiting for another team' : `Start tournament, ${n} teams` : pk ? T.inv >= 0 ? 'Not answering? Accept for them' : 'Not choosing? Pick for them' : up ? 'Start ' + up.name.replace(/ of .*/, '') : 'Start'; $('tinfo').textContent = !join ? '' : n < 2 ? 'You need at least 2 teams.' : `${m} qualification ${m === 1 ? 'match' : 'matches'}` + (TOUR.alliances(n) ? `, then playoffs with ${TOUR.alliances(n)} alliances.` : '. Playoffs need at least 4 teams.') + ` About ${mins < 90 ? mins + ' minutes' : (mins / 60).toFixed(1) + ' hours'}.` + (n < 4 ? ' With fewer than 4 teams, computer robots fill the empty spots.' : ''); $('tinfo').hidden = !join;
+  },
+  nth: n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th')
+});
+$('tnum').value = cfg.team; $('tname').value = cfg.tname; $('tnum').oninput = e => { const v = e.target.value.replace(/\D/g, '').slice(0, 5); if (v !== e.target.value) e.target.value = v; };
+const saveTeam = () => { if (!mp.saveTeam()) return; mpSay(''); mp.me(); if (mp.host) mp.peers({ peers: mp.r.peers() }); $('tsave').textContent = 'Saved'; setTimeout(() => { $('tsave').textContent = 'Save team'; }, 1500); };
+$('tsave').onclick = saveTeam; $('tless').onclick = () => mp.setPer(-1); $('tmore').onclick = () => mp.setPer(1); $('tper').onchange = () => mp.setPer(); $('tper').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); mp.setPer(); } }; mp.setPer(0); for (const k of ['tnum', 'tname']) $(k).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (mp.code) saveTeam(); else e.target.blur(); } };
+$('tgoq').onclick = () => { const T = mp.tour; if (!T) return; if (T.s === 'join') mp.startTour(); else if (T.s === 'done') mp.again(); else if (T.s === 'pick') { TOUR.skip(T); mp.peers({ peers: mp.r.peers() }); } else mp.start(); };
+$('tbrd').onclick = $('ebrd').onclick = () => mp.board(true); $('bbrd').onclick = () => { mp.board($('board').hidden); $('bbrd').blur(); $('bclose').blur(); }; $('bclose').onclick = () => { mp.board(false); $('bclose').blur(); };
+mp.reset(); $('mpseats').innerHTML = SEATS.map((n, i) => `<button type="button" class="${i < 2 ? 'red' : 'blue'}"><b>${n}</b><span></span><small></small></button>`).join(''); document.querySelectorAll('#mpseats button').forEach((b, n) => { b.onclick = () => mp.sit(n); }); for (const k of ['red', 'blue', 'off']) $('side-' + k).onclick = () => mp.sit(k);
+$('mpname').value = cfg.name; $('hsolo').onclick = () => screen('menu'); $('hmulti').onclick = () => { mp.tmode = false; mp.open(); }; $('htour').onclick = () => { mp.tmode = true; mp.open(); }; $('mhome').onclick = () => { if (mp.code) { mp.me(); screen('mp'); } else screen('home'); }; $('mphome').onclick = () => { if (mp.code) mp.leave(); else { mp.hideList(); screen('home'); } };
 const make = pub => { cfg.mpub = pub; save(); $('mpub-' + pub).checked = true; const v = crypto.getRandomValues(new Uint32Array(5)); mp.enter([...v].map(n => LETTERS[n % LETTERS.length]).join(''), true); };
 const joinCode = () => { const c = $('mpin').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) { mpSay('A match code is 5 letters.', true); return; } mp.enter(c, false); };
-$('mpgo').onclick = () => make('off'); $('mppub').onclick = () => make('on'); $('mpsee').onclick = () => mp.see(); $('mpjoin').onclick = joinCode; $('mpin').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5); }; $('mpin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); joinCode(); } };
+$('mpgo').onclick = $('tgo').onclick = () => make('off'); $('mppub').onclick = $('tpub').onclick = () => make('on'); $('mpsee').onclick = () => mp.see(); $('mpjoin').onclick = joinCode; $('mpin').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5); }; $('mpin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); joinCode(); } };
 $('mpstart').onclick = () => mp.start(); $('mprobot').onclick = () => screen('menu'); $('mpcopy').onclick = async () => { try { await navigator.clipboard.writeText(mp.code); $('mpcopy').textContent = 'Copied'; } catch (e) { $('mpcopy').textContent = 'Copy blocked, read it out'; } setTimeout(() => { $('mpcopy').textContent = 'Copy code'; }, 1600); };
 try { const w = new Worker('tick.js'); w.onmessage = () => { if (document.hidden && mp.on && mp.host) { mp.run(performance.now()); events(); } }; } catch (e) {}   // keep the match going for the others while the host looks at another tab
 window.game = { get sim() { return sim; }, view, play, keys, mp }; demo('home'); requestAnimationFrame(frame);
