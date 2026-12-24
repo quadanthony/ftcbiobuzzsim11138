@@ -99,7 +99,7 @@ const cleanParams = (base, c = {}) => {
   for (const k of ['hop', 'pp', 'pn', 'acc', 'accm']) o[k] = Math.round(o[k]); o.iw = Math.min(o.iw, o.wid - 0.5); return o;
 };
 // Online matches: only what the manual allows. At most 4 balls on board (G407), no opponent nectar (G408), exactly 4 pollen at the start (G304.G). Every player also gets the same shooter accuracy, so it is fair.
-const legal = p => ({ ...p, opp: 'no', hold: 'set', hop: Math.min(p.hop, 4), pp: 4, pn: 0, acc: 95, accm: 90 });
+const legal = p => ({ ...p, opp: 'no', hold: 'set', hop: Math.min(p.hop, 4), pp: 4, pn: 0, acc: 97, accm: 90 });
 const ROLL = 5;   // in/s: at least this fast is a shot on the move, with its own accuracy
 const DUAL = [-3.35, 3.1];   // a dual turret robot: how far to the side its pollen turret and its nectar turret sit
 const makeSpec = (base, c) => {
