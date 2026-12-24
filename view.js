@@ -496,10 +496,10 @@ let details = false;
 function results(high) { // laid out like the results screen shown at FTC events
   const S = sim.score, d = S.red.total - S.blue.total;
   for (const [a, k, i, up] of [['red', 'r', 0, d > 0], ['blue', 'b', 1, d < 0]]) {
-    const s = S[a], win = $('rw' + k), on = !watching ? up || !d : a === sim.o.alliance; win.className = 'side ' + a + (on ? ' win' : ''); win.innerHTML = on ? `<div>${pic(RI.cup)}<span>${watching ? 'PERFECT RUN' : d ? 'WINNER' : 'TIE'}</span></div>` : '';
+    const s = S[a], win = $('rw' + k), on = !watching ? up || !d : a === sim.o.alliance; win.className = 'side ' + a + (on ? ' win' : ''); win.innerHTML = on ? `<div>${pic(RI.cup)}<span>${watching ? 'PERFECT RUN' : d ? `<span class="who">${a.toUpperCase()} WINS</span><span>WINNER</span>` : 'TIE'}</span></div>` : '';
     $('rsc').children[i].lastChild.textContent = s.total; const h = $('rhs').children[i]; h.className = high && a === sim.o.alliance ? 'hi' : ''; h.textContent = h.className ? '★ Your High Score ★' : '';
     const box = $('rt' + k); box.textContent = ''; // team numbers can come from other players, so they are set as plain text
-    for (const r of sim.robots.filter(r => r.a === a)) { const q = document.createElement('div'); q.innerHTML = `<span>${pic(RI.bot)}<u style="text-decoration:none"></u></span><em>SHOTS</em><b></b>`; q.querySelector('u').textContent = teamOf(r) || 'Robot'; q.lastChild.textContent = r.shots; box.append(q); }
+    for (const r of sim.robots.filter(r => r.a === a)) { const q = document.createElement('div'); q.innerHTML = `<span>${pic(RI.bot)}<u style="text-decoration:none"></u></span><em><i>SHOTS</i><s style="text-decoration:none"></s></em><b></b>`; q.style.setProperty('--h', (parseInt(teamOf(r), 10) || 7) * 47 % 360); if (r.me && !(mp.on && mp.watch)) { q.className = 'me'; const y = document.createElement('small'); y.textContent = 'YOU'; q.firstChild.append(y); } q.querySelector('u').textContent = teamOf(r) || 'Robot'; q.querySelector('s').textContent = r.shots; q.lastChild.textContent = r.parked ? 'Parked' : 'No park'; box.append(q); }
     const p = s.rp, L = [['cup', p.result > 0, 'Tie or win'], ['cup', p.result > 1, 'Win'], ['cup', p.result > 2, 'Win'], ['bot', p.swarm, 'Swarm: 16 points from leaving and parking'], [1, p.p1, 'Pollinator 1: 4 hive tips'], [2, p.p2, 'Pollinator 2: 7 hive tips']];
     $('rr' + k).innerHTML = '<p>Ranking Points</p>' + L.map(([n, got, t]) => `<i class="${got ? 'on' : ''}" role="img" title="${t}" aria-label="${t}, ${got ? 'earned' : 'not earned'}">${pic(n === 1 || n === 2 ? RI.hive(n) : RI[n])}</i>`).join('');
   }
@@ -510,7 +510,7 @@ let wasHigh = false; $('bdet').onclick = () => { details = !details; $('end').cl
 function finish() {
   ended = true; const S = sim.score, a = sim.o.alliance; wasHigh = !watching && !mp.on && S[a].total > (cfg.best || 0); if (!watching && !mp.on) { cfg.best = Math.max(cfg.best || 0, S[a].total); cfg.played = (cfg.played || 0) + 1; save(); }
   $('et').textContent = watching ? 'Best Possible Score' : mp.on ? 'Online Match' : 'Match ' + cfg.played; results(wasHigh);
-  $('efoul').textContent = watching ? 'The perfect driver had the field alone.' : mp.on && !mp.host ? 'The host can take everyone back to the lobby.' : mp.watch && mp.on ? 'You watched this match.' : `You were on the ${a} alliance.`;
+  $('efoul').textContent = watching ? 'The perfect driver had the field alone.' : mp.on && !mp.host ? 'The host can take everyone back to the lobby.' : mp.watch && mp.on ? 'You watched this match.' : '';
   $('again').hidden = mp.on && !mp.host; $('again').textContent = mp.on ? 'Back to lobby' : watching ? 'Watch again' : 'Play again'; $('quit2').textContent = mp.on ? 'Leave match' : 'Back to setup'; $('end').hidden = false; $('end').scrollTop = 0;
 }
 // ---- scorebug, laid out like the FTC event stream: alliance panels, team numbers, scores, clock ----
