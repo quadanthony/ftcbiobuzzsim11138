@@ -455,6 +455,7 @@ function drawPreview(dt) {
   c.getContext('2d').drawImage(gl.domElement, 0, gl.domElement.height - H * pr, W * pr, H * pr, 0, 0, c.width, c.height);
 }
 // ---- starting spot ---- the map is your half seen from your drivers: up is toward the other alliance, right is toward the audience
+if (!cfg.slow) { cfg.slow = 1; const m = cfg.mods.star; if (m && m.p && m.p.rate === 3.7) m.p.rate = 1.9; save(); }   // the StarterBot's normal launch rate used to be 3.7; do this once
 if (!cfg.fast) { cfg.fast = 1; const m = cfg.mods.turret; if (m && m.p && m.p.speed === 5.3) m.p.speed = 7; save(); }   // the turret bot's normal speed used to be 5.3; do this once
 if (!cfg.quad) { cfg.quad = 1; const m = cfg.mods.turret; if (m && m.p && m.p.intakes === 'two') m.p.intakes = 'four'; save(); }   // the turret bot's intake used to be front and back; do this once
 if (cfg.start && !(Number.isFinite(cfg.start.at) && Number.isFinite(cfg.start.h))) cfg.start = null;
