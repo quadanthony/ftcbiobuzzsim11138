@@ -510,7 +510,7 @@ class Sim {
     return { x, z, h: wrap(Math.atan2(tz - z, h.x - x) - (S.face < 0 ? Math.PI : 0)), moving: this.tipping(h) };
   }
   shoot(r, dir, th, v) {
-    let i = r.held.findIndex(b => b.kind === 'pollen'); if (i < 0) i = Math.max(0, r.held.findIndex(b => b.col !== r.a));   // pollen first, then the other side's nectar, own nectar last
+    let i = r.held.findIndex(b => b.kind === 'nectar' && b.col !== r.a); if (i < 0) i = Math.max(0, r.held.findIndex(b => b.kind === 'nectar'));   // nectar first (the other side's, then our own), pollen last
     const b = r.held.splice(i, 1)[0], q = r.ai ? [0.062, 0.042, 0.022, 0][r.skill] : 0.007;
     dir += this.gauss() * q; v *= 1 + this.gauss() * q; th += this.gauss() * q * 0.5;
     const c = Math.cos(th) * v, k = r.s.fixed ? r.s.face * r.s.back : 0;
