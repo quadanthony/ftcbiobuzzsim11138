@@ -164,10 +164,11 @@ class Sim {
       this.ball('nectar', h.a, h.x + k * (8 - i * 3.7), PIVOT_Y + a * S30 + p * C30, s * (a * C30 - p * S30));
     }
     const P = [['red', 0, -20, 63.2, -Math.PI / 2], ['red', 1, -63.2, 2, 0], ['blue', 0, 20, -63.2, Math.PI / 2], ['blue', 1, 63.2, -2, Math.PI]];
+    const gone = [];
     for (const [a, i, x, z, h] of P) {
-      if ((this.o.mode === 'practice' || this.o.solo) && (a !== this.o.alliance || i)) continue;
+      if ((this.o.mode === 'practice' || this.o.solo) && (a !== this.o.alliance || i)) { if (this.o.mode !== 'practice') gone.push(a); continue; }
       // seats: an online match has up to four drivers, in the order red 1, red 2, blue 1, blue 2. Each brings a robot and settings; null is a computer robot, false is left empty.
-      const n = (a === 'red' ? 0 : 2) + i, seat = this.o.seats ? this.o.seats[n] : null; if (seat === false) continue;
+      const n = (a === 'red' ? 0 : 2) + i, seat = this.o.seats ? this.o.seats[n] : null; if (seat === false) { gone.push(a); continue; }
       const me = this.o.seats ? n === this.o.mine : a === this.o.alliance && i === 0, hum = this.o.seats ? !!seat : me, own = seat ? { ...SEAT, ...seat } : this.o, s = makeSpec(hum ? own.bot : 'turret', hum ? own.params : {}), away = s.fixed && s.face < 0;
       const r = { id: this.robots.length, s, arm: 0, wall: 0, a, i, me, hum, seat: n, o: own, pulled: 0, ai: !hum || this.o.allAI || this.o.perfect, x: i ? sideOf(a) * (HALF - s.hl - 0.05) : x, z: i ? z : -sideOf(a) * (HALF - s.hl - 0.05), h: away ? wrap(h + Math.PI) : h, vx: 0, vz: 0, w: 0, held: [], intake: 1, lift: 0, tur: 0, spin: 0, cool: 0, grab: 0, put: 0,
         power: 205, status: '', sol: null, own: hum && !this.o.allAI, skill: hum && this.o.perfect ? 3 : me || a === this.o.alliance ? Math.max(1, this.o.level) : this.o.level, mem: { bl: {}, stuck: 0, esc: 0 }, cmd: {}, shots: 0, made: 0 };
@@ -184,6 +185,12 @@ class Sim {
       if (this.o.startAt && !this.o.seats) { // the player picked a spot; a partner in the way takes the usual one
         const mate = this.robots.find(o => o.a === r.a && o !== r); if (!me && mate && mate.me && obb(mate.x, mate.z, mate.h, mate.s.hl + 1, mate.s.hw + 1, r.x, r.z, r.h, r.s.hl, r.s.hw)) { Object.assign(r, startPose(r.s, a, null)); }
       }
+    }
+    // Manual 10.3.1: a robot that is not there still has its four pre-load pollen, set in the middle of its loading zone against the wall
+    for (const a of ['red', 'blue']) {
+      const q = LOADING[a], k = sideOf(a), mid = (q.z0 + q.z1) / 2, spots = []; for (let row = 0; row < 12; row++) for (const c of [-0.5, 0.5, -1.5, 1.5]) spots.push([k * (HALF - 1.45 - row * 2.85), mid + c * 2.85]);
+      const open = spots.filter(([x, z]) => !this.robots.some(r => obb(r.x, r.z, r.h, r.s.hl, r.s.hw, x, z, 0, 1.45, 1.45)));
+      for (let n = gone.filter(g => g === a).length * 4; n > 0 && open.length; n--) { const [x, z] = open.shift(); this.ball('pollen', 'yellow', x, 1.4, z); }
     }
     this.me = this.robots.find(r => r.me) || this.robots[0];
     if (this.o.stock) for (let i = 0; i < 200; i++) this.restock(true);

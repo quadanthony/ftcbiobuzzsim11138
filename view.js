@@ -569,8 +569,8 @@ function results(high) { // laid out like the results screen shown at FTC events
     const s = S[a], win = $('rw' + k), solo = sim.o.solo, on = !solo ? up || !d : a === sim.o.alliance; win.className = 'side ' + a + (on ? ' win' : ''); win.innerHTML = on ? `<div>${pic(RI.cup)}<span${watching || solo ? ' class="run"' : ''}>${watching ? 'PERFECT RUN' : solo ? 'SOLO RUN' : d ? `<span class="who">${a.toUpperCase()} WINS</span><span>WINNER</span>` : 'TIE'}</span></div>` : '';
     $('rsc').children[i].lastChild.textContent = s.total; const h = $('rhs').children[i]; h.className = high && a === sim.o.alliance ? 'hi' : ''; h.textContent = h.className ? '★ Your High Score ★' : '';
     const box = $('rt' + k); box.textContent = ''; // team numbers can come from other players, so they are set as plain text
-    for (const r of sim.robots.filter(r => r.a === a)) { const q = document.createElement('div'); q.innerHTML = `<span>${pic(RI.bot)}<u style="text-decoration:none"></u></span><em><i>SHOTS</i><s style="text-decoration:none"></s></em><b></b>`; q.style.setProperty('--h', (parseInt(teamOf(r), 10) || 7) * 47 % 360); if (r.me && !(mp.on && mp.watch)) { q.className = 'me'; const y = document.createElement('small'); y.textContent = 'YOU'; q.firstChild.append(y); } q.querySelector('u').textContent = teamOf(r) || 'Robot'; q.querySelector('s').textContent = r.shots; q.lastChild.textContent = r.parked ? 'Parked' : 'No park'; box.append(q); }
-    const p = s.rp, L = [['cup', p.result > 0, 'Tie or win'], ['cup', p.result > 1, 'Win'], ['cup', p.result > 2, 'Win'], ['bot', p.swarm, 'Swarm: 16 points from leaving and parking'], [1, p.p1, 'Pollinator 1: 4 hive tips'], [2, p.p2, 'Pollinator 2: 7 hive tips']].slice(solo && !watching ? 3 : 0);   // nobody to win against in timed practice
+    for (const r of sim.robots.filter(r => r.a === a)) { const q = document.createElement('div'); q.innerHTML = `<span>${pic(RI.bot)}<u style="text-decoration:none"></u></span>`; q.style.setProperty('--h', (parseInt(teamOf(r), 10) || 7) * 47 % 360); if (r.me && !(mp.on && mp.watch)) { q.className = 'me'; const y = document.createElement('small'); y.textContent = 'YOU'; q.firstChild.append(y); } q.querySelector('u').textContent = teamOf(r) || 'Robot'; box.append(q); }
+    const p = s.rp, L = [['cup', p.result > 0, 'Tie or win'], ['cup', p.result > 1, 'Win'], ['cup', p.result > 2, 'Win'], ['bot', p.swarm, 'Swarm: 16 points from leaving and parking'], [1, p.p1, 'Pollinator 1: 4 hive tips'], [2, p.p2, 'Pollinator 2: 7 hive tips']];
    
     $('rr' + k).innerHTML = '<p>Ranking Points</p>' + L.map(([n, got, t]) => `<i class="${got ? 'on' : ''}" role="img" title="${t}" aria-label="${t}, ${got ? 'earned' : 'not earned'}">${pic(n === 1 || n === 2 ? RI.hive(n) : RI[n])}</i>`).join('');
   }
@@ -579,7 +579,7 @@ function results(high) { // laid out like the results screen shown at FTC events
 }
 // ---- grades ---- each alliance's points, without fouls, against the best its two robots could do together with perfect drivers. That best is worked out
 // in the background during the match and remembered.
-const PERFECT = 'biobuzz-perfect-2', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: 'turret', params: {}, startAt: null }; });
+const PERFECT = 'biobuzz-perfect-3', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: 'turret', params: {}, startAt: null }; });
 let par = { key: '', ws: [], red: null, blue: null };
 function gradeStart() {
   const stock = !!sim.o.stock, jobs = ['red', 'blue'].map(a => ({ a, team: squad(a) })).filter(j => j.team.some(Boolean)); for (const j of jobs) j.key = SIMJS + JSON.stringify([j.a, j.team, stock]); const key = jobs.map(j => j.key).join('|'); if (par.key === key) return;
@@ -607,7 +607,6 @@ let wasHigh = false; $('bdet').onclick = () => { details = !details; $('end').cl
 function finish() {
   ended = true; const S = sim.score, a = sim.o.alliance, hi = bestKey(sim.o.solo, sim.o.stock); wasHigh = !watching && !mp.on && S[a].total > (cfg[hi] || 0); if (!watching && !mp.on) { cfg[hi] = Math.max(cfg[hi] || 0, S[a].total); if (!sim.o.solo) cfg.played = (cfg.played || 0) + 1; save(); }
   if (mp.on && mp.host && mp.tour) mp.record();
-  $('end').classList.toggle('net', !!mp.on);
   $('et').textContent = watching ? 'Best Possible Score' : mp.on ? mp.tour ? mp.now : 'Match Results' : sim.o.solo ? 'Timed Practice' : 'Match ' + cfg.played; results(wasHigh);
   $('efoul').textContent = watching ? 'The perfect driver had the field alone.' : mp.on && mp.po && S.red.total === S.blue.total ? 'A tie. This match is played again.' : mp.on && !mp.host ? mp.tour ? 'The host will open the next screen.' : 'The host can take everyone back to the lobby.' : mp.watch && mp.on ? 'You watched this match.' : '';
   $('again').hidden = mp.on && !mp.host; $('again').textContent = mp.on ? mp.tour ? { pick: 'Choose alliances', done: 'See the final places' }[mp.tour.s] || 'Next match' : 'Back to lobby' : watching ? 'Watch again' : 'Play again'; $('quit2').textContent = mp.on ? mp.tour ? 'Leave tournament' : 'Leave match' : 'Back to setup'; $('end').hidden = false; $('end').scrollTop = 0; gradeShow();
