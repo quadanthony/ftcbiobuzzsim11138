@@ -4,11 +4,14 @@ const RED = 0xd3202e, BLUE = 0x1c4fc4, COL = { red: RED, blue: BLUE, yellow: 0xf
 let gl; try { gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true }); } catch (e) { $('menu').insertAdjacentHTML('afterbegin', '<p><b>This browser has 3D graphics (WebGL) turned off, so the simulator cannot draw.</b></p>'); throw e; }
 gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
 gl.outputEncoding = T.sRGBEncoding;
-const scene = new T.Scene(); scene.background = new T.Color(0xcdc6b6); scene.fog = new T.Fog(new T.Color(0xcdc6b6).convertSRGBToLinear(), 330, 760);
+const scene = new T.Scene(); scene.background = new T.Color(0x0a0d17); scene.fog = new T.Fog(new T.Color(0x0a0d17).convertSRGBToLinear(), 260, 900);
 const cam = new T.PerspectiveCamera(50, 1, 1, 1500);
-scene.add(new T.HemisphereLight(0xfff8ea, 0x6d6658, 0.75));
-const sun = new T.DirectionalLight(0xfff3dd, 1.15); sun.position.set(-70, 190, 90); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 40, far: 380 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4; scene.add(sun);
+// a dark arena: one big spotlight on the field, a little fill, and a red and a blue light from the alliance ends
+scene.add(new T.HemisphereLight(0xaebcff, 0x3a2f3c, 0.42));
+const sun = new T.SpotLight(0xfff1dc, 1.5, 0, 0.56, 0.55, 0); sun.position.set(-60, 215, 80); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { near: 60, far: 420 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.5; scene.add(sun, sun.target);
+for (const [c, x] of [[0xff4a4a, -1], [0x4a7dff, 1]]) { const l = new T.DirectionalLight(c, 0.38); l.position.set(x * 200, 70, -60 * x); scene.add(l); }
+const beams = [];
 
 const lin = c => new T.Color(c).convertSRGBToLinear(), mat = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({ color: lin(c), roughness: 0.65, metalness: 0.05 }, o));
 const M = { alu: mat(0xb9bdc2, { metalness: 0.75, roughness: 0.38 }), black: mat(0x1b1b1d), dark: mat(0x34353a), green: mat(0x4c8f3a), gold: mat(0xe39a22), glass: mat(0xdfe8ea, { transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false }), gb: mat(0xf5c211), wheel: mat(0x55575c), roll: mat(0xff7a1a) };
@@ -19,9 +22,9 @@ const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width =
 
 // ---- arena ----
 {
-  const hall = tex(512, 512, (g, w) => { g.fillStyle = '#b89a6c'; g.fillRect(0, 0, w, w); for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { g.fillStyle = `rgba(${90 + (i * 37 + j * 71) % 60},60,20,.13)`; g.fillRect(i * 32, j * 128 + (i % 2) * 64, 31, 127); } });
+  const hall = tex(512, 512, (g, w) => { g.fillStyle = '#2b2d36'; g.fillRect(0, 0, w, w); for (let i = 0; i < 9000; i++) { const v = 30 + Math.random() * 34 | 0; g.fillStyle = `rgba(${v},${v},${v + 8},.5)`; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); } });   // dark event carpet
   hall.wrapS = hall.wrapT = T.RepeatWrapping; hall.repeat.set(14, 14);
-  const fl = mesh(new T.PlaneGeometry(1500, 1500), mat(0xffffff, { map: hall, roughness: 0.55 }), 0, -0.7, 0, scene, false); fl.rotation.x = -Math.PI / 2;
+  const fl = mesh(new T.PlaneGeometry(1500, 1500), mat(0xffffff, { map: hall, roughness: 0.8 }), 0, -0.7, 0, scene, false); fl.rotation.x = -Math.PI / 2;
   const tiles = tex(1536, 1536, (g, w) => {
     const s = w / 6; g.fillStyle = '#77797c'; g.fillRect(0, 0, w, w);
     for (let i = 0; i < 26000; i++) { const v = 95 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v + 3},.35)`; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); }
@@ -75,8 +78,8 @@ const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width =
   const cl = [0x0d69ac, 0xc4281c, 0x26282e, 0x4b974b, 0xf2f3f3, 0xda8541, 0x6b327c, 0x3b5a7a], pt = [0xa4bd47, 0x26282e, 0x1f3a5f, 0x635f62, 0x5a4632];
   // crowd, referees, far wall
   {
-    const N = 200, white = mat(0xffffff, { roughness: 0.8 }), I = {}, m4 = new T.Matrix4(), m = new T.Matrix4(), c = new T.Color(), none = new T.Matrix4().makeScale(0, 0, 0), o = new T.Object3D(), rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, pick = (a, v) => a[v * a.length | 0];
-    for (const k in P) { I[k] = new T.InstancedMesh(P[k], k === 'face' ? faceM : white, k === 'arm' ? N * 2 : N); I[k].frustumCulled = false; scene.add(I[k]); }
+    const N = 200, white = mat(0x9a9aa8, { roughness: 0.9 }), dimFace = mat(0x9a9aa8, { map: face, transparent: true, depthWrite: false }), I = {}, m4 = new T.Matrix4(), m = new T.Matrix4(), c = new T.Color(), none = new T.Matrix4().makeScale(0, 0, 0), o = new T.Object3D(), rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, pick = (a, v) => a[v * a.length | 0];
+    for (const k in P) { I[k] = new T.InstancedMesh(P[k], k === 'face' ? dimFace : white, k === 'arm' ? N * 2 : N); I[k].frustumCulled = false; scene.add(I[k]); }
     const put = (k, i, mx, col) => { I[k].setMatrixAt(i, mx); if (col !== undefined) I[k].setColorAt(i, c.setHex(col).convertSRGBToLinear()); };
     for (let i = 0; i < N; i++) {
       const s = i % 2 ? -1 : 1, row = (i >> 1) % 5, k = (i / 10 | 0) - 9.5, skin = pick(sk, rnd(i, 1)), shirt = pick(cl, rnd(i, 2)), hat = rnd(i, 3), up = rnd(i, 4);
@@ -86,7 +89,34 @@ const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width =
       for (const h of [0, 1]) { const lift = up > 0.8 || (up > 0.6 && h) ? Math.PI - 0.25 : (rnd(i, 10 + h) - 0.5) * 0.5; m.makeRotationX(-lift).setPosition(h ? 1.5 : -1.5, 3.5, 0).premultiply(m4); put('arm', i * 2 + h, m, skin); }
     }
   }
-  for (const s of [-1, 1]) { for (let r = 0; r < 5; r++) box(520, 13, 24, mat(0x8b8475), 0, r * 13 - 8, s * (190 + r * 24), scene, false); box(900, 220, 4, mat(0xa79f8d), 0, 100, s * 330, scene, false); box(4, 220, 700, mat(0xb1a996), s * 420, 100, 0, scene, false); }
+  const seat = mat(0x23252e), drape = mat(0x14161f, { roughness: 1 }), lamp = (c, o = {}) => new T.MeshBasicMaterial(Object.assign({ color: lin(c), fog: false }, o));
+  const hexes = (g, w, h, c) => { g.strokeStyle = c; g.lineWidth = 3; for (let i = 0; i < w / 60 + 1; i++) for (let j = 0; j < h / 70 + 1; j++) { g.globalAlpha = 0.12 + 0.4 * Math.abs(Math.sin(i * 7.3 + j * 3.1)); g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(i * 60 + 34 * Math.cos(k * Math.PI / 3), j * 70 + (i % 2) * 35 + 34 * Math.sin(k * Math.PI / 3)); g.closePath(); g.stroke(); } g.globalAlpha = 1; };
+  const screen = (t, c0, c1, line) => lamp(0xffffff, { map: tex(1024, 320, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.fillRect(0, 0, w, h); hexes(g, w, h, line); g.fillStyle = '#fff'; g.font = '900 170px "Sofia Sans Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 8, w * 0.86); }) });
+  const led = (w, h, m, x, y, z, ry) => { const o = mesh(new T.PlaneGeometry(w, h), m, x, y, z, scene, false); o.rotation.y = ry; o.receiveShadow = false; const f = box(w + 6, h + 6, 3, M.black, x - 2.2 * Math.sin(ry), y, z - 2.2 * Math.cos(ry), scene, false); f.rotation.y = ry; };
+  const gold = screen('BIOBUZZ', '#6b3d00', '#1c0f00', '#ffc425');
+  for (const s of [-1, 1]) {
+    for (let r = 0; r < 5; r++) box(520, 13, 24, seat, 0, r * 13 - 8, s * (190 + r * 24), scene, false);
+    box(900, 260, 4, drape, 0, 120, s * 330, scene, false); box(4, 260, 700, drape, s * 420, 120, 0, scene, false);
+    box(520, 1.1, 0.5, lamp(0xffb52e), 0, 4.2, s * 177.6, scene, false);   // light strip under the first row
+    led(200, 54, gold, 0, 109, s * 326, s > 0 ? Math.PI : 0);
+    led(190, 56, s < 0 ? screen('RED ALLIANCE', '#a3121f', '#2a0408', '#ff7a80') : screen('BLUE ALLIANCE', '#1746b8', '#040b28', '#7fa6ff'), s * 270, 29, 0, -s * Math.PI / 2);
+    // truss with lamps and light beams
+    const z = s * 165, y = 128;
+    for (const [dy, dz] of [[0, -4], [0, 4], [7, 0]]) rod([-172, y + dy, z + dz], [172, y + dy, z + dz], 0.7, M.dark);
+    for (let i = 0; i < 28; i++) { const x = -172 + i * 12.3, q = i % 2 ? [y + 7, y] : [y, y + 7]; rod([x, q[0], z + (i % 2 ? 0 : 4)], [x + 12.3, q[1], z + (i % 2 ? 4 : 0)], 0.35, M.dark); }
+    for (const x of [-172, 172]) box(7, y + 8, 7, M.dark, x, y / 2 + 3, z, scene, false);
+    const fade = tex(4, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#fff'); q.addColorStop(0.35, '#777'); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(0, 0, w, h); });
+    for (let i = 0; i < 6; i++) {
+      const x = -140 + i * 56, c = i < 2 ? 0xff5a5a : i > 3 ? 0x5a8cff : 0xffe2b0, g = new T.Group(); g.position.set(x, y - 3, z); scene.add(g);
+      box(6, 6, 6, M.black, 0, 0, 0, g, false); mesh(new T.CircleGeometry(2.4, 16), lamp(c), 0, -3.1, 0, g, false).rotation.x = Math.PI / 2;
+      const b = mesh(new T.CylinderGeometry(2.4, 17, 128, 24, 1, true).translate(0, -67, 0), lamp(c, { map: fade, transparent: true, opacity: 0.1, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), 0, 0, 0, g, false); b.receiveShadow = false;
+      beams.push({ g, s, i });
+    }
+  }
+  { // phone lights in the crowd
+    const v = []; for (let i = 0; i < 70; i++) { const R = i * 7 % 5, q = Math.sin(i * 91.7) * 4375.85; v.push(((q - Math.floor(q)) - 0.5) * 500, R * 13 + 27, (i % 2 ? -1 : 1) * (184 + R * 24)); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); scene.add(new T.Points(g, new T.PointsMaterial({ color: 0xdfe8ff, size: 2.2, map: tex(32, 32, (g, w) => { const q = g.createRadialGradient(16, 16, 0, 16, 16, 16); q.addColorStop(0, '#fff'); q.addColorStop(0.3, '#fffc'); q.addColorStop(1, '#fff0'); g.fillStyle = q; g.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })));
+  }
   const person = (x, z, shirt, i, pad) => {
     const g = new T.Group(), skin = mat(sk[i % 5]), add = (k, m) => mesh(P[k], m, 0, 0, 0, g); g.position.set(x, 0, z); g.rotation.y = pad ? (x < 0 ? 1 : -1) * Math.PI / 2 : 0; g.scale.setScalar(10.5); scene.add(g);
     add('legs', M.dark); add('torso', mat(shirt)); add('head', skin); add('face', faceM).castShadow = false; add(i % 2 ? 'hair' : 'cap', mat(i % 2 ? hr[i % 4] : pad ? shirt : 0x1b1b1d));
@@ -291,6 +321,7 @@ function draw(dt) {
   { const w = innerWidth, h = innerHeight, o = playing && !$('hud').hidden && innerWidth > 820 ? Math.round($('bar').offsetHeight * 0.42) : 0; if (view.off !== o + ':' + w + ':' + h) { view.off = o + ':' + w + ':' + h; if (o) cam.setViewOffset(w, h, 0, o, w, h); else cam.clearViewOffset(); } }
   if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   for (const a of ['red', 'blue']) for (const p of crew[a]) p.visible = !(playing && a === sim.o.alliance && view.mode !== 'top' && view.mode !== 'crowd');
+  view.sway = (view.sway || 0) + (reduce ? 0 : dt); for (const { g, s, i } of beams) { g.rotation.x = s * (0.32 + 0.14 * Math.sin(view.sway * 0.35 + i * 1.3)); g.rotation.z = 0.2 * Math.sin(view.sway * 0.27 + i * 2.1); }   // slow moving stage lights
   gl.render(scene, cam);
 }
 const fit = () => { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();

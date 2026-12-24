@@ -7,8 +7,9 @@
 <style>
 :root{color-scheme:light;--bug:min(13.5vw,130px);--ink:#17150f;--honey:#ffc425;--paper:#fffaf0;--red:#d3202e;--blue:#1c4fc4}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden;background:#cfc8b8;color:var(--ink);font:500 17px/1.35 "Sofia Sans Condensed","Arial Narrow",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0;overflow:hidden;background:#0a0d17;color:var(--ink);font:500 17px/1.35 "Sofia Sans Condensed","Arial Narrow",Arial,sans-serif;user-select:none;-webkit-user-select:none}
 canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#0000 55%,#0006 100%)}
 button,select{font:inherit;color:inherit}
 .rng input:focus-visible,summary:focus-visible,input[type=text]:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
 [hidden]{display:none!important}
@@ -240,5 +241,5 @@ fieldset:disabled .seg{opacity:.45}
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=20"></script><script src="net.js?v=20"></script><script src="tour.js?v=20"></script><script src="online.js?v=20"></script><script src="cad.js?v=20"></script><script src="bot11138.js?v=20"></script><script src="bot3954.js?v=20"></script><script src="view.js?v=20"></script>
+<script src="sim.js?v=21"></script><script src="net.js?v=21"></script><script src="tour.js?v=21"></script><script src="online.js?v=21"></script><script src="cad.js?v=21"></script><script src="bot11138.js?v=21"></script><script src="bot3954.js?v=21"></script><script src="view.js?v=21"></script>
 </body></html>
