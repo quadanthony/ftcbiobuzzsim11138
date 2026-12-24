@@ -624,9 +624,9 @@ function bug(S, c) {
     mx.hidden = auto || sim.phase === 'practice'; const q = mx.querySelectorAll('b'); [0, 1].forEach(i => { const r = R[i]; set(q[i], !r ? '' : r.left ? '✓' : '✕'); set(q[i + 2], !r ? '' : r.parked ? '✓' : '✕'); });
     const t = $(a[0] + 't').children; [0, 1].forEach(i => set(t[i], R[i] ? teamOf(R[i]) : ''));
   }
-  const v = auto ? c + 120 : c; set($('clk'), (v / 60 | 0) + ':' + String(v % 60).padStart(2, '0')); const k = auto ? 'bot' : 'pad'; if ($('ckico').dataset.k !== k) { $('ckico').dataset.k = k; $('ckico').innerHTML = ico(k); } set($('mname'), PH[sim.phase] || '');
+  const v = auto ? c + 120 : c; set($('clk'), (v / 60 | 0) + ':' + String(v % 60).padStart(2, '0')); const k = auto ? 'bot' : 'pad'; if ($('ckico').dataset.k !== k) { $('ckico').dataset.k = k; $('ckico').innerHTML = ico(k); } set($('mname'), modeName());
 }
-const PH = { auto: 'Auto', trans: 'Transition', teleop: 'Teleop', settle: 'Final scoring', done: 'Final', practice: 'Practice' };
+const modeName = () => watching ? 'Perfect run' : mp.on ? mp.tour ? mp.now : 'Multiplayer' : sim.o.solo ? 'Timed practice' : sim.o.mode === 'practice' ? 'Free practice' : '2v2 match';   // in a tournament, which qualification or playoff match this is
 function hud() {
   const S = sim.score, r = sim.me, c = Math.max(0, sim.phase === 'practice' ? Math.floor(sim.clock) : Math.ceil(sim.clock - 1e-6));
   bug(S, c);
