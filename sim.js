@@ -98,8 +98,8 @@ const cleanParams = (base, c = {}) => {
   for (const k in LIMITS) { const v = typeof c[k] === 'number' || typeof c[k] === 'string' && c[k] !== '' ? +c[k] : NaN; o[k] = clamp(Number.isFinite(v) ? v : d[k], ...LIMITS[k]); }
   for (const k of ['hop', 'pp', 'pn', 'acc', 'accm']) o[k] = Math.round(o[k]); o.iw = Math.min(o.iw, o.wid - 0.5); return o;
 };
-// Online matches: only what the manual allows. At most 4 balls on board (G407), no opponent nectar (G408), exactly 4 pollen at the start (G304.G).
-const legal = p => ({ ...p, opp: 'no', hold: 'set', hop: Math.min(p.hop, 4), pp: 4, pn: 0 });
+// Online matches: only what the manual allows. At most 4 balls on board (G407), no opponent nectar (G408), exactly 4 pollen at the start (G304.G). Every player also gets the same shooter accuracy, so it is fair.
+const legal = p => ({ ...p, opp: 'no', hold: 'set', hop: Math.min(p.hop, 4), pp: 4, pn: 0, acc: 95, accm: 90 });
 const ROLL = 5;   // in/s: at least this fast is a shot on the move, with its own accuracy
 const DUAL = [-3.35, 3.1];   // a dual turret robot: how far to the side its pollen turret and its nectar turret sit
 const makeSpec = (base, c) => {
@@ -137,7 +137,7 @@ const startPose = (s, a, start, strict) => {   // strict: not in the loading zon
 const STOCK = { yellow: 60, red: 14, blue: 14 }, MOST = 180;
 // How the computer drives, by level: share of top speed, launch spread, seconds between launches, seconds to line up. 3 is the perfect driver; MTI uses its game plan with small human errors.
 const DRIVE = [[0.21, 0.062, 1.7, 1.6], [0.42, 0.042, 0.8, 1], [0.66, 0.022, 0.45, 0.4], [1, 0, 0, 0]], MTI = [0.72, 0.018, 0.4, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];
-const CPU = { speed: 5.3, acc: 100 };   // computer robots drive at a normal pace and miss by their level
+const CPU = { speed: 5.3, acc: 100, accm: 100 };   // computer robots drive at a normal pace and miss by their level
 const CPUS = ['turret', 'star', 'v1', 'monster'], cpuBot = (o, n) => CPUS.includes(o.cpu) ? o.cpu : o.cpu === 'mix' ? CPUS[(n * 3 + (o.seed >>> 0)) % 4] : 'turret';   // mix: a different robot in every spot
 const SEAT = { bot: 'turret', params: {}, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, startAt: null, plan: null, rush: 0, flowerAt: 42 };
 class Sim {

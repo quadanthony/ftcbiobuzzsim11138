@@ -392,7 +392,9 @@ const clear = mat(0xe8f4ff, { transparent: true, opacity: 0.38, roughness: 0.15,
 // ---- robot colours ---- every mesh belongs to one part; a part with no colour picked keeps its original look
 const PART = { frame: 'Frame', panels: 'Panels and accents', base: 'Dark parts', wheels: 'Wheels', intake: 'Intake', shooter: 'Shooter', arm: 'Flower mech', lift: 'Flower lift', wall: 'Ball blocker' };
 const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
-function paint(g, col) { // returns the parts this robot has, with the colour each one shows now
+const STOCK = { turret: '141414' };   // robots that come in one colour: every part a player has not painted
+const stock = (base, col) => { const L = (col || '').split(','); return STOCK[base] ? NET.PARTS.map((_, i) => L[i] || STOCK[base]).join(',') : col; };
+function paint(g, col, rest) { // returns the parts this robot has, with the colour each one shows now
   const u = g.userData, root = new Map(), list = {}, has = {}, pick = {}, mats = new Map(); NET.PARTS.forEach((k, i) => { const v = (col || '').split(',')[i]; if (v) pick[k] = v; }); u.own = [];
   const put = (k, ...L) => { for (const o of L) if (o) root.set(o, k); }; put('wheels', ...u.wheels || []); put('intake', ...(u.feed || []).map(q => q.h), ...u.ribs || [], u.intake, u.intake2, ...u.sides || [], ...u.spin || [], ...u.side || [], ...(u.rolls || []).map(q => q[0]), ...(u.ends || []).map(e => e.h)); put('shooter', u.tur, u.fly, u.tur2, u.fly2, u.shooter); put('arm', u.drop); put('lift', u.lift); put('wall', u.wall);
   const walk = (o, k) => { k = root.get(o) || k; if (o.isMesh) (list[k] = list[k] || []).push(o); for (const c of o.children) walk(c, k); }; walk(g, 'body');
@@ -406,6 +408,9 @@ function paint(g, col) { // returns the parts this robot has, with the colour ea
   const body = (a, i, l) => Math.max(a[i], a[i + 1], a[i + 2]) - Math.min(a[i], a[i + 1], a[i + 2]) > 0.12 ? 'panels' : l < 0.12 ? 'base' : 'frame';
   for (const k in list) { const L = list[k], key = L.some(o => o.material.userData.key);
     for (const o of L) { const m = o.material, d = m.userData; if (m === cadMat) cad(o, k === 'body' ? body : () => k); else if (k !== 'body') { if (key ? d.key : m === M.black) tint(o, k); } else if (d.key) tint(o, 'panels'); else if (m === M.alu || d.metal) tint(o, 'frame'); else if (m === M.black || m === M.dark) tint(o, 'base'); } }
+  if (rest) { // rods, gears, wires and other small parts that have no colour setting of their own
+    const small = new Set([M.alu, M.steel, M.perf, M.gold, M.gb, M.roll, M.pollen, M.soft, M.label, M.wireR, M.wireB, M.wheel, M.black, M.dark, M.rubber]); for (const k in list) for (const o of list[k]) { const c0 = o.material; if (!small.has(c0)) continue; let m = mats.get(c0.uuid); if (!m) { m = c0.clone(); m.color.copy(lin(parseInt(rest, 16))); m.metalness = Math.min(m.metalness, 0.35); mats.set(c0.uuid, m); u.own.push(m); } o.material = m; }
+  }
   if (u.drop && !u.drop.visible) delete has.arm; return has;
 }
 const unpaint = g => { for (const q of (g.userData && g.userData.own) || []) q.dispose(); };
@@ -418,7 +423,7 @@ const makeRobot = (r, model, col) => {
     for (const s of [-1, 1]) { box(0.4, W.tall, 0.7, M.alu, -0.45, W.lo + W.tall / 2, s * (hw - 0.4), w); box(0.5, W.tall, 0.7, c, 0, W.tall / 2, s * (hw - 0.35), k); box(W.out + 0.4, 0.6, 0.5, M.alu, -W.out / 2 - 0.2, 1.5, s * (hw - 0.4), k); }
     for (const y of [0.35, W.tall - 0.35]) box(0.5, 0.7, hw * 2 - 1.4, c, 0, y, 0, k); box(0.2, W.tall - 1.4, hw * 2 - 1.4, clear, 0, W.tall / 2, 0, k, false); k.position.y = W.lo;
   }
-  if (!r.s.mech && g.userData.drop) g.userData.drop.visible = false; g.userData.has = paint(g, col); bake(g); return g;
+  if (!r.s.mech && g.userData.drop) g.userData.drop.visible = false; g.userData.has = paint(g, col, col && STOCK[r.s.base]); bake(g); return g;
 };
 function pose(g, r, dt) { // moving parts of one robot
   const u = g.userData, c = Math.cos(r.h), s = Math.sin(r.h), f = r.vx * c + r.vz * s, l = -r.vx * s + r.vz * c;
@@ -455,7 +460,7 @@ function makeHive(h) {
 }
 function load(o) {
   sim = new Sim(o); pickTeams(); while (dyn.children.length) { unpaint(dyn.children[0]); dyn.remove(dyn.children[0]); } ballG = [];
-  hiveG = sim.hives.map(makeHive); botG = sim.robots.map(r => makeRobot(r, r.me ? o.model : null, sim.o.seats ? r.hum && r.o.col : r.me && o.col)); view.first = true;
+  hiveG = sim.hives.map(makeHive); botG = sim.robots.map(r => makeRobot(r, r.me ? o.model : null, r.me || r.hum ? stock(r.s.base, sim.o.seats ? r.o.col : r.me && o.col) : '')); view.first = true;
 }
 const view = { mode: 'driver', first: true, look: new T.Vector3(), t: 0 };
 const qd = new T.Quaternion(), ax = new T.Vector3();
@@ -471,17 +476,17 @@ function draw(dt) {
     m.visible = b.st !== 'out' && !(b.st === 'held' && b.deep); m.position.set(b.x, b.y, b.z);
     if (b.st !== 'held') b.ride = null; if (b.st === 'free') { m.position.x += b.vx * ahead; m.position.z += b.vz * ahead; const v = Math.hypot(b.vx, b.vz); if (v > 0.5) { ax.set(b.vz / v, 0, -b.vx / v); m.quaternion.premultiply(qd.setFromAxisAngle(ax, v / b.r * dt)); } }
   }
-  const P = view.p || (view.p = new T.Vector3()), L = view.l || (view.l = new T.Vector3()), r = sim.me, sd = sideOf(sim.o.alliance), narrow = cam.aspect < 1;
+  const P = view.p || (view.p = new T.Vector3()), L = view.l || (view.l = new T.Vector3()), seen = view.sat && /^r\d$/.test(view.mode) && sim.robots.find(r => seatOf(r) === +view.mode[1]), side = view.sat ? view.mode === 'blue' || seen && seen.a === 'blue' ? 'blue' : 'red' : sim.o.alliance, r = seen || sim.me, sd = sideOf(side), narrow = cam.aspect < 1;
   let fov = 50, k = 6;
   if (!playing) { view.t += dt * (reduce ? 0 : 0.09); const R = 205; P.set(Math.cos(view.t + 0.9) * R, 92, Math.sin(view.t + 0.9) * R); L.set(0, 22, 0); k = 99; fov = 46; }
-  else if (view.mode === 'driver') { P.set(sd * (narrow ? 215 : 132), narrow ? 150 : 80, 0); L.set(sd * 6, 14, 0); fov = narrow ? 66 : 58; }
+  else if (view.mode === 'driver' || view.mode === 'red' || view.mode === 'blue') { P.set(sd * (narrow ? 215 : 132), narrow ? 150 : 80, 0); L.set(sd * 6, 14, 0); fov = narrow ? 66 : 58; }
   else if (view.mode === 'crowd') { P.set(0, 52, 238); L.set(0, 23, 0); fov = clamp(Math.atan(0.4 / cam.aspect) * 360 / Math.PI, 34, 76); }   // a seat in the third row, over the heads in front
   else if (view.mode === 'top') { P.set(sd * 14, narrow ? 260 : 178, 0); L.set(0, 0, 0); fov = narrow ? 62 : 52; }
   else { P.set(r.x - Math.cos(r.h) * 46, 40, r.z - Math.sin(r.h) * 46); L.set(r.x + Math.cos(r.h) * 34, 17, r.z + Math.sin(r.h) * 34); fov = 62; k = 14; }
   const e = view.first ? 1 : 1 - Math.exp(-k * dt); cam.position.lerp(P, e); view.look.lerp(L, e); view.first = false; cam.lookAt(view.look);
   { const w = innerWidth, h = innerHeight, o = playing && !$('hud').hidden && innerWidth > 820 ? Math.round($('bar').offsetHeight * 0.42) : 0; if (view.off !== o + ':' + w + ':' + h) { view.off = o + ':' + w + ':' + h; if (o) cam.setViewOffset(w, h, 0, o, w, h); else cam.clearViewOffset(); } }
   if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
-  for (const a of ['red', 'blue']) for (const p of crew[a]) p.visible = !(playing && a === sim.o.alliance && view.mode !== 'top' && view.mode !== 'crowd');
+  for (const a of ['red', 'blue']) for (const p of crew[a]) p.visible = !(playing && a === side && view.mode !== 'top' && view.mode !== 'crowd');
   drawLine();
   view.sway = (view.sway || 0) + (reduce ? 0 : dt); for (const { g, s, i } of beams) { g.rotation.x = s * (0.32 + 0.14 * Math.sin(view.sway * 0.35 + i * 1.3)); g.rotation.z = 0.2 * Math.sin(view.sway * 0.27 + i * 2.1); }   // slow moving stage lights
   gl.render(scene, cam);
@@ -546,7 +551,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && !$('board').hidden) { mp.board(false); return; }
   if (e.code === 'KeyR' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !planning && !mp.code && (playing || !$('end').hidden)) { restart(); return; }
   if (!playing) return; if (GAME.includes(e.code)) e.preventDefault(); if (e.repeat) return; keys.add(e.code);
-  if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyL' && !e.metaKey && !e.ctrlKey) flipLine(); if (e.code === 'KeyT') flipIntake(); if (e.code === 'KeyB' && !e.metaKey && !e.ctrlKey) flipWall(); if (e.code === 'KeyM') setMute(); if (e.code === 'KeyP' || e.code === 'Escape') setPause(!pauseOpen);
+  if (view.sat && /^Digit[1-8]$/.test(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey) { const c = seatCams()[+e.code[5] - 1]; if (c) setCam(c[0]); } if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyL' && !e.metaKey && !e.ctrlKey) flipLine(); if (e.code === 'KeyT') flipIntake(); if (e.code === 'KeyB' && !e.metaKey && !e.ctrlKey) flipWall(); if (e.code === 'KeyM') setMute(); if (e.code === 'KeyP' || e.code === 'Escape') setPause(!pauseOpen);
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); if (playing && sim.live() && !mp.on) setPause(true); });
 for (const id of ['sl', 'sr']) { const el = $(id), k = el.firstElementChild; const mv = e => { const b = el.getBoundingClientRect(); let x = (e.clientX - b.left) / 62 - 1, y = (e.clientY - b.top) / 62 - 1; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } sticks[id] = [x, y]; k.style.transform = `translate(${x * 37}px,${y * 37}px)`; }, up = () => { sticks[id] = [0, 0]; k.style.transform = ''; }; el.onpointerdown = e => { el.setPointerCapture(e.pointerId); mv(e); }; el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) mv(e); }; el.onpointerup = el.onpointercancel = up; }
@@ -607,6 +612,7 @@ function input() {
 
 // ---- interface ----
 const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', line: 'on', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', cpu: 'turret', mpcpu: 'turret', tcpu: 'turret', mpub: 'off', stock: 'off', tname: '', tper: '5', bestu: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+if (!cfg.starFix) { const p = cfg.mods && cfg.mods.star && cfg.mods.star.p; if (p) { p.mech = 'no'; if (p.acc === 60) { p.acc = 75; p.accm = 60; } } cfg.starFix = 1; }   // once: StarterBots saved with its old defaults get today's (no flower mech, 75%)
 if (!cfg.mods || typeof cfg.mods !== 'object') cfg.mods = {};
 if (cfg.bot === 'custom') { cfg.mods.turret = { name: 'Custom', p: BB.cleanParams('turret', { takes: cfg.takes, shooter: cfg.shooter, face: cfg.face, lift: cfg.lift, speed: cfg.speed, turn: cfg.turn, rate: cfg.rate }) }; cfg.bot = 'turret'; } // older saved settings
 for (const k of ['takes', 'shooter', 'face', 'lift', 'speed', 'turn', 'rate']) delete cfg[k];
@@ -636,7 +642,7 @@ const saveShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(mine.
 const setParam = (k, v) => { const r = robot(), p = { ...params(r), [k]: v }, o = k === 'pp' ? 'pn' : k === 'pn' ? 'pp' : ''; if (o && p.hold !== 'all') p[o] = Math.min(p[o], Math.max(0, p.hop - v));   // starting pollen and nectar share the hopper
   if (r.built) { cfg.mods[r.id] = { ...cfg.mods[r.id], p }; save(); } else { r.p = p; later(saveShelf); } stale(); syncKnobs(); later(buildPreview, 60); };
 const setCol = (k, v) => { const r = robot(), L = (colOf(r) || ',,,,,,,,').split(','); L[NET.PARTS.indexOf(k)] = v; const c = NET.cleanCol(k ? L.join(',') : ''); if (r.built) { cfg.mods[r.id] = { ...cfg.mods[r.id], c }; save(); } else { r.c = c; later(saveShelf); } later(buildPreview, 60); };
-const syncCols = has => { const L = (colOf(robot()) || ',,,,,,,,').split(','); NET.PARTS.forEach((k, i) => { const e = $('c-' + k); e.parentNode.hidden = !has[k]; if (has[k] && document.activeElement !== e || !L[i]) e.value = '#' + (L[i] || has[k] || '888888'); }); $('creset').disabled = !L.some(Boolean); };
+const syncCols = has => { const own = colOf(robot()), L = (stock(robot().base, own) || ',,,,,,,,').split(','); NET.PARTS.forEach((k, i) => { const e = $('c-' + k); e.parentNode.hidden = !has[k]; if (has[k] && document.activeElement !== e || !L[i]) e.value = '#' + (L[i] || has[k] || '888888'); }); $('creset').disabled = !own; };
 const timers = new Map(), later = (f, t = 400) => { clearTimeout(timers.get(f)); timers.set(f, setTimeout(f, t)); };
 const say = t => { $('io').textContent = t; };
 const SIMJS = document.querySelector('script[src^="sim.js"]').getAttribute('src');   // with its version number, so an old saved copy is never mixed in
@@ -655,10 +661,10 @@ const KNOBS = [['extra', 'Parts the game adds: turret, flower mech, intakes', { 
 function syncKnobs() {
   const r = robot(), on = $('menu').classList.contains('forMp'), p = on ? BB.legal(params(r)) : params(r), s = BB.makeSpec(r.base, p); $('k-hop').max = on ? 4 : BB.LIMITS.hop[1];   // online: legal settings only, single-player choices are kept
   for (const [k, , a, f] of KNOBS) if (k !== 'h') { if (typeof a === 'object') $(`k-${k}-${p[k]}`).checked = true; else { if (document.activeElement !== $('k-' + k)) $('k-' + k).value = p[k]; $('v-' + k).textContent = f(p[k]); } }
-  for (const k of ['face', 'range', 'angle', 'align', 'hood']) $('f-' + k).hidden = k === 'hood' ? false : k === 'angle' ? p.hood === 'auto' : !s.fixed; $('f-hop').hidden = p.hold === 'all'; $('f-accm').hidden = p.move === 'no'; $('f-extra').hidden = r.base !== 'cad'; for (const k of ['opp', 'hold', 'pp', 'pn']) $('f-' + k).hidden = on; $('legalnote').hidden = !on; $('autop-drive').parentNode.hidden = on; $('autop-' + (on && cfg.autop === 'drive' ? 'run' : cfg.autop)).checked = true;
+  for (const k of ['face', 'range', 'angle', 'align', 'hood']) $('f-' + k).hidden = k === 'hood' ? false : k === 'angle' ? p.hood === 'auto' : !s.fixed; $('f-hop').hidden = p.hold === 'all'; $('f-acc').hidden = on; $('f-accm').hidden = on || p.move === 'no'; $('f-extra').hidden = r.base !== 'cad'; for (const k of ['opp', 'hold', 'pp', 'pn']) $('f-' + k).hidden = on; $('legalnote').hidden = !on; $('autop-drive').parentNode.hidden = on; $('autop-' + (on && cfg.autop === 'drive' ? 'run' : cfg.autop)).checked = true;
   const load = p.pp + p.pn; $('v-pn').textContent = p.pn ? p.pn + (p.pn > 1 ? ' balls, ' : ' ball, ') + 'your color' : 'None'; $('v-pp').textContent = p.pp || 'None';
   $('loadnote').textContent = load > s.hop ? `Only ${s.hop} fit${s.hop === 1 ? 's' : ''}. Raise “Balls it can hold” to start with more.` : load > 4 ? 'Over the legal limit of 4 balls, just for fun.' : ''; $('loadnote').hidden = on || !$('loadnote').textContent;  $('cant').hidden = s.can;
-  $('about').textContent = ABOUT[r.base] + ' ' + (s.takes === 'both' ? 'Picks up pollen and nectar.' : s.takes === 'pollen' ? 'Its floor intake takes pollen only.' : 'Its floor intake takes nectar only.') + (s.two ? ' Dual turret: the yellow one launches pollen, the red or blue one launches nectar.' + (s.takes === 'both' ? '' : ' Set the floor intake to Both to use the two of them.') : '') + (s.quad ? ' Quad intake: collects from all four sides.' : '') + (s.opp ? ' Also grabs the other alliance’s nectar.' : '') + (s.mech ? ' Its flower mech pulls pollen out of flowers.' : s.takes === 'nectar' ? ' No flower mech.' : ' No flower mech, so it pulls pollen out of flowers slowly: push its intake against one.') + (s.block ? ' Has a ball blocker (B) that rises to 28.9 in, inside the 18 × 24 × 29 in FTC limit.' : '') + (s.lift ? ' Can put balls in flowers: F for pollen, G for nectar.' + (s.takes === 'pollen' ? ' Owning a flower takes nectar, so set the intake to Both to score there.' : '') : ' Cannot put balls in flowers.') + (s.fixed && s.can ? ` Its fixed shooter launches out of the ${s.face < 0 ? 'back' : 'front'} and scores from ${s.near} to ${s.far} in away${p.hood === 'auto' ? ', changing its launch angle to suit' : ''}.` : '') + (s.can ? '' : ' Its shooter cannot reach the hive as set up now.');
+  $('about').textContent = ABOUT[r.base] + ' ' + (s.takes === 'both' ? 'Picks up pollen and nectar.' : s.takes === 'pollen' ? 'Its floor intake takes pollen only.' : 'Its floor intake takes nectar only.') + (s.two ? ' Dual turret: the left one launches pollen, the right one launches nectar.' + (s.takes === 'both' ? '' : ' Set the floor intake to Both to use the two of them.') : '') + (s.quad ? ' Quad intake: collects from all four sides.' : '') + (s.opp ? ' Also grabs the other alliance’s nectar.' : '') + (s.mech ? ' Its flower mech pulls pollen out of flowers.' : s.takes === 'nectar' ? ' No flower mech.' : ' No flower mech, so it pulls pollen out of flowers slowly: push its intake against one.') + (s.block ? ' Has a ball blocker (B) that rises to 28.9 in, inside the 18 × 24 × 29 in FTC limit.' : '') + (s.lift ? ' Can put balls in flowers: F for pollen, G for nectar.' + (s.takes === 'pollen' ? ' Owning a flower takes nectar, so set the intake to Both to score there.' : '') : ' Cannot put balls in flowers.') + (s.fixed && s.can ? ` Its fixed shooter launches out of the ${s.face < 0 ? 'back' : 'front'} and scores from ${s.near} to ${s.far} in away${p.hood === 'auto' ? ', changing its launch angle to suit' : ''}.` : '') + (s.can ? '' : ' Its shooter cannot reach the hive as set up now.');
 }
 function showRobots() {
   const box = $('bots'), cur = robot(); cfg.bot = cur.id; box.textContent = '';
@@ -704,7 +710,7 @@ const stage = new T.Scene(), stageCam = new T.PerspectiveCamera(32, 21 / 11, 1, 
 let prevG = null, prevR = null, prevT = 0;
 function buildPreview() {
   const r = robot(), s = BB.makeSpec(r.base, params(r)); prevR = { a: cfg.alliance, me: true, id: 0, s, h: 0, vx: 0, vz: 0, w: 0, intake: 1, spin: 0.4, arm: 0, pull: 0, tur: 0, hood: 1.1, lift: 0 };
-  if (prevG) { stage.remove(prevG); unpaint(prevG); } prevG = makeRobot(prevR, r.model, colOf(r)); syncCols(prevG.userData.has); prevG.traverse(o => { o.castShadow = o.receiveShadow = false; }); stage.add(prevG); drawStart();
+  if (prevG) { stage.remove(prevG); unpaint(prevG); } prevG = makeRobot(prevR, r.model, stock(r.base, colOf(r))); syncCols(prevG.userData.has); prevG.traverse(o => { o.castShadow = o.receiveShadow = false; }); stage.add(prevG); drawStart();
 }
 function drawPreview(dt) {
   const c = $('prev'); if (playing || !prevG || !c.offsetWidth) return; prevT += dt; const a = reduce ? 0.7 : prevT * 0.45 + 0.7, R = 56, h = prevR.s.p.ly;
@@ -764,9 +770,14 @@ fireRow();
 showRobots(); const bestKey = (solo, stock) => 'best' + (solo ? 't' : '') + (stock ? 'u' : ''), bestLine = () => { const u = cfg.stock === 'on', t = cfg.mode === 'timed', v = cfg[bestKey(t, u)]; $('best').textContent = v ? `Your best ${t ? 'timed practice' : 'alliance'} score${u ? ' with unlimited balls' : ''}: ${v}` : ''; };
 const toast = (t, c = '') => { const p = document.createElement('p'); p.textContent = t; p.className = c; $('toast').append(p); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => p.remove(), 2300); };
 const CAMS = ['driver', 'chase', 'top'], CN = { driver: 'Driver station camera', chase: 'Chase camera, robot-centric steering', top: 'Overhead camera', crowd: 'Audience camera' };
-const nextCam = () => { const L = mp.on && mp.watch ? ['crowd', ...CAMS] : CAMS; view.mode = L[(L.indexOf(view.mode) + 1) % L.length]; toast(CN[view.mode]); };
+// The audience can watch from its seat, from behind either drivers' wall, from above, or follow any robot
+const seatOf = r => (r.a === 'red' ? 0 : 2) + r.i, seatCams = () => [['crowd', 'Audience'], ['red', 'Red drivers'], ['blue', 'Blue drivers'], ['top', 'Overhead'], ...sim.robots.map(r => ['r' + seatOf(r), teamOf(r) || SEATS[seatOf(r)], r.a, SEATS[seatOf(r)]])];
+const showCams = () => { const B = $('cams'), L = view.sat ? seatCams() : []; if (L.length && !L.some(c => c[0] === view.mode)) view.mode = 'crowd'; B.textContent = ''; B.hidden = !L.length;
+  L.forEach(([m, t, a, s], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = a || (m === 'red' || m === 'blue' ? m : ''); b.setAttribute('aria-pressed', m === view.mode); b.title = (s ? 'Follow ' + s : t) + ', key ' + (i + 1); if (s) b.setAttribute('aria-label', `Follow ${s}, team ${t}`); b.onclick = () => { setCam(m); }; B.append(b); }); };
+const setCam = m => { view.mode = m; if (view.sat) { view.first = true; seatCams().forEach((c, i) => $('cams').children[i] && $('cams').children[i].setAttribute('aria-pressed', c[0] === m)); if (document.activeElement && $('cams').contains(document.activeElement)) document.activeElement.blur(); } else toast(CN[m]); };
+const nextCam = () => { const L = view.sat ? seatCams().map(c => c[0]) : CAMS; setCam(L[(L.indexOf(view.mode) + 1) % L.length]); };
 // Not on an alliance: you sit in the audience and your camera starts there. Back on a robot, the camera you had before returns.
-const takeSeat = sit => { document.body.classList.toggle('sit', sit); if (sit === !!view.sat) return; view.sat = sit; if (sit) { view.back = view.mode; view.mode = 'crowd'; } else view.mode = view.back || 'driver'; view.first = true; };
+const takeSeat = sit => { document.body.classList.toggle('sit', sit); if (sit === !!view.sat) { showCams(); return; } view.sat = sit; if (sit) { view.back = view.mode; view.mode = 'crowd'; } else view.mode = view.back || 'driver'; view.first = true; showCams(); };
 const setMute = () => { mute = !mute; $('bmute').textContent = mute ? 'Sound off' : 'Sound on'; if (mute) hush(); };
 const setPause = p => { if (!playing || ended) return; if (mp.on) { $('ptitle').textContent = 'Match menu'; $('restart').hidden = !mp.host; $('restart').textContent = mp.tour ? 'Stop this match without a score' : 'End match, back to lobby'; $('quit').textContent = mp.tour ? 'Leave tournament' : 'Leave match'; pauseOpen = p; $('pause').hidden = !p; keys.clear(); return; } $('ptitle').textContent = 'Paused'; $('restart').hidden = false; $('restart').textContent = 'Restart'; $('quit').textContent = 'Back to setup'; pauseOpen = paused = p; $('pause').hidden = !p; keys.clear(); if (p) hush(); };
 let pauseOpen = false, at = 'home';
@@ -1141,5 +1152,11 @@ const joinCode = () => { const c = $('mpin').value.toUpperCase().replace(/[^A-Z]
 $('mpgo').onclick = $('tgo').onclick = () => make('off'); $('mppub').onclick = $('tpub').onclick = () => make('on'); $('mpsee').onclick = () => mp.see(); $('mpjoin').onclick = joinCode; $('mpin').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5); }; $('mpin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); joinCode(); } };
 $('mpstart').onclick = () => mp.start(); $('mprobot').onclick = () => screen('menu'); $('mpcopy').onclick = async () => { try { await navigator.clipboard.writeText(mp.code); $('mpcopy').textContent = 'Copied'; } catch (e) { $('mpcopy').textContent = 'Copy blocked, read it out'; } setTimeout(() => { $('mpcopy').textContent = 'Copy code'; }, 1600); };
 try { const w = new Worker('tick.js'); w.onmessage = () => { if (document.hidden && mp.on && mp.host) { mp.run(performance.now()); events(); } }; } catch (e) {}   // keep the match going for the others while the host looks at another tab
+// Is there a newer version on the website? Looks every 3 minutes and when you come back to the tab. The message waits until you are not in a match or lobby
+const fresh = { mine: Date.parse($('ver').querySelector('time').dateTime), found: 0, at: 0, off: 0,
+  async look() { if (!/^http/.test(location.protocol) || fresh.found || performance.now() - fresh.at < 20000 && fresh.at) return; fresh.at = performance.now(); try { const q = await fetch(location.pathname, { cache: 'no-store' }), m = q.ok && /const LOG = \[\s*\["([^"]+)"/.exec(await q.text()), t = m ? Date.parse(m[1]) : 0; if (t > fresh.mine) { fresh.found = t; fresh.show(); } } catch (e) {} },
+  show() { $('newver').hidden = !fresh.found || !!fresh.off || playing || !!mp.code; } };
+$('nvgo').onclick = async () => { $('nvgo').disabled = true; $('nvgo').textContent = 'Refreshing…'; try { const p = await (await fetch(location.pathname, { cache: 'reload' })).text(); await Promise.all([...p.matchAll(/<script src="([^":]+)"/g)].map(m => fetch(m[1], { cache: 'reload' }))); } catch (e) {} location.reload(); };
+$('nvx').onclick = () => { fresh.off = 1; fresh.show(); }; setTimeout(fresh.look, 1500); setInterval(fresh.look, 180000); setInterval(fresh.show, 1000); addEventListener('focus', fresh.look); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh.look(); });
 window.game = { get sim() { return sim; }, view, play, keys, mp }; demo('home'); requestAnimationFrame(frame);
 }
