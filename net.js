@@ -1,0 +1,79 @@
+/* Online matches: packs the whole field into one small text message, and unpacks it. No page or network code here, so it runs in Node too. */
+(function (root) {
+'use strict';
+const PHASES = ['pre', 'auto', 'trans', 'teleop', 'settle', 'done', 'practice'], SCORE = ['autoTips', 'teleTips', 'leave', 'autoPark', 'park', 'cell', 'garden', 'flower', 'bottom', 'fouls', 'total'];
+const STATE = ['free', 'held', 'flower', 'out'], COL = ['yellow', 'red', 'blue'], TAU = Math.PI * 2;
+const lim = (v, a, b) => v < a ? a : v > b ? b : v;
+function pack(sim) { // returns { b: base64 field, s: status lines }
+  const u = [], b8 = v => u.push(lim(Math.round(v) || 0, 0, 255)), b16 = v => { v = lim(Math.round(v) || 0, 0, 65535); u.push(v & 255, v >> 8); }, pos = v => b16((v + 160) * 200), ang = v => b16(((v % TAU) + TAU) % TAU / TAU * 65535), unit = v => b8(v * 200);
+  b16(sim.t * 100 % 65536); b8(PHASES.indexOf(sim.phase)); b16(Math.max(0, sim.clock) * 100);
+  for (const h of sim.hives) { b16((h.th + 1) * 30000); b8((h.stable > 0 ? 1 : 0) + (h.go ? 2 : 0)); }
+  for (const a of ['red', 'blue']) for (const k of SCORE) b16(sim.score[a][k]);
+  b8(sim.robots.length);
+  for (const r of sim.robots) {
+    b8(r.seat); pos(r.x); pos(r.z); ang(r.h); ang(r.tur); unit((r.hood || 1) / 2); unit(r.arm); unit(r.lift); unit(r.spin); unit(r.pull || 0); b8(r.intake + 1); b8((r.w + 16) * 7.9); b16(r.shots);
+    b8((r.left ? 1 : 0) + (r.parked ? 2 : 0) + (r.sol && r.sol.ok ? 4 : 0) + (r.ai ? 8 : 0)); b8(r.held.length); for (const b of r.held) b8(b.id);
+  }
+  b8(sim.balls.length);
+  for (const b of sim.balls) { b8(STATE.indexOf(b.st) + 4 * COL.indexOf(b.col)); if (b.st === 'free' || b.st === 'flower') { pos(b.x); pos(b.z); b16((b.y + 5) * 200); } }
+  let t = ''; for (const v of u) t += String.fromCharCode(v);
+  return { b: btoa(t), s: sim.robots.map(r => r.status || (r.sol && !r.sol.ok && r.sol.why ? '~' + r.sol.why : '')) };
+}
+function unpack(m) { // throws on a damaged message
+  const t = atob(m.b), n = t.length; let i = 0; const b8 = () => { if (i >= n) throw new Error('short'); return t.charCodeAt(i++); }, b16 = () => b8() + b8() * 256, pos = () => b16() / 200 - 160, ang = () => { const v = b16() / 65535 * TAU; return v > Math.PI ? v - TAU : v; }, unit = () => b8() / 200;
+  const o = { t: b16() / 100, phase: PHASES[b8()] || 'pre', clock: b16() / 100, hives: [], score: {}, robots: [], balls: [] };
+  for (let k = 0; k < 2; k++) { const th = b16() / 30000 - 1, f = b8(); o.hives.push({ th, stable: f & 1 ? 1 : -1, go: f & 2 ? 1 : 0 }); }
+  for (const a of ['red', 'blue']) { const q = o.score[a] = {}; for (const k of SCORE) q[k] = b16(); }
+  for (let k = b8(); k > 0; k--) {
+    const r = { seat: b8(), x: pos(), z: pos(), h: ang(), tur: ang(), hood: unit() * 2, arm: unit(), lift: unit(), spin: unit(), pull: unit(), intake: b8() - 1, w: b8() / 7.9 - 16, shots: b16() }, f = b8();
+    r.left = !!(f & 1); r.parked = !!(f & 2); r.ok = !!(f & 4); r.ai = !!(f & 8); r.held = []; for (let q = b8(); q > 0; q--) r.held.push(b8()); const s = m.s && m.s[o.robots.length]; r.status = typeof s === 'string' ? s.slice(0, 80) : ''; o.robots.push(r);
+  }
+  for (let k = b8(); k > 0; k--) { const f = b8(), st = STATE[f & 3], b = { st, col: COL[f >> 2] || 'yellow' }; if (st === 'free' || st === 'flower') { b.x = pos(); b.z = pos(); b.y = b16() / 200 - 5; } o.balls.push(b); }
+  return o;
+}
+const mix = (a, b, k) => a + (b - a) * k, turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * k; };
+function show(sim, A, B, k, dt) { // draw the moment k of the way from message A to message B onto a sim that is never stepped
+  sim.phase = B.phase; sim.clock = A.phase === B.phase ? mix(A.clock, B.clock, k) : B.clock; sim.t = B.t;
+  sim.hives.forEach((h, i) => { h.th = mix(A.hives[i].th, B.hives[i].th, k); h.stable = B.hives[i].stable; h.go = B.hives[i].go; });
+  for (const a of ['red', 'blue']) Object.assign(sim.score[a], B.score[a]);
+  for (let i = sim.balls.length; i < B.balls.length; i++) sim.ball(B.balls[i].col === 'yellow' ? 'pollen' : 'nectar', B.balls[i].col, 0, -20, 0);
+  B.balls.forEach((q, i) => {
+    const b = sim.balls[i], p = A.balls[i]; b.st = q.st; if (q.x === undefined) return; let x = q.x, y = q.y, z = q.z;
+    if (p && p.x !== undefined && Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < 60) { x = mix(p.x, x, k); y = mix(p.y, y, k); z = mix(p.z, z, k); }
+    if (dt > 0) { b.vx = (x - b.x) / dt; b.vz = (z - b.z) / dt; if (Math.hypot(b.vx, b.vz) > 500) b.vx = b.vz = 0; } b.x = x; b.y = y; b.z = z;
+  });
+  for (const q of B.robots) {
+    const r = sim.robots.find(o => o.seat === q.seat), p = A.robots.find(o => o.seat === q.seat) || q; if (!r) continue; const x = mix(p.x, q.x, k), z = mix(p.z, q.z, k);
+    if (dt > 0) { r.vx = lim((x - r.x) / dt, -200, 200); r.vz = lim((z - r.z) / dt, -200, 200); } r.x = x; r.z = z; r.h = turn(p.h, q.h, k); r.tur = turn(p.tur, q.tur, k);
+    for (const f of ['hood', 'arm', 'lift', 'spin', 'pull', 'w']) r[f] = mix(p[f], q[f], k); r.intake = q.intake; r.shots = q.shots; r.left = q.left; r.parked = q.parked; r.ai = q.ai;
+    r.held = q.held.map(id => sim.balls[id]).filter(Boolean); r.sol = q.ok ? { ok: true } : q.status[0] === '~' ? { why: q.status.slice(1) } : null; r.status = q.status[0] === '~' ? '' : q.status;
+  }
+}
+// A guest's own robot moves the moment they push the stick. The host still decides where it really is: each host message says which of our
+// controls it had used, so the difference from where we thought we were at that moment is pulled in gently.
+class Ghost {
+  constructor(r) { Object.assign(this, { s: r.s, x: r.x, z: r.z, h: r.h, vx: 0, vz: 0, w: 0, past: [], sent: new Map() }); }
+  step(sim, c, dt, now, real) { // c: this moment's controls; real: the host's robot as drawn, for the moves the host makes by itself
+    c = { ...c }; if (c.world) { const a = Math.cos(this.h), b = Math.sin(this.h), x = c.f, z = c.s; c.f = x * a + z * b; c.s = -x * b + z * a; }
+    const e = 1 - Math.exp(-9 * dt), aim = c.shoot && this.s.fixed && this.s.align && real.held.length, put = (c.placeP || c.placeN) && this.s.lift;
+    if (put) { this.x = mix(this.x, real.x, e); this.z = mix(this.z, real.z, e); this.h = turn(this.h, real.h, e); this.vx = this.vz = this.w = 0; }
+    else { if (aim) c.r = 0; for (let n = Math.max(1, Math.round(dt * 120)), i = 0; i < n; i++) { sim.drive(this, c, dt / n); sim.bump(this, real); sim.fieldCollide(this); } if (aim) { this.w = 0; this.h = turn(this.h, real.h, e); } }
+    this.easy = aim || put; this.past.push({ t: now, x: this.x, z: this.z, h: this.h }); if (this.past.length > 200) this.past.shift();
+  }
+  hear(q, seq, age) { // q: the host's robot; it had used our message `seq` for `age` ms
+    const at = this.sent.get(seq); if (at === undefined || !this.past.length) return; const t = at + age; let i = this.past.length - 1; while (i > 0 && this.past[i].t > t) i--; const p = this.past[i], n = this.past[i + 1], f = n ? lim((t - p.t) / (n.t - p.t || 1), 0, 1) : 0;
+    const dx = q.x - (n ? mix(p.x, n.x, f) : p.x), dz = q.z - (n ? mix(p.z, n.z, f) : p.z), hh = n ? turn(p.h, n.h, f) : p.h, far = Math.hypot(dx, dz), k = far > 24 ? 1 : 0.18, dh = this.easy ? 0 : (turn(hh, q.h, 1) - hh) * k;
+    for (const o of [this, ...this.past]) { o.x += dx * k; o.z += dz * k; o.h += dh; } for (const s of this.sent.keys()) if (s < seq) this.sent.delete(s);
+  }
+}
+const num = (v, a, b) => { v = +v; return Number.isFinite(v) ? lim(v, a, b) : 0; };
+const cleanInput = q => { q = Array.isArray(q) ? q : []; return { f: num(q[0], -1, 1), s: num(q[1], -1, 1), r: num(q[2], -1, 1), shoot: !!q[3], placeP: !!q[4], placeN: !!q[5], intake: num(q[6], -1, 1), power: num(q[7], 150, 330) || 205, world: !!q[8] }; };
+const cleanSeat = (q, BB) => { // another player's robot and settings: nothing in it is trusted
+  q = q && typeof q === 'object' ? q : {}; const bot = typeof q.bot === 'string' && Object.prototype.hasOwnProperty.call(BB.BASES, q.bot) ? q.bot : 'turret', st = q.startAt;
+  return { bot, params: BB.cleanParams(bot, q.params), autoAim: q.autoAim !== false, playerAuto: !!q.playerAuto, playerDrive: !!q.playerDrive, playerFire: !!q.playerFire, startAt: st && Number.isFinite(st.at) && Number.isFinite(st.h) ? { at: lim(st.at, 0, BB.START_LEN), h: lim(st.h, -180, 180) } : null, name: cleanName(q.name), team: String(q.team || '').replace(/\D/g, '').slice(0, 5) };
+};
+const cleanName = v => String(v || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
+const slimSeat = (q, BB) => { const d = BB.BASES[q.bot].p, params = {}; for (const k in q.params) if (q.params[k] !== d[k]) params[k] = q.params[k]; return { ...q, params }; };   // only what differs from the stock robot
+const api = { Ghost, pack, unpack, show, cleanInput, cleanSeat, cleanName, slimSeat, SCORE };
+if (typeof module !== 'undefined') module.exports = api; else root.NET = api;
+})(typeof self !== 'undefined' ? self : this);

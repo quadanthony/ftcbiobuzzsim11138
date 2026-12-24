@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Biobuzz robot simulator</title>
+<meta name="claude:search" content="A 3D driving simulator for the 2026-27 FTC robotics game BIOBUZZ. You drive a goBILDA StarterBot, the team 11138 V1 robot, a turret robot or one uploaded from CAD, all adjustable, on a full field, alone or online with up to 4 drivers using a match code, collect pollen and nectar, launch them to tip the hive, claim flowers and park, against computer robots, friends or in free practice. Honey yellow and black interface over a realistic arena. Also known as an FTC driver practice game or robot match simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--bug:min(13.5vw,130px);--ink:#17150f;--honey:#ffc425;--paper:#fffaf0;--red:#d3202e;--blue:#1c4fc4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#cfc8b8;color:var(--ink);font:500 17px/1.35 "Sofia Sans Condensed","Arial Narrow",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,select{font:inherit;color:inherit}
+.rng input:focus-visible,summary:focus-visible,input[type=text]:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+#bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,960px);container-type:inline-size;pointer-events:none;font-family:Roboto,Arial,sans-serif;font-weight:700}
+#strip{display:grid;grid-template-columns:auto 1fr 1fr auto;align-items:center;background:#000;color:#fff;height:3.7cqw;font-size:1.75cqw;text-align:center;white-space:nowrap}
+#strip b{background:#fff;color:#000;height:100%;display:grid;place-items:center;padding:0 1.2cqw;font-weight:900;font-size:2.3cqw;letter-spacing:.02em}
+#strip b i{font-size:1.2cqw;margin-right:.7cqw}#strip b:first-child{display:flex;align-items:center}
+#bug{display:grid;grid-template-columns:23.6fr 9.5fr 11.8fr 10.2fr 11.8fr 9.5fr 23.6fr;height:9.8cqw}
+#bug svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;width:2.6cqw;height:2.6cqw;flex:none}
+.pan{color:#fff;display:flex;align-items:center;justify-content:space-evenly;padding:0 .6cqw}#rp{background:#a3141c}#bp{background:#0d5597;flex-direction:row-reverse}
+.tms{background:#fff;color:#111;display:grid;grid-template-rows:1fr 1fr;font-size:2cqw;font-variant-numeric:tabular-nums}.tms span{display:grid;place-items:center}.tms span+span{border-top:.2cqw solid #ccc}
+.sc{color:#fff;display:grid;grid-template-rows:auto 1fr;justify-items:center;padding:.7cqw 0 0}.sc small{font-size:1.6cqw}.sc b{font-size:4.8cqw;line-height:1.1;font-variant-numeric:tabular-nums}#rs{background:#e2202b}#bs{background:#1a75bc}
+#ck{background:#fff;color:#111;display:grid;justify-items:center;align-content:center;margin-top:-1.2cqw}#ckico{line-height:0}#clk{font-size:4.2cqw;line-height:1.15;font-variant-numeric:tabular-nums}
+.tips{display:flex;align-items:center;gap:.5cqw;font-size:2cqw}.tips b{background:#fff;color:#111;min-width:3.6cqw;text-align:center;line-height:1.35}.tips span{min-width:2.4cqw}
+.lk{display:grid;justify-items:center;font-size:2cqw;line-height:1.15;background:#fff3;padding:.5cqw .4cqw}
+.mx{display:grid;grid-template-columns:repeat(3,2.7cqw);grid-auto-rows:2.9cqw;font-size:2cqw}.mx i{font-style:normal;display:grid;place-items:center}.mx b{background:#fff;color:#111;display:grid;place-items:center}
+@media(max-width:820px){#bar{bottom:auto;top:0}.pan{display:none!important}#bug{grid-template-columns:19fr 21fr 20fr 21fr 19fr;height:18cqw}#ck{margin-top:0}#strip{height:6cqw;font-size:3cqw}#strip b{font-size:3.6cqw}#strip b i{display:none}.tms{font-size:4.2cqw}.sc small{font-size:3cqw}.sc b{font-size:9cqw}#clk{font-size:8cqw}#bug svg{width:4.500cqw;height:4.500cqw}}
+#pts{position:fixed;left:16px;top:16px;width:262px;max-height:calc(100% - var(--bug) - 212px);overflow:auto;background:#fffaf0ee;border-radius:12px;padding:8px 14px 10px;font-size:15px}
+.ways h2{font-size:16px;font-weight:900;margin:7px 0 1px}.ways div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #17150f2e;padding:2px 0}.ways b{font-variant-numeric:tabular-nums;white-space:nowrap}
+#deck{position:fixed;left:16px;bottom:calc(var(--bug) + 12px);background:var(--ink);color:var(--paper);border-radius:12px;padding:10px 14px;width:270px;pointer-events:none}
+#slots{display:flex;gap:8px;margin:4px 0 6px}#slots i{width:34px;height:34px;border-radius:50%;border:2px dashed #fff5}
+#slots.many{flex-wrap:wrap;gap:4px}#slots.many i{width:16px;height:16px;border-width:1px}#slots .y{background:#ffd21f;border:0}#slots .r{background:#e23340;border:0}#slots .b{background:#2f67ea;border:0}
+#hv{display:flex;flex-direction:column;gap:5px;margin:2px 0 6px;font-size:15px;font-variant-numeric:tabular-nums}#hv>div{display:grid;grid-template-columns:1fr auto 58px;gap:1px 8px}#hv span{text-align:right}#hv i{grid-column:1/-1;height:5px;border-radius:3px;background:#fff3;overflow:hidden}#hv em{display:block;height:100%;width:0}#hv-red em{background:#ff5561}#hv-blue em{background:#5b93ff}
+#msg{min-height:23px;color:var(--honey);font-weight:700}
+#keys{position:fixed;right:16px;bottom:calc(var(--bug) + 12px);background:#fffaf0e8;border-radius:12px;padding:10px 14px;font-size:15px;pointer-events:none;display:grid;grid-template-columns:auto auto;gap:1px 12px}
+#keys b{text-align:right}
+#tools{position:fixed;right:10px;top:10px;display:flex;gap:6px}
+#tools button{background:var(--paper);border:0;border-radius:9px;min-height:44px;padding:0 12px;font-weight:700;cursor:pointer}
+#toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none;width:min(94vw,560px)}
+#toast p{margin:0;padding:5px 16px;border-radius:8px;font-weight:900;font-size:23px;color:#fff;background:var(--ink);text-align:center}
+#toast .red{background:var(--red)}#toast .blue{background:var(--blue)}#toast .h{background:var(--honey);color:var(--ink)}
+.sheet{position:fixed;inset:0 auto 0 0;width:min(470px,100%);background:var(--honey);padding:26px clamp(18px,4vw,34px);overflow:auto;display:flex;flex-direction:column;gap:14px}
+.sheet h1{font-weight:900;font-size:clamp(40px,8vw,52px);line-height:.95;margin:0;text-wrap:balance}
+.sheet p{margin:0}
+fieldset{border:0;margin:0;padding:0}legend{padding:0 0 5px;font-weight:700}
+.seg{display:flex;gap:4px;background:#17150f22;padding:4px;border-radius:11px}
+.seg label{flex:1;position:relative;cursor:pointer}.seg input{position:absolute;opacity:0}
+.seg span{display:grid;place-items:center;min-height:44px;border-radius:8px;padding:0 6px;text-align:center;line-height:1.1}
+.seg input:checked+span{background:var(--ink);color:var(--honey);font-weight:700}
+.go{background:var(--ink);color:var(--honey);border:0;border-radius:11px;min-height:58px;font-weight:900;font-size:25px;cursor:pointer;flex:none}
+.go:hover{background:#000}.go.alt:hover{background:#17150f44}.go:disabled{opacity:.55;cursor:default}.go.alt{background:#17150f22;color:var(--ink);min-height:46px;font-size:18px}
+.note{font-size:14.5px}
+#tune,#simbox{background:#17150f14;border-radius:12px;padding:12px}#simbox{display:grid;gap:8px}#tune summary{cursor:pointer;font-weight:900;font-size:19px;min-height:32px}
+#knobs{display:grid;gap:12px;padding:8px 0 12px}#knobs h2{font-size:18px;font-weight:900;margin:8px 0 0}
+#menu input[type=text],#mp input[type=text]{font:inherit;width:100%;min-height:44px;border:2px solid var(--ink);border-radius:8px;padding:0 10px;background:var(--paper);color:var(--ink);user-select:text;-webkit-user-select:text}
+#prev{width:100%;aspect-ratio:21/11;border-radius:12px;background:#e9e2d2;display:block;flex:none}
+.wrap{flex-wrap:wrap}.wrap label{flex:1 1 40%}.wrap span{overflow-wrap:anywhere}.two{display:flex;gap:8px}.two>*{flex:1}.warn{font-weight:900}
+#simout strong{font-size:44px;font-weight:900;line-height:1;display:block}
+.rng{display:grid;grid-template-columns:1fr auto;font-weight:700}.rng input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--ink);cursor:pointer}
+#end{inset:0;margin:auto;height:max-content;max-height:100%;border-radius:16px;width:min(560px,100%)}
+#pause{inset:0;margin:auto;height:max-content;max-height:100%;border-radius:16px;width:min(440px,100%)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:4px 6px;border-bottom:1px solid #17150f33;text-align:right}td:first-child,th:first-child{text-align:left}
+tr.t td{font-weight:900;font-size:26px;border:0}
+.keys2{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:16px}
+#pads{display:none}
+@media(pointer:coarse){#pads{display:block}#keys{display:none}#deck{bottom:auto;top:92px;left:8px;width:200px;padding:6px 10px}#slots i{width:24px;height:24px}
+ #tools{top:92px;right:8px;flex-direction:column}#toast{top:290px} #pts{top:246px;left:8px;width:min(262px,calc(100% - 118px));max-height:calc(100% - 520px);min-height:180px;z-index:2;background:#fffaf0}}
+.stick{position:fixed;bottom:22px;width:124px;height:124px;border-radius:50%;background:#17150f55;touch-action:none}.stick i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:var(--honey)}
+#sl{left:18px}#sr{right:18px}
+.act{position:fixed;right:18px;bottom:158px;display:flex;flex-wrap:wrap;gap:8px;width:172px;justify-content:flex-end}
+.act button{border:0;border-radius:11px;background:var(--ink);color:var(--honey);font-weight:700;width:80px;min-height:50px;touch-action:none}
+@media(max-width:820px){#keys{display:none}}
+fieldset:disabled .seg{opacity:.45}
+#startmap{display:block;width:100%;touch-action:none;cursor:grab;border-radius:8px}#sreset:disabled{opacity:.45}
+.stack{display:flex;flex-direction:column;gap:14px}.forMp .solo{display:none}
+.big{display:grid;gap:4px;padding:20px 20px 18px;text-align:left;line-height:1.05}.big b{font-size:36px}.big span{font-weight:500;font-size:18px;color:var(--paper)}#home{justify-content:center;gap:16px}#home h1{font-size:clamp(46px,9vw,68px)}#home p{font-size:20px;margin-bottom:10px}
+#mpin{text-transform:uppercase}.codebox{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;background:var(--ink);color:var(--paper);border-radius:12px;padding:12px 16px}.codebox span{grid-column:1/-1}.codebox strong{font-size:52px;font-weight:900;line-height:1;color:var(--honey);user-select:text;-webkit-user-select:text}.codebox .go.alt{background:#fff2;color:var(--paper);padding:0 14px}
+#mpseats{display:grid;grid-template-columns:1fr 1fr;gap:8px}#mpseats button{border:3px solid #0000;border-radius:12px;color:#fff;padding:9px 12px;display:grid;text-align:left;min-height:92px;align-content:start;cursor:pointer}#mpseats .red{background:var(--red)}#mpseats .blue{background:var(--blue)}#mpseats span{font-size:21px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}#mpseats small{font-size:14.5px}#mpseats button:disabled{cursor:default}#mpseats .mine{border-color:var(--ink)}
+#mpseats .red{grid-column:1}#mpseats .blue{grid-column:2}#mpseats button:nth-child(odd){grid-row:1}#mpseats button:nth-child(even){grid-row:2}#mpnote:empty{display:none}
+@media(max-width:430px){.codebox{grid-template-columns:1fr}.codebox .go{margin-top:10px}#mp h1{font-size:40px}#mpseats button{padding:8px 9px}}
+</style></head><body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+ <div id="bar"><div id="strip"><b><i>FTC</i>CANOPY</b><span>Biobuzz robot simulator</span><span id="mname"></span><b>BIOBUZZ</b></div><div id="bug"><div id="rp" class="pan"></div><div id="rt" class="tms"><span></span><span></span></div><div id="rs" class="sc"></div><div id="ck"><span id="ckico"></span><b id="clk"></b></div><div id="bs" class="sc"></div><div id="bt" class="tms"><span></span><span></span></div><div id="bp" class="pan"></div></div></div>
+ <div id="deck"><div id="slots"></div><div id="hv"><div id="hv-red"><b>Red hive</b><span></span><span></span><i><em></em></i></div><div id="hv-blue"><b>Blue hive</b><span></span><span></span><i><em></em></i></div></div><div id="msg"></div></div>
+ <div id="keys"><b>WASD</b><span>drive</span><b>Q E / ← →</b><span>turn</span><b>Space</b><span>launch at hive</span><b>F</b><span>pollen into flower</span><b>G</b><span>nectar into flower</span><b>X</b><span>spit out</span><b>T</b><span>intake on or off</span><b>R</b><span>restart</span><b>Shift</b><span>slow drive</span><b>C</b><span>camera</span></div>
+ <div id="pts" class="ways" hidden></div>
+ <div id="tools"><button id="bpts" aria-controls="pts">Points</button><button id="bcam">Camera</button><button id="bmute">Sound on</button><button id="bpause">Pause</button></div>
+ <div id="pads"><div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div><div class="act"><button data-k="KeyF">Pollen in</button><button data-k="KeyG">Nectar in</button><button data-k="KeyX">Spit</button><button data-k="Space">Launch</button></div></div>
+</div>
+<div id="toast" aria-live="polite"></div>
+<main class="sheet" id="home">
+ <h1>Biobuzz robot simulator</h1>
+ <p>Drive a robot through a full 2026–27 FTC BIOBUZZ match.</p>
+ <button type="button" class="go big" id="hsolo"><b>Singleplayer</b><span>Matches against computer robots, or free practice</span></button>
+ <button type="button" class="go big" id="hmulti"><b>Multiplayer</b><span>Up to 4 drivers online, with a match code</span></button>
+</main>
+<section class="sheet" id="mp" hidden aria-label="Multiplayer">
+ <button type="button" class="go alt" id="mphome">Back to home</button>
+ <h1>Multiplayer</h1>
+ <div id="mpenter" class="stack">
+  <label class="rng" for="mpname"><span>Your name</span><input type="text" id="mpname" maxlength="16" autocomplete="off" placeholder="Player"></label>
+  <button type="button" class="go" id="mpgo">Make a match</button>
+  <label class="rng" for="mpin"><span>Or join a friend’s match</span><input type="text" id="mpin" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5-letter code"></label>
+  <button type="button" class="go" id="mpjoin">Join</button>
+ </div>
+ <div id="mplobby" class="stack" hidden>
+  <div class="codebox"><span>Match code</span><strong id="mpcode"></strong><button type="button" class="go alt" id="mpcopy">Copy code</button></div>
+  <div id="mpseats"></div>
+  <button type="button" class="go alt" id="mprobot">Change your robot and settings</button>
+  <div id="mphost" class="stack">
+   <fieldset><legend>Empty spots</legend><div class="seg" data-n="mfill" data-o="on:Computer robots|off:Leave empty"></div></fieldset>
+   <fieldset><legend>Computer robots</legend><div class="seg" data-n="mlevel" data-o="0:Rookie|1:State|2:Worlds"></div></fieldset>
+   <button type="button" class="go" id="mpstart">Start</button>
+   <p class="note">The match runs on your computer, so keep this page open.</p>
+  </div>
+  <p id="mpwait"></p>
+ </div>
+ <p id="mpnote" role="status"></p>
+ <p id="mpdirect" class="note" hidden>Players connect straight to each other, so someone in your match could find out your internet (IP) address. Only play with people you know.</p>
+</section>
+<form class="sheet" id="menu" hidden>
+ <button type="button" class="go alt" id="mhome">Back to home</button>
+ <h1>Your robot</h1>
+ <p class="solo">Drive a mecanum robot through a full 2026–27 FTC match. Fill the raised cell to tip your hive, claim flowers in the last minute, then park.</p>
+ <button class="go" id="go">Start</button>
+ <label class="rng" for="team"><span>Your team number</span><input type="text" id="team" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+ <fieldset><legend>Robot</legend><div class="seg wrap" id="bots"></div></fieldset>
+ <canvas id="prev" width="840" height="440" role="img" aria-label="Selected robot"></canvas>
+ <p class="note" id="about"></p>
+ <div class="two"><button type="button" class="go alt" id="bup">Upload robot</button><button type="button" class="go alt" id="bex">Export robot</button></div>
+ <input type="file" id="file" accept=".json,.stl" hidden>
+ <p class="note" id="io" role="status">Export saves this robot and its settings to a file. Upload takes one of those files, or an STL from your CAD.</p>
+ <div class="two" id="turnrow" hidden><button type="button" class="go alt" id="byaw">Turn model 90°</button><button type="button" class="go alt" id="btip">Tip model 90°</button></div>
+ <details id="tune"><summary>Adjust this robot</summary><div id="knobs"></div>
+  <div class="two"><button type="button" class="go alt" id="breset">Reset to original</button><button type="button" class="go alt" id="bdel" hidden>Remove robot</button></div>
+ </details>
+ <section id="simbox" class="solo"><button type="button" class="go alt" id="bsim">Simulate best possible score</button>
+  <p class="note" id="simnote" role="status">Plays full matches with a driver who never misses, never hesitates and has the field alone.</p>
+  <div id="simout" class="ways" hidden></div><button type="button" class="go alt" id="watch" hidden>Watch this run</button></section>
+ <fieldset class="solo"><legend>Play</legend><div class="seg" data-n="mode" data-o="match:2v2 match|practice:Free practice"></div></fieldset>
+ <fieldset class="solo"><legend>Alliance</legend><div class="seg" data-n="alliance" data-o="red:Red|blue:Blue"></div></fieldset>
+ <fieldset id="startbox"><legend>Starting spot</legend>
+  <svg id="startmap" viewBox="-83 -10 166 93" role="img" aria-label="Your half of the field with your robot at its starting spot"></svg>
+  <p class="note">Drag the robot along the walls. Drag the white dot to turn it. Your drivers stand at the bottom.</p>
+  <label class="rng" for="sat"><span>Spot along the walls</span><b id="v-sat"></b><input type="range" id="sat" min="0" max="288" step="1"></label>
+  <label class="rng" for="shead"><span>Facing</span><b id="v-shead"></b><input type="range" id="shead" min="-180" max="180" step="5"></label>
+  <button type="button" class="go alt" id="sreset">Use the usual spot</button></fieldset>
+ <fieldset class="solo"><legend>Opponents</legend><div class="seg" data-n="level" data-o="0:Rookie|1:State|2:Worlds"></div></fieldset>
+ <fieldset><legend>Launcher</legend><div class="seg" data-n="aim" data-o="auto:AprilTag auto-aim|manual:Manual aim"></div></fieldset>
+ <fieldset id="fire"><legend>Autoscorer</legend><div class="seg" data-n="fire" data-o="off:Off, I shoot|on:Shoot when it can"></div><p class="note" id="firenote" style="padding-top:5px"></p></fieldset>
+ <fieldset><legend>Your auto period</legend><div class="seg" data-n="autop" data-o="run:Score all it can|drive:Drive it yourself|none:Sit still"></div><p class="note" style="padding-top:5px">Real FTC rules do not let you drive during auto.</p></fieldset>
+ <fieldset><legend>Steering</legend><div class="seg" data-n="steer" data-o="field:Field-centric|robot:Robot-centric"></div></fieldset>
+ <section class="ways" id="ways"></section>
+ <div class="keys2"><b>Gamepad</b><span>Left stick drives, right stick turns, RT launches, A pollen, B nectar, X spits, LB slow, Y camera</span><b>Manual aim</b><span>Point the robot at the cell, ↑ ↓ set launch speed</span></div>
+ <p class="note" id="best"></p>
+ <p class="note">Unofficial fan project. Field sizes, staging, timing and points come from the 2026–27 competition manual (Team Update 14). The match sounds follow the manual’s audio cue table but are recreated here, not the official recordings. The StarterBot’s size comes from goBILDA’s guide; its launch angle and range are estimates. The 11138 V1 comes from the team’s CAD; its speeds and shooting distance are estimates. Not affiliated with FIRST or goBILDA.</p>
+</form>
+<div class="sheet" id="pause" hidden><h1 id="ptitle">Paused</h1><button class="go" id="resume">Resume</button><button class="go alt" id="restart">Restart</button><button class="go alt" id="quit">Back to setup</button></div>
+<div class="sheet" id="end" hidden><h1 id="et"></h1><table id="etab"></table><p id="efoul" class="note"></p><button class="go" id="again">Play again</button><button class="go alt" id="quit2">Back to setup</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="sim.js"></script><script src="net.js"></script><script src="online.js"></script><script src="cad.js"></script><script src="bot11138.js"></script><script src="view.js"></script>
+</body></html>
