@@ -359,7 +359,7 @@ for (const k of ['takes', 'shooter', 'face', 'lift', 'speed', 'turn', 'rate']) d
 cfg.team = String(cfg.team).replace(/\D/g, '').slice(0, 5) || '11138';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
 // ---- robots: four built in, plus uploads. Every one can be adjusted. ----
-const ABOUT = { star: 'goBILDA’s 2026–27 build guide robot.', v1: 'Team 11138’s first robot, drawn from the team CAD.', turret: 'A competition-style robot with an aiming turret.', monster: 'A robot with four fold-down intakes, number plate 3954, drawn from its CAD.', cad: 'Drawn from an uploaded CAD file.' };
+const ABOUT = { star: 'goBILDA’s 2026–27 build guide robot.', v1: 'Team 11138’s first robot, drawn from the team CAD.', turret: 'A competition-style robot with an aiming turret.', monster: 'Designed by Team 3954, with four fold-down intakes. Drawn from the team’s CAD.', cad: 'Drawn from an uploaded CAD file.' };
 const cleanName = (n, d) => (typeof n === 'string' ? n.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) : '') || d;
 const okModel = m => { // uploaded files are checked before anything is drawn
   if (!m || typeof m !== 'object' || !Array.isArray(m.parts) || !m.parts.length || m.parts.length > 40) return null; let n = 0; const parts = [];
