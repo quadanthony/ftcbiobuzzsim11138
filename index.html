@@ -54,6 +54,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0 0 5px;font-weight:700}
 .go:hover{background:#000}.go.alt:hover{background:#17150f44}.go:disabled{opacity:.55;cursor:default}.go.alt{background:#17150f22;color:var(--ink);min-height:46px;font-size:18px}
 .note{font-size:14.5px}
 #tune,#simbox{background:#17150f14;border-radius:12px;padding:12px}#simbox{display:grid;gap:8px}#tune summary{cursor:pointer;font-weight:900;font-size:19px;min-height:32px}
+#cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}.col{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}.col[hidden]{display:none}.col input{width:44px;height:36px;flex:none;padding:0;border:2px solid var(--ink);border-radius:8px;background:none;cursor:pointer}#paint{padding:0 0 12px}
 #knobs{display:grid;gap:12px;padding:8px 0 12px}#knobs h2{font-size:18px;font-weight:900;margin:8px 0 0}
 #menu input[type=text],#mp input[type=text]{font:inherit;width:100%;min-height:44px;border:2px solid var(--ink);border-radius:8px;padding:0 10px;background:var(--paper);color:var(--ink);user-select:text;-webkit-user-select:text}
 #prev{width:100%;aspect-ratio:21/11;border-radius:12px;background:#e9e2d2;display:block;flex:none}
@@ -106,7 +107,7 @@ fieldset:disabled .seg{opacity:.45}
 #end header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:#000;height:calc(4*var(--u));flex:none}#end header b{justify-self:start;box-sizing:border-box;min-width:calc(16.8*var(--u));background:#fff;color:#000;height:100%;display:flex;align-items:center;justify-content:center;gap:calc(.7*var(--u));padding:0 calc(.8*var(--u));font-weight:900;font-size:calc(1.4*var(--u))}#end header b:last-child{justify-self:end;font-size:calc(3*var(--u));letter-spacing:-.02em}#end header u{text-decoration:none;background:#000;color:#fff;border-radius:calc(.5*var(--u));padding:calc(.15*var(--u)) calc(.6*var(--u));font-size:calc(2.3*var(--u))}#et{font-size:calc(2*var(--u));font-weight:500;margin:0;padding:0 .6em;text-align:center;white-space:nowrap}
 #rgrid{flex:1;display:grid;grid-template:auto 1fr auto/1fr calc(38.4*var(--u)) 1fr;grid-template-areas:'wr mid wb' 'tr mid tb' 'rr act rb'}#rwr{grid-area:wr}#rwb{grid-area:wb}#rmid{grid-area:mid}#rtr{grid-area:tr}#rtb{grid-area:tb}#rrr{grid-area:rr}#rrb{grid-area:rb}#ract{grid-area:act}
 .side{border-top:calc(2.1*var(--u)) solid var(--c);height:calc(12.8*var(--u) + .14*var(--x));box-sizing:border-box}.side.win{background:linear-gradient(#fff200,#fff200) padding-box}.side div{height:100%;display:flex;align-items:center;justify-content:center;gap:calc(1.8*var(--u));color:#000;font-size:calc(5.2*var(--u));white-space:nowrap}.side svg{width:1.05em;height:1.05em}.side .run{font-size:.6em}.side .who{display:none}
-/* nobody to play against in either practice */ #menu:has(#mode-timed:checked) #oppo,#menu:has(#mode-practice:checked) #oppo{display:none}
+/* nobody to play against in either practice */ #menu:has(#mode-timed:checked) #oppo,#menu:has(#mode-practice:checked) #oppo,#menu:has(#mode-timed:checked) .cpu,#menu:has(#mode-practice:checked) .cpu{display:none}
 #rhs,#rsc{display:grid;grid-template-columns:1fr 1fr;text-align:center}#rhs span{height:calc(2.1*var(--u));line-height:calc(2.1*var(--u));font-size:calc(1.6*var(--u));white-space:nowrap;background:var(--r)}#rhs span:last-child{background:var(--b)}#rhs span.hi{background:#fff200;color:#000;font-weight:500}
 #rsc div{background:var(--c);height:calc(10.7*var(--u) + .14*var(--x));display:grid;align-content:center;font-size:calc(2.2*var(--u))}#rsc b{font-size:calc(7.1*var(--u) + .05*var(--x));line-height:1}
 #etab{background:#fff;color:#000;width:100%}#etab th,#etab td{border:0;padding:0;height:calc(3.46*var(--u) + .065*var(--x));text-align:center;font-size:calc(2.35*var(--u));line-height:1;text-transform:uppercase;font-weight:500}#etab td{font-size:calc(3.1*var(--u));width:21%}#etab tbody:nth-child(even){background:#dcdcdc}#etab tr.sub{background:#f3f3f3}#etab .sub th,#etab .sub td{height:calc(2.1*var(--u));font-size:calc(1.5*var(--u));text-transform:none}
@@ -164,6 +165,7 @@ fieldset:disabled .seg{opacity:.45}
    <div id="thost" class="stack">
     <div id="tset" class="stack">
      <div class="num"><label for="tper">Qualification matches for each team<small>1 to 10. Real events play 5 or 6</small></label><button type="button" id="tless" aria-label="One fewer match">−</button><input type="number" id="tper" min="1" max="10" step="1" inputmode="numeric"><button type="button" id="tmore" aria-label="One more match">+</button></div>
+     <fieldset><legend>Computers use</legend><div class="seg wrap" data-n="tcpu" data-o="turret:Turret bot|star:StarterBot|v1:11138 V1|monster:Intake Monster|mix:Mix of all"></div></fieldset><p class="note">Computers fill in when a match is short of teams.</p>
     </div>
     <button type="button" class="go" id="tgoq">Start</button>
     <p class="note" id="tinfo"></p>
@@ -179,7 +181,8 @@ fieldset:disabled .seg{opacity:.45}
   <div id="mpkick" class="kick"></div>
   <div id="mphost" class="stack om">
    <fieldset><legend>Empty spots</legend><div class="seg" data-n="mfill" data-o="on:Computer robots|off:Leave empty"></div></fieldset>
-   <fieldset><legend>Computer robots</legend><div class="seg" data-n="mlevel" data-o="0:Rookie|1:State|2:Worlds|3:MTI"></div></fieldset>
+   <fieldset><legend>How good computers are</legend><div class="seg" data-n="mlevel" data-o="0:Rookie|1:State|2:Worlds|3:MTI"></div></fieldset>
+   <fieldset><legend>Computers use</legend><div class="seg wrap" data-n="mpcpu" data-o="turret:Turret bot|star:StarterBot|v1:11138 V1|monster:Intake Monster|mix:Mix of all"></div></fieldset>
    <p class="note">Online matches use legal FTC settings: normal pollen and nectar on the field, and legal robots only.</p>
    <button type="button" class="go" id="mpstart">Start</button>
    <p class="note">The match runs on your computer, so keep this page open.</p>
@@ -204,11 +207,12 @@ fieldset:disabled .seg{opacity:.45}
  <p class="note" id="io" role="status">Export saves this robot and its settings to a file. Upload takes one of those files, or an STL from your CAD.</p>
  <div class="two" id="turnrow" hidden><button type="button" class="go alt" id="byaw">Turn model 90°</button><button type="button" class="go alt" id="btip">Tip model 90°</button></div>
  <details id="tune"><summary>Adjust this robot</summary><div id="knobs"></div>
+  <fieldset id="paint"><legend>Colors</legend><div id="cols"></div><p class="note" style="padding-top:5px">Number plates stay red or blue, so everyone can see your alliance.</p><button type="button" class="go alt" id="creset">Original colors</button></fieldset>
   <fieldset id="fire"><legend>Autoscorer</legend><div class="seg" data-n="fire" data-o="off:Off, I shoot|on:Shoot when it can"></div><p class="note" id="firenote" style="padding-top:5px"></p></fieldset>
   <div class="two"><button type="button" class="go alt" id="breset">Reset to original</button><button type="button" class="go alt" id="bdel" hidden>Remove robot</button></div>
  </details>
  <section id="simbox" class="solo"><button type="button" class="go alt" id="bsim">Simulate best possible score</button>
-  <p class="note" id="simnote" role="status">Plays full matches with a driver who never misses, never hesitates and has the field alone.</p>
+  <p class="note" id="simnote" role="status">Plays full matches with a perfect driver who never hesitates and has the field alone. Your shooter accuracy still counts.</p>
   <div id="simout" class="ways" hidden></div><button type="button" class="go alt" id="watch" hidden>Watch this run</button></section>
  <fieldset class="solo"><legend>Play</legend><div class="seg" data-n="mode" data-o="match:2v2 match|timed:Timed practice|practice:Free practice"></div></fieldset>
  <fieldset class="solo"><legend>Alliance</legend><div class="seg" data-n="alliance" data-o="red:Red|blue:Blue"></div></fieldset>
@@ -219,6 +223,7 @@ fieldset:disabled .seg{opacity:.45}
   <label class="rng" for="shead"><span>Facing</span><b id="v-shead"></b><input type="range" id="shead" min="-180" max="180" step="5"></label>
   <button type="button" class="go alt" id="sreset">Use the usual spot</button></fieldset>
  <fieldset class="solo" id="oppo"><legend>Opponents</legend><div class="seg" data-n="level" data-o="0:Rookie|1:State|2:Worlds|3:MTI"></div></fieldset>
+ <fieldset class="solo cpu"><legend>Computers use</legend><div class="seg wrap" data-n="cpu" data-o="turret:Turret bot|star:StarterBot|v1:11138 V1|monster:Intake Monster|mix:Mix of all"></div></fieldset>
  <fieldset class="solo"><legend>Pollen and nectar on the field</legend><div class="seg" data-n="stock" data-o="off:Normal|on:Unlimited"></div><p class="note" style="padding-top:5px">Unlimited keeps putting new balls on the field and in the flowers, so you never run out. Just for fun, not a real FTC rule.</p></fieldset>
  <fieldset><legend>Launcher</legend><div class="seg" data-n="aim" data-o="auto:AprilTag auto-aim|manual:Manual aim"></div></fieldset>
  <fieldset><legend>Your auto period</legend><div class="seg" data-n="autop" data-o="run:Score all it can|drive:Drive it yourself|none:Sit still"></div><p class="note" style="padding-top:5px">Real FTC rules do not let you drive during auto.</p></fieldset>
@@ -241,5 +246,5 @@ fieldset:disabled .seg{opacity:.45}
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=21"></script><script src="net.js?v=21"></script><script src="tour.js?v=21"></script><script src="online.js?v=21"></script><script src="cad.js?v=21"></script><script src="bot11138.js?v=21"></script><script src="bot3954.js?v=21"></script><script src="view.js?v=21"></script>
+<script src="sim.js?v=22"></script><script src="net.js?v=22"></script><script src="tour.js?v=22"></script><script src="online.js?v=22"></script><script src="cad.js?v=22"></script><script src="bot11138.js?v=22"></script><script src="bot3954.js?v=22"></script><script src="view.js?v=22"></script>
 </body></html>

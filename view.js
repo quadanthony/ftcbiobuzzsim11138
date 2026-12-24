@@ -15,6 +15,7 @@ const beams = [];
 
 const lin = c => new T.Color(c).convertSRGBToLinear(), mat = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({ color: lin(c), roughness: 0.65, metalness: 0.05 }, o));
 const M = { alu: mat(0xb9bdc2, { metalness: 0.75, roughness: 0.38 }), black: mat(0x1b1b1d), dark: mat(0x34353a), green: mat(0x4c8f3a), gold: mat(0xe39a22), glass: mat(0xdfe8ea, { transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false }), gb: mat(0xf5c211), wheel: mat(0x55575c), roll: mat(0xff7a1a) };
+for (const k of ['roll', 'gb', 'wheel']) M[k].userData.key = 1; const teamMat = a => { const m = mat(a === 'red' ? RED : BLUE); m.userData.key = 1; return m; };
 const mesh = (g, m, x = 0, y = 0, z = 0, p = scene, sh = true) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = sh; o.receiveShadow = true; p.add(o); return o; };
 const box = (w, h, d, m, x, y, z, p, sh) => mesh(new T.BoxGeometry(w, h, d), m, x, y, z, p, sh);
 const rod = (a, b, r, m, p = scene) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), o = mesh(new T.CylinderGeometry(r, r, A.distanceTo(B), 10), m, 0, 0, 0, p); o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); return o; };
@@ -47,7 +48,7 @@ const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width =
   // flowers
   for (const f of BB.FLOWERS) {
     const g = new T.Group(); g.position.set(f.x, 0, f.z); g.rotation.y = -Math.atan2(f.nz, f.nx); scene.add(g);
-    const ring = (y, h, r, R, m) => { const s = new T.Shape(); s.absarc(0, 0, R, 0, 7); const o = new T.Path(); o.absarc(0, 0, r, 0, 7); s.holes.push(o); const e = mesh(new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 24 }), m, 0, y, 0, g); e.rotation.x = -Math.PI / 2; };
+    const ring = (y, h, r, R, m) => { const s = new T.Shape(); s.absarc(0, 0, R, 0, Math.PI * 2); const o = new T.Path(); o.absarc(0, 0, r, 0, Math.PI * 2); s.holes.push(o); const e = mesh(new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 24 }), m, 0, y, 0, g); e.rotation.x = -Math.PI / 2; };
     ring(0, 0.43, 1.4, 2.7, M.black); ring(3.9, 0.5, 1.55, 3, M.gold); ring(21, 0.5, 2, 3, M.gold);
     for (const a of [0.8, 2.35, 3.93, 5.5]) rod([2.55 * Math.cos(a), 4.2, 2.55 * Math.sin(a)], [2.55 * Math.cos(a), 21.2, 2.55 * Math.sin(a)], 0.42, M.green, g);
     box(0.8, 4, 1.4, M.alu, -2.1, 2, 0, g); const b = mesh(new T.CylinderGeometry(2.6, 2.6, 1.25, 20, 1, true, Math.PI, Math.PI), mat(0xe39a22, { side: T.DoubleSide }), 0, 22, 0, g);
@@ -150,7 +151,7 @@ function addRollers(g, e) { // e = 1 front, -1 back
   return k0;
 }
 function makeBot(r) {
-  const g = new T.Group(), c = mat(r.a === 'red' ? RED : BLUE), u = {}; dyn.add(g);
+  const g = new T.Group(), c = teamMat(r.a), u = {}; dyn.add(g);
   box(17, 0.5, 11, M.dark, 0, 2.6, 0, g);
   for (const s of [-1, 1]) { box(17.2, 3, 0.3, M.alu, 0, 3, s * 5.9, g); if (r.s.quad) box(17.2, 0.8, 0.3, M.alu, 0, 5.9, s * 8.55, g); else box(17.2, 3, 0.3, M.alu, 0, 3, s * 8.55, g); box(9, 4.2, 0.3, c, -2.5, 9.2, s * 8.7, g); }
   const num = tex(256, 128, (x, w, h) => { x.fillStyle = r.a === 'red' ? '#d3202e' : '#1c4fc4'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 92px Arial Narrow,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teamOf(r), w / 2, h / 2 + 5); });
@@ -169,7 +170,7 @@ function makeBot(r) {
 }
 // goBILDA StarterBot, proportioned from goBILDA's published schematic (452 x 452 mm, 12.1 in tall)
 // drop-down flower arm, on robots set to have one: folds up over the intake, swings down and hooks pollen out of the bottom of a flower
-const PINK = mat(0xf08fb0, { roughness: 0.5 });
+const PINK = mat(0xf08fb0, { roughness: 0.5 }); PINK.userData.key = 1;
 function addArm(g, u) {
   u.drop = new T.Group(); u.drop.position.set(7.2, 5.4, 0); g.add(u.drop);
   for (const s of [-1, 1]) { box(6.4, 0.9, 0.35, PINK, 3, 0, s * 8.3, u.drop); const k = mesh(new T.CylinderGeometry(0.95, 0.95, 0.5, 16), M.gold, 0, 0, s * 8.35, u.drop); k.rotation.x = Math.PI / 2; }
@@ -177,7 +178,7 @@ function addArm(g, u) {
   const ax = mesh(new T.CylinderGeometry(0.28, 0.28, 16.6, 8), M.alu, 0, 0, 0, u.drop); ax.rotation.x = Math.PI / 2;
 }
 const perf = tex(128, 128, (g, w) => { g.fillStyle = '#d9dcdf'; g.fillRect(0, 0, w, w); g.fillStyle = '#5a5e63'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(16 + i * 32, 16 + j * 32, (i + j) % 2 ? 6 : 10, 0, 7); g.fill(); } }); perf.wrapS = perf.wrapT = T.RepeatWrapping;
-const chan = (w, h, d, x, y, z, p) => { const t = perf.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(Math.max(w, d) / 2)), Math.max(1, Math.round(h / 1.9))); return box(w, h, d, new T.MeshStandardMaterial({ map: t, metalness: 0.45, roughness: 0.42 }), x, y, z, p); };
+const chan = (w, h, d, x, y, z, p) => { const t = perf.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(Math.max(w, d) / 2)), Math.max(1, Math.round(h / 1.9))); const m = new T.MeshStandardMaterial({ map: t, metalness: 0.45, roughness: 0.42 }); m.userData.metal = 1; return box(w, h, d, m, x, y, z, p); };
 function makeStar(r) {
   const g = new T.Group(), u = { star: true, wheels: [], side: [] }; dyn.add(g);
   for (const s of [-1, 1]) {
@@ -201,11 +202,11 @@ function makeStar(r) {
   const sheet = tex(256, 256, (x, w) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, w); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { x.beginPath(); x.arc(8 + i * 16, 8 + j * 16, 4.5, 0, 7); x.fill(); } });
   const roof = mesh(new T.PlaneGeometry(9.2, 7.6), new T.MeshStandardMaterial({ map: sheet, transparent: true, opacity: 0.75, side: T.DoubleSide, metalness: 0.3, roughness: 0.4 }), 0.6, 9.6, 0, g, false); roof.rotation.set(-Math.PI / 2, 0, 0); roof.rotation.order = 'ZXY'; roof.rotation.z = -0.55;
   const back = box(0.3, 4.2, 4, M.glass, -5.5, 9.6, 0, g, false); back.rotation.z = 0.3;
-  marks(g); extras(r, g, u);
+  if (r.me) marks(g); extras(r, g, u);
   addArm(g, u); g.userData = u; return g;
 }
 const marks = g => { const q = new T.MeshBasicMaterial({ color: 0xffc425 }); mesh(new T.RingGeometry(13.4, 14.4, 48), q, 0, 0.12, 0, g, false).rotation.x = -Math.PI / 2; mesh(new T.CircleGeometry(2.4, 3), q, 17, 0.12, 0, g, false).rotation.x = -Math.PI / 2; };
-const extras = (r, g, u) => { if (r.s.dual) u.intake2 = addRollers(g, -1); if (!r.s.fixed) addTurret(g, u, mat(r.a === 'red' ? RED : BLUE), Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); };
+const extras = (r, g, u) => { if (r.s.dual) u.intake2 = addRollers(g, -1); if (!r.s.fixed) addTurret(g, u, teamMat(r.a), Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); };
 // ---- robots drawn from CAD ----
 const cadGeo = new WeakMap();
 const cadParts = parts => { // packed parts -> geometries, built once per model
@@ -222,11 +223,15 @@ const V1J = { w0: [3.44, 2.05, -1], w1: [3.44, 2.05, 1], w2: [-4.12, 2.05, -1], 
 function makeV1(r) {
   const g = new T.Group(), u = { wheels: [], spin: [], cad: true }; dyn.add(g);
   for (const { name, g: geo } of cadParts(BOT11138)) {
-    const j = V1J[name]; if (!j) { mesh(geo, cadMat, 0, 0, 0, g); continue; }
+    const j = V1J[name]; if (!j) { const o = mesh(geo, cadMat, 0, 0, 0, g); if (name === 'shooter') u.shooter = o; continue; }
     const w = name[0] === 'w', q = new T.Group(); q.position.set(...j); g.add(q); mesh(geo, cadMat, -j[0], -j[1], -j[2], q);
     if (w) u.wheels.push(q); else if (name === 'arm') { u.drop = q; u.ownArm = true; } else if (name === 'fly') u.fly = q; else u.spin.push(q);
   }
-  marks(g); extras(r, g, u); g.userData = u; return g;
+  if (!r.me) { // other people's and computers' V1s wear number plates, so everyone can tell the alliance
+    const sign = tex(256, 128, (x, w, h) => { x.fillStyle = r.a === 'red' ? '#d3202e' : '#1c4fc4'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 92px Arial Narrow,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teamOf(r), w / 2, h / 2 + 5); });
+    for (const k of [-1, 1]) { const p = mesh(new T.PlaneGeometry(6.6, 3.3), new T.MeshStandardMaterial({ map: sign }), -0.6, 6.6, k * 6.85, g, false); if (k < 0) p.rotation.y = Math.PI; }
+  }
+  if (r.me) marks(g); extras(r, g, u); g.userData = u; return g;
 }
 // Intake Monster: the front and back intakes hang on hinges and swing down, the side ones stay down. The CAD is not in every copy of the game.
 const MJ = { hinge: [-7.2, 6.01], roll: [-9.45, 3.92], side: 6.48, w: [5.91, 1.81, 3.98] };
@@ -241,7 +246,7 @@ function makeMonster(r) {
   }
   const sign = tex(256, 128, (x, w, h) => { x.fillStyle = r.a === 'red' ? '#d3202e' : '#1c4fc4'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 92px Arial Narrow,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teamOf(r), w / 2, h / 2 + 5); });
   for (const k of [-1, 1]) { const p = mesh(new T.PlaneGeometry(7.7, 3.8), new T.MeshStandardMaterial({ map: sign }), 0.43, 10.49, k * 6.95, g, false); if (k < 0) p.rotation.y = Math.PI; }   // over the number plates
-  addArm(g, u); marks(g); if (!r.s.fixed) addTurret(g, u, mat(r.a === 'red' ? RED : BLUE), Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); g.userData = u; return g;
+  addArm(g, u); if (r.me) marks(g); if (!r.s.fixed) addTurret(g, u, teamMat(r.a), Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); g.userData = u; return g;
 }
 const turned = (m, [f, u, r]) => { for (let i = 0; i < m.tip; i++) [f, u] = [-u, f]; for (let i = 0; i < m.yaw; i++) [f, r] = [-r, f]; return [f, u, r]; };
 const cadBox = m => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const p of cadParts(m.parts)) for (const a of [p.lo, p.hi]) for (const b of [p.lo, p.hi]) for (const c of [p.lo, p.hi]) turned(m, [a[0], b[1], c[2]]).forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); }); return { lo, hi, size: hi.map((v, k) => v - lo[k]) }; };
@@ -249,19 +254,39 @@ function makeCad(r, model) {
   const g = new T.Group(), u = { wheels: [], spin: [], cad: true }, B = cadBox(model), q = new T.Group(), m4 = new T.Matrix4(); dyn.add(g);
   const X = turned(model, [1, 0, 0]), Y = turned(model, [0, 1, 0]), Z = turned(model, [0, 0, 1]); m4.set(X[0], Y[0], Z[0], -(B.lo[0] + B.hi[0]) / 2, X[1], Y[1], Z[1], -B.lo[1], X[2], Y[2], Z[2], -(B.lo[2] + B.hi[2]) / 2, 0, 0, 0, 1);
   q.matrixAutoUpdate = false; q.matrix.copy(m4); g.add(q); for (const p of cadParts(model.parts)) mesh(p.g, cadMat, 0, 0, 0, q); q.scale.set(1, 1, 1);
-  const f = new T.Group(); f.scale.set(B.size[0] / 17.5, 1, B.size[2] / 17.5); g.add(f); addArm(f, u); marks(g); extras(r, g, u); g.userData = u; u.size = B.size; return g;
+  const f = new T.Group(); f.scale.set(B.size[0] / 17.5, 1, B.size[2] / 17.5); g.add(f); addArm(f, u); if (r.me) marks(g); extras(r, g, u); g.userData = u; u.size = B.size; return g;
 }
 const clear = mat(0xe8f4ff, { transparent: true, opacity: 0.38, roughness: 0.15, depthWrite: false });
-const makeRobot = (r, model) => {
+// ---- robot colours ---- every mesh belongs to one part; a part with no colour picked keeps its original look
+const PART = { frame: 'Frame', panels: 'Panels and accents', base: 'Dark parts', wheels: 'Wheels', intake: 'Intake', shooter: 'Shooter', arm: 'Flower mech', lift: 'Flower lift', wall: 'Ball blocker' };
+const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
+function paint(g, col) { // returns the parts this robot has, with the colour each one shows now
+  const u = g.userData, root = new Map(), list = {}, has = {}, pick = {}, mats = new Map(); NET.PARTS.forEach((k, i) => { const v = (col || '').split(',')[i]; if (v) pick[k] = v; }); u.own = [];
+  const put = (k, ...L) => { for (const o of L) if (o) root.set(o, k); }; put('wheels', ...u.wheels || []); put('intake', u.intake, u.intake2, ...u.sides || [], ...u.spin || [], ...u.side || [], ...(u.rolls || []).map(q => q[0]), ...(u.ends || []).map(e => e.h)); put('shooter', u.tur, u.fly, u.shooter); put('arm', u.drop); put('lift', u.lift); put('wall', u.wall);
+  const walk = (o, k) => { k = root.get(o) || k; if (o.isMesh) (list[k] = list[k] || []).push(o); for (const c of o.children) walk(c, k); }; walk(g, 'body');
+  const tint = (o, k) => { const c0 = o.material; if (!has[k]) has[k] = c0.map ? 'b9bdc2' : c0.color.clone().convertLinearToSRGB().getHexString(); if (!pick[k]) return; const id = c0.uuid + k; let m = mats.get(id); if (!m) { m = c0.clone(); m.color.copy(lin(parseInt(pick[k], 16))); m.metalness = Math.min(m.metalness, 0.35); mats.set(id, m); u.own.push(m); } o.material = m; };
+  const cad = (o, of) => { // CAD: recolour point by point and keep the light and dark parts of the original
+    const a = o.geometry.attributes.color.array, n = a.length / 3, kind = new Array(n), top = {}, sum = {}; for (let i = 0; i < n; i++) { const l = lum(a, i * 3), k = kind[i] = of(a, i * 3, l), q = top[k] = top[k] || new Array(20).fill(0); q[Math.min(19, l * 20 | 0)]++; const t = sum[k] = sum[k] || [0, 0, 0, 0]; for (let j = 0; j < 3; j++) t[j] += a[i * 3 + j]; t[3]++; }
+    const ref = {}; for (const k in top) { let s = 0, b = 19; while (b > 0 && (s += top[k][b]) < sum[k][3] * 0.06) b--; ref[k] = Math.max(0.02, (b + 0.5) / 20); if (sum[k][3] < 60) continue; if (!has[k]) has[k] = new T.Color(sum[k][0] / sum[k][3], sum[k][1] / sum[k][3], sum[k][2] / sum[k][3]).convertLinearToSRGB().getHexString(); }
+    if (!Object.keys(top).some(k => pick[k])) return; const b = new Float32Array(a), C = {}; for (const k in pick) C[k] = lin(parseInt(pick[k], 16)); for (let i = 0; i < n; i++) { const c = C[kind[i]]; if (!c) continue; const s = clamp(lum(a, i * 3) / ref[kind[i]], 0.3, 1.1); b[i * 3] = c.r * s; b[i * 3 + 1] = c.g * s; b[i * 3 + 2] = c.b * s; }
+    const e = new T.BufferGeometry(); for (const k in o.geometry.attributes) if (k !== 'color') e.setAttribute(k, o.geometry.attributes[k]); e.setAttribute('color', new T.BufferAttribute(b, 3)); o.geometry = e; u.own.push(e);
+  };
+  const body = (a, i, l) => Math.max(a[i], a[i + 1], a[i + 2]) - Math.min(a[i], a[i + 1], a[i + 2]) > 0.12 ? 'panels' : l < 0.12 ? 'base' : 'frame';
+  for (const k in list) { const L = list[k], key = L.some(o => o.material.userData.key);
+    for (const o of L) { const m = o.material, d = m.userData; if (m === cadMat) cad(o, k === 'body' ? body : () => k); else if (k !== 'body') { if (key ? d.key : m === M.black) tint(o, k); } else if (d.key) tint(o, 'panels'); else if (m === M.alu || d.metal) tint(o, 'frame'); else if (m === M.black || m === M.dark) tint(o, 'base'); } }
+  if (u.drop && !u.drop.visible) delete has.arm; return has;
+}
+const unpaint = g => { for (const q of (g.userData && g.userData.own) || []) q.dispose(); };
+const makeRobot = (r, model, col) => {
   const b = r.s.base, g = b === 'star' ? makeStar(r) : b === 'v1' ? makeV1(r) : b === 'monster' && window.BOT3954 ? makeMonster(r) : b === 'cad' && model ? makeCad(r, model) : makeBot(r), d = BB.BASES[b].p, z = g.userData.size || [d.len, 0, d.wid];
   g.scale.set(r.s.p.len / z[0], 1, r.s.p.wid / z[2]);
   if (r.s.quad && !g.userData.own4) g.userData.sides = [-1, 1].map(s => { const q = new T.Group(); q.rotation.y = -s * Math.PI / 2; q.scale.set(z[2] / 17.5, 1, z[0] / 17.5); g.add(q); return addRollers(q, 1); });   // left and right intakes
   if (r.s.block) { // ball blocker: clear board in a coloured frame, on two rails
-    const W = BB.WALL, w = new T.Group(), k = g.userData.wall = new T.Group(), hw = r.s.hw, c = mat(r.a === 'red' ? RED : BLUE); w.scale.set(1 / g.scale.x, 1, 1 / g.scale.z); w.position.x = (r.s.hl - W.back) / g.scale.x; g.add(w); w.add(k);
+    const W = BB.WALL, w = new T.Group(), k = g.userData.wall = new T.Group(), hw = r.s.hw, c = teamMat(r.a); w.scale.set(1 / g.scale.x, 1, 1 / g.scale.z); w.position.x = (r.s.hl - W.back) / g.scale.x; g.add(w); w.add(k);
     for (const s of [-1, 1]) { box(0.4, W.tall, 0.7, M.alu, -0.45, W.lo + W.tall / 2, s * (hw - 0.4), w); box(0.5, W.tall, 0.7, c, 0, W.tall / 2, s * (hw - 0.35), k); box(W.out + 0.4, 0.6, 0.5, M.alu, -W.out / 2 - 0.2, 1.5, s * (hw - 0.4), k); }
     for (const y of [0.35, W.tall - 0.35]) box(0.5, 0.7, hw * 2 - 1.4, c, 0, y, 0, k); box(0.2, W.tall - 1.4, hw * 2 - 1.4, clear, 0, W.tall / 2, 0, k, false); k.position.y = W.lo;
   }
-  return g;
+  if (!r.s.mech && g.userData.drop) g.userData.drop.visible = false; g.userData.has = paint(g, col); return g;
 };
 function pose(g, r, dt) { // moving parts of one robot
   const u = g.userData, c = Math.cos(r.h), s = Math.sin(r.h), f = r.vx * c + r.vz * s, l = -r.vx * s + r.vz * c;
@@ -293,8 +318,8 @@ function makeHive(h) {
   const pv = mesh(new T.CylinderGeometry(1.5, 1.5, 3, 16), M.black, 0, 0, 0, g); pv.rotation.z = Math.PI / 2; return g;
 }
 function load(o) {
-  sim = new Sim(o); while (dyn.children.length) dyn.remove(dyn.children[0]); ballG = [];
-  hiveG = sim.hives.map(makeHive); botG = sim.robots.map(r => makeRobot(r, r.me ? o.model : null)); view.first = true;
+  sim = new Sim(o); while (dyn.children.length) { unpaint(dyn.children[0]); dyn.remove(dyn.children[0]); } ballG = [];
+  hiveG = sim.hives.map(makeHive); botG = sim.robots.map(r => makeRobot(r, r.me ? o.model : null, sim.o.seats ? r.hum && r.o.col : r.me && o.col)); view.first = true;
 }
 const view = { mode: 'driver', first: true, look: new T.Vector3(), t: 0 };
 const qd = new T.Quaternion(), ax = new T.Vector3();
@@ -341,11 +366,17 @@ const part = (c, out, t, d, { f, type = 'sine', v = 0.2, a = 0.01, r = 0.05, to,
 };
 const hiss = (c, out, t, d, v, freq) => { const n = Math.ceil(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = freq; q.Q.value = 0.8; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.08); g.gain.setValueAtTime(v, t + d - 0.12); g.gain.linearRampToValueAtTime(0.0001, t + d); s.connect(q).connect(g).connect(out); s.start(t); };
 const buzz = (c, out, t, d) => { for (const [f, type, v] of [[147, 'sawtooth', 0.13], [149, 'square', 0.09], [294, 'sawtooth', 0.06]]) part(c, out, t, d, { f, type, v, cut: 2200 }); };
+const fanfare = (c, out, t, tune, chord) => { for (const [at, d, f] of tune) for (const [k, v] of [[1, 0.12], [1.004, 0.09], [0.5, 0.06]]) part(c, out, t + at, d, { f: f * k, type: 'sawtooth', v, a: 0.02, r: d > 1 ? 0.5 : 0.05, cut: 2800, vib: d > 1 ? 5.5 : 0 }); for (const f of chord) part(c, out, t + 1.03, 1.3, { f, type: 'triangle', v: 0.07, a: 0.03, r: 0.5 }); };
 const CUES = {
   charge: (c, out, t) => { for (const [at, d, f] of [[0, 0.13, 392], [0.15, 0.13, 523.25], [0.3, 0.13, 659.25], [0.45, 0.3, 784], [0.79, 0.15, 659.25], [0.96, 0.85, 784]]) for (const [k, v] of [[1, 0.13], [1.004, 0.1], [2, 0.03]]) part(c, out, t + at, d, { f: f * k, type: 'sawtooth', v, a: 0.02, cut: 2600, vib: d > 0.5 ? 5.5 : 0 }); },
   buzzer3: (c, out, t) => { for (let i = 0; i < 3; i++) buzz(c, out, t + i * 0.5, 0.34); },
   bells3: (c, out, t) => { for (let i = 0; i < 3; i++) for (const [k, v, d] of [[1, 0.16, 1.5], [2.01, 0.1, 1.1], [2.76, 0.08, 0.8], [5.4, 0.04, 0.35]]) part(c, out, t + i * 0.42, d, { f: 830 * k, v, a: 0.003, r: d }); },
-  chime: (c, out, t) => { for (const [at, f] of [[0, 1318.5], [0.28, 1046.5], [0.56, 1568]]) for (const [k, v, d] of [[1, 0.2, 1.6], [3, 0.03, 0.6]]) part(c, out, t + at, d, { f: f * k, v, a: 0.004, r: d }); },
+  chime: (c, out, t) => { // wind chimes: a hand brushed along hanging metal tubes, then a few late strikes. Tubes ring at uneven overtones
+    const tubes = [1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637], hits = [[0, 7], [0.07, 6], [0.15, 5], [0.22, 4], [0.31, 3], [0.38, 2], [0.47, 1], [0.58, 0], [0.86, 4], [1.02, 6], [1.3, 2], [1.42, 5], [1.85, 7], [2.1, 3]];
+    hits.forEach(([at, n], i) => { const loud = i < 8 ? 1 : 0.62; for (const [k, v, d] of [[1, 0.075, 2.4], [2.76, 0.03, 1.3], [5.4, 0.012, 0.6]]) part(c, out, t + at, d, { f: tubes[n] * k, v: v * loud, a: 0.003, r: d }); });
+  },
+  winred: (c, out, t) => fanfare(c, out, t, [[0, 0.14, 392], [0.17, 0.14, 392], [0.34, 0.14, 523.25], [0.51, 0.3, 659.25], [0.85, 0.15, 523.25], [1.03, 1.3, 784]], [261.6, 329.6, 392]),   // climbs, brassy
+  winblue: (c, out, t) => fanfare(c, out, t, [[0, 0.3, 587.33], [0.34, 0.14, 440], [0.51, 0.14, 493.88], [0.68, 0.14, 587.33], [0.85, 0.15, 659.25], [1.03, 1.3, 739.99]], [293.7, 370, 440]),   // starts high, dips and comes back
   train: (c, out, t) => { for (const [at, d] of [[0, 0.55], [0.72, 1.35]]) { for (const f of [311, 370, 466, 554, 622]) { part(c, out, t + at, d, { f: f * 0.97, to: f, type: 'triangle', v: 0.09, a: 0.07, r: 0.14, vib: 5 }); part(c, out, t + at, d, { f: f * 0.97, to: f, type: 'sawtooth', v: 0.022, a: 0.07, r: 0.14, cut: 1800 }); } hiss(c, out, t + at, d, 0.07, 1500); } },
   buzzerEnd: (c, out, t) => buzz(c, out, t, 3),
   foghorn: (c, out, t) => { for (const [f, v] of [[87, 0.26], [87.7, 0.2], [174, 0.1]]) part(c, out, t, 2, { f, type: 'sawtooth', v, a: 0.12, r: 0.35, cut: 520 }); }
@@ -384,7 +415,7 @@ function input() {
 }
 
 // ---- interface ----
-const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', mpub: 'off', stock: 'off', tname: '', tper: '5', bestu: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', cpu: 'turret', mpcpu: 'turret', tcpu: 'turret', mpub: 'off', stock: 'off', tname: '', tper: '5', bestu: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 if (!cfg.mods || typeof cfg.mods !== 'object') cfg.mods = {};
 if (cfg.bot === 'custom') { cfg.mods.turret = { name: 'Custom', p: BB.cleanParams('turret', { takes: cfg.takes, shooter: cfg.shooter, face: cfg.face, lift: cfg.lift, speed: cfg.speed, turn: cfg.turn, rate: cfg.rate }) }; cfg.bot = 'turret'; } // older saved settings
 for (const k of ['takes', 'shooter', 'face', 'lift', 'speed', 'turn', 'rate']) delete cfg[k];
@@ -402,27 +433,31 @@ const fitBox = m => { const z = cadBox(m).size; return { len: clamp(z[0], ...BB.
 let mine = []; try { mine = JSON.parse(localStorage.getItem(SHELF) || '[]').map(r => fromFile(r)).filter(Boolean); } catch (e) {}
 function fromFile(d) { // -> a robot, or null if the file is not one
   if (!d || typeof d !== 'object' || !Object.prototype.hasOwnProperty.call(BB.BASES, d.base)) return null; const model = d.base === 'cad' ? okModel(d.model) : null; if (d.base === 'cad' && !model) return null;
-  return { id: typeof d.id === 'string' && /^u[a-z0-9]{1,20}$/.test(d.id) && d.id !== 'undefined' ? d.id : 'u0' + Date.now().toString(36) + (Math.random() * 1296 | 0).toString(36), base: d.base, name: cleanName(d.name, BB.BASES[d.base].name), p: BB.cleanParams(d.base, d.params), model };
+  return { id: typeof d.id === 'string' && /^u[a-z0-9]{1,20}$/.test(d.id) && d.id !== 'undefined' ? d.id : 'u0' + Date.now().toString(36) + (Math.random() * 1296 | 0).toString(36), base: d.base, name: cleanName(d.name, BB.BASES[d.base].name), p: BB.cleanParams(d.base, d.params), c: NET.cleanCol(d.colors), model };
 }
-const toFile = r => ({ format: 'biobuzz-robot', version: 1, name: nameOf(r), base: r.base, params: params(r), ...(r.model ? { model: r.model } : {}) });
+const toFile = r => ({ format: 'biobuzz-robot', version: 1, name: nameOf(r), base: r.base, params: params(r), ...(colOf(r) ? { colors: colOf(r) } : {}), ...(r.model ? { model: r.model } : {}) });
 const BUILT = ['v1', 'star', 'turret', 'monster'].map(id => ({ id, base: id, built: true }));
 const shelf = () => [...BUILT, ...mine], robot = () => shelf().find(r => r.id === cfg.bot) || BUILT[0];
 const nameOf = r => r.built ? (cfg.mods[r.id] && cleanName(cfg.mods[r.id].name, '')) || BB.BASES[r.base].name : r.name;
+const colOf = r => NET.cleanCol(r.built ? cfg.mods[r.id] && cfg.mods[r.id].c : r.c);
 const params = r => BB.cleanParams(r.base, r.built ? cfg.mods[r.id] && cfg.mods[r.id].p : r.p);
 const saveShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(mine.map(r => ({ ...toFile(r), id: r.id })))); return true; } catch (e) { return false; } };
 const setParam = (k, v) => { const r = robot(), p = { ...params(r), [k]: v }, o = k === 'pp' ? 'pn' : k === 'pn' ? 'pp' : ''; if (o && p.hold !== 'all') p[o] = Math.min(p[o], Math.max(0, p.hop - v));   // starting pollen and nectar share the hopper
   if (r.built) { cfg.mods[r.id] = { ...cfg.mods[r.id], p }; save(); } else { r.p = p; later(saveShelf); } stale(); syncKnobs(); later(buildPreview, 60); };
+const setCol = (k, v) => { const r = robot(), L = (colOf(r) || ',,,,,,,,').split(','); L[NET.PARTS.indexOf(k)] = v; const c = NET.cleanCol(k ? L.join(',') : ''); if (r.built) { cfg.mods[r.id] = { ...cfg.mods[r.id], c }; save(); } else { r.c = c; later(saveShelf); } later(buildPreview, 60); };
+const syncCols = has => { const L = (colOf(robot()) || ',,,,,,,,').split(','); NET.PARTS.forEach((k, i) => { const e = $('c-' + k); e.parentNode.hidden = !has[k]; if (has[k] && document.activeElement !== e || !L[i]) e.value = '#' + (L[i] || has[k] || '888888'); }); $('creset').disabled = !L.some(Boolean); };
 const timers = new Map(), later = (f, t = 400) => { clearTimeout(timers.get(f)); timers.set(f, setTimeout(f, t)); };
 const say = t => { $('io').textContent = t; };
 const SIMJS = document.querySelector('script[src^="sim.js"]').getAttribute('src');   // with its version number, so an old saved copy is never mixed in
 const KNOBS = [['h', 'Balls and flowers'], ['takes', 'Floor intake picks up', { pollen: 'Pollen only', nectar: 'Nectar only', both: 'Both' }], ['opp', 'Can pick up opponent’s nectar', { no: 'No', yes: 'Yes, not legal' }], ['mech', 'Flower mech, pulls pollen out of flowers', { yes: 'With', no: 'Without, slower' }], ['blocker', 'Ball blocker', { yes: 'With', no: 'Without' }], ['lift', 'Can put balls in flowers', { yes: 'Yes', no: 'No' }], ['intakes', 'Floor intakes', { one: 'Front only', two: 'Front and back', four: 'Quad, all 4 sides' }], ['hold', 'How many balls it can hold', { set: 'Pick a number', all: 'Unlimited, not legal' }], ['hop', 'Balls it can hold', 1, v => v > 4 ? v + ', over the legal 4' : v], ['pp', 'Pollen it starts with', 1, v => v], ['pn', 'Nectar it starts with', 1, v => v], ['iw', 'Intake width', 0.1, v => v.toFixed(1) + ' in'],
-  ['h', 'Shooter'], ['shooter', 'Type', { turret: 'Turret', fixed: 'Fixed' }], ['face', 'Fixed shooter faces', { back: 'Back', front: 'Front' }], ['align', 'Limelight turns the robot to the hive', { yes: 'Yes', no: 'No' }], ['range', 'Favorite distance in auto', 1, v => v + ' in from the hive'], ['hood', 'Auto adjust launch angle', { auto: 'Yes', set: 'No, fixed angle' }], ['angle', 'Launch angle', 1, v => v + '°'], ['ly', 'Launch height', 0.5, v => v.toFixed(1) + ' in'], ['move', 'Shoot on the move', { yes: 'Yes', no: 'No, stop first' }], ['rate', 'Launch rate', 0.1, v => v.toFixed(1) + ' balls per second'],
+  ['h', 'Shooter'], ['shooter', 'Type', { turret: 'Turret', fixed: 'Fixed' }], ['face', 'Fixed shooter faces', { back: 'Back', front: 'Front' }], ['align', 'Limelight turns the robot to the hive', { yes: 'Yes', no: 'No' }], ['range', 'Favorite distance in auto', 1, v => v + ' in from the hive'], ['hood', 'Auto adjust launch angle', { auto: 'Yes', set: 'No, fixed angle' }], ['angle', 'Launch angle', 1, v => v + '°'], ['ly', 'Launch height', 0.5, v => v.toFixed(1) + ' in'], ['move', 'Shoot on the move', { yes: 'Yes', no: 'No, stop first' }], ['rate', 'Launch rate', 0.1, v => v.toFixed(1) + ' balls per second'], ['acc', 'Shooter accuracy', 1, v => v + '% of shots go in'],
   ['h', 'Drive'], ['speed', 'Drive speed', 0.1, v => v.toFixed(1) + ' ft/s'], ['turn', 'Turning speed', 5, v => v + '° per second'], ['len', 'Length', 0.1, v => v.toFixed(1) + ' in'], ['wid', 'Width', 0.1, v => v.toFixed(1) + ' in']];
 {
   let h = '<label class="rng" for="rname"><span>Name</span><input type="text" id="rname" maxlength="40" autocomplete="off"></label>';
   for (const [k, t, a] of KNOBS) h += k === 'h' ? `<h2>${t}</h2>` : typeof a === 'object' ? `<fieldset id="f-${k}"><legend>${t}</legend><div class="seg">${Object.entries(a).map(([v, n]) => `<label><input type="radio" id="k-${k}-${v}" name="k-${k}" value="${v}"><span>${n}</span></label>`).join('')}</div></fieldset>` : `<label class="rng" for="k-${k}" id="f-${k}"><span>${t}</span><b id="v-${k}"></b><input type="range" id="k-${k}" min="${BB.LIMITS[k][0]}" max="${BB.LIMITS[k][1]}" step="${a}"></label>`;
   $('knobs').innerHTML = h.replace(/(id="k-pn"[^>]*><\/label>)/, '$1<p class="note" id="loadnote" role="status" hidden></p>') + '<p class="warn" id="cant" hidden>This shooter cannot drop a ball into the hive. Change the launch angle or height.</p>';
   for (const [k, , a] of KNOBS) if (k !== 'h') { if (typeof a === 'object') $('f-' + k).onchange = e => setParam(k, e.target.value); else $('k-' + k).oninput = e => setParam(k, +e.target.value); }
+  $('cols').innerHTML = NET.PARTS.map(k => `<label class="col" for="c-${k}"><input type="color" id="c-${k}"><span>${PART[k]}</span></label>`).join(''); for (const k of NET.PARTS) $('c-' + k).oninput = e => setCol(k, e.target.value.slice(1)); $('creset').onclick = () => setCol('', '');
   $('rname').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
   $('rname').onchange = e => { const r = robot(), n = cleanName(e.target.value, BB.BASES[r.base].name); if (r.built) { cfg.mods[r.id] = { ...cfg.mods[r.id], name: n }; save(); } else { r.name = n; saveShelf(); } showRobots(); };
 }
@@ -440,7 +475,7 @@ function showRobots() {
   $('rname').value = nameOf(cur); $('bdel').hidden = !!cur.built; $('turnrow').hidden = !cur.model; $('breset').hidden = !cur.built && !cur.model; syncKnobs(); buildPreview();
 }
 const addRobot = r => { if (mine.some(q => q.id === r.id)) r.id += (Math.random() * 1296 | 0).toString(36); mine.push(r); cfg.bot = r.id; save(); const kept = saveShelf(); stale(); showRobots(); return kept ? '' : ' It is too big for this browser to remember, so export it to keep it.'; };
-$('breset').onclick = () => { const r = robot(); if (r.built) { delete cfg.mods[r.id]; save(); } else { r.p = BB.cleanParams(r.base, fitBox(r.model)); saveShelf(); } stale(); showRobots(); };
+$('breset').onclick = () => { const r = robot(); if (r.built) { delete cfg.mods[r.id]; save(); } else { r.p = BB.cleanParams(r.base, fitBox(r.model)); r.c = ''; saveShelf(); } stale(); showRobots(); };
 $('bdel').onclick = () => { const r = robot(), b = $('bdel'); if (b.dataset.sure !== r.id) { b.dataset.sure = r.id; b.textContent = 'Tap again to remove'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Remove robot'; }, 3000); return; } mine = mine.filter(q => q !== r); b.dataset.sure = ''; b.textContent = 'Remove robot'; cfg.bot = 'v1'; save(); saveShelf(); stale(); showRobots(); };
 const spinModel = k => { const r = robot(); if (!r.model) return; r.model = { ...r.model, [k]: (r.model[k] + 1) & 3 }; Object.assign(r.p, fitBox(r.model)); r.p = BB.cleanParams(r.base, r.p); saveShelf(); stale(); syncKnobs(); buildPreview(); };
 $('team').value = cfg.team; $('team').oninput = e => { const v = e.target.value.replace(/\D/g, '').slice(0, 5); if (v !== e.target.value) e.target.value = v; cfg.team = v || '11138'; save(); later(buildPreview, 60); }; $('team').onchange = e => { e.target.value = cfg.team; }; $('team').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
@@ -478,7 +513,7 @@ const stage = new T.Scene(), stageCam = new T.PerspectiveCamera(32, 21 / 11, 1, 
 let prevG = null, prevR = null, prevT = 0;
 function buildPreview() {
   const r = robot(), s = BB.makeSpec(r.base, params(r)); prevR = { a: cfg.alliance, me: true, id: 0, s, h: 0, vx: 0, vz: 0, w: 0, intake: 1, spin: 0.4, arm: 0, pull: 0, tur: 0, hood: 1.1, lift: 0 };
-  if (prevG) stage.remove(prevG); prevG = makeRobot(prevR, r.model); prevG.traverse(o => { o.castShadow = o.receiveShadow = false; }); stage.add(prevG); drawStart();
+  if (prevG) { stage.remove(prevG); unpaint(prevG); } prevG = makeRobot(prevR, r.model, colOf(r)); syncCols(prevG.userData.has); prevG.traverse(o => { o.castShadow = o.receiveShadow = false; }); stage.add(prevG); drawStart();
 }
 function drawPreview(dt) {
   const c = $('prev'); if (playing || !prevG || !c.offsetWidth) return; prevT += dt; const a = reduce ? 0.7 : prevT * 0.45 + 0.7, R = 56, h = prevR.s.p.ly;
@@ -533,7 +568,7 @@ $('bsim').onclick = async () => {
 $('f-shooter').before($('fire'));   // the autoscorer sits with the shooter settings
 let playing = false, paused = false, ended = false, watching = false;
 const fireRow = () => { $('fire').disabled = cfg.aim === 'manual'; $('firenote').textContent = cfg.aim === 'manual' ? 'Needs AprilTag auto-aim.' : 'Shoots by itself whenever the ball will go in. You just drive and collect.'; };
-for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset.n; d.innerHTML = d.dataset.o.split('|').map(o => { const [v, t] = o.split(':'); return `<label><input type="radio" id="${n}-${v}" name="${n}" value="${v}"${String(cfg[n]) === v ? ' checked' : ''}><span>${t}</span></label>`; }).join(''); d.onchange = e => { cfg[n] = e.target.value; save(); fireRow(); if (n === 'mlevel' || n === 'mfill' || n === 'mpub') mp.publish(); if (n === 'mode') bestLine(); if (n === 'stock') { stale(); bestLine(); } if (n === 'alliance') { stale(); buildPreview(); } }; }
+for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset.n; d.innerHTML = d.dataset.o.split('|').map(o => { const [v, t] = o.split(':'); return `<label><input type="radio" id="${n}-${v}" name="${n}" value="${v}"${String(cfg[n]) === v ? ' checked' : ''}><span>${t}</span></label>`; }).join(''); d.onchange = e => { cfg[n] = e.target.value; save(); fireRow(); if (n === 'mlevel' || n === 'mfill' || n === 'mpub' || n === 'mpcpu' || n === 'tcpu') mp.publish(); if (n === 'mode') bestLine(); if (n === 'stock') { stale(); bestLine(); } if (n === 'alliance') { stale(); buildPreview(); } }; }
 fireRow();
 showRobots(); const bestKey = (solo, stock) => 'best' + (solo ? 't' : '') + (stock ? 'u' : ''), bestLine = () => { const u = cfg.stock === 'on', t = cfg.mode === 'timed', v = cfg[bestKey(t, u)]; $('best').textContent = v ? `Your best ${t ? 'timed practice' : 'alliance'} score${u ? ' with unlimited balls' : ''}: ${v}` : ''; };
 const toast = (t, c = '') => { const p = document.createElement('p'); p.textContent = t; p.className = c; $('toast').append(p); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => p.remove(), 2300); };
@@ -565,9 +600,9 @@ const play = async watch => {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
   const R = robot(); watching = !!(watch && watch.opts);
   if (watching) lastRun = watch.opts;
-  const o = watching ? null : { bot: R.base, params: params(R), mode: cfg.mode === 'timed' ? 'match' : cfg.mode, solo: cfg.mode === 'timed', alliance: cfg.alliance, level: +cfg.level, autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, stock: cfg.stock === 'on', seed: (Math.random() * 1e6 | 0) + 1 };
+  const o = watching ? null : { bot: R.base, params: params(R), mode: cfg.mode === 'timed' ? 'match' : cfg.mode, solo: cfg.mode === 'timed', alliance: cfg.alliance, level: +cfg.level, cpu: cfg.cpu, autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, stock: cfg.stock === 'on', seed: (Math.random() * 1e6 | 0) + 1 };
   if (o && cfg.mode !== 'practice' && cfg.autop === 'run') { const B = ['go', 'again', 'restart'].map($), T = B.map(b => b.textContent); planning = true; B.forEach(b => { b.disabled = true; b.textContent = 'Rehearsing auto'; }); const was = $('menu').hidden; try { Object.assign(o, await rehearse(o)); } finally { planning = false; B.forEach((b, i) => { b.disabled = false; b.textContent = T[i]; }); } if ($('menu').hidden !== was) return; }   // left the screen while it was thinking
-  load(watching ? { ...watch.opts, model: R.model } : { ...o, model: R.model });
+  load({ ...(watching ? watch.opts : o), model: R.model, col: colOf(R) });
   playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
   takeSeat(false); hush(); sim.start(); if (!watching && cfg.mode !== 'practice') gradeStart(); toast(watching ? 'Perfect driver, alone on the field' : cfg.mode !== 'practice' ? (cfg.autop === 'run' ? 'Auto: your robot runs its own program' : cfg.autop === 'drive' ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds') : 'Free practice: no clock', 'h');
 };
@@ -615,7 +650,7 @@ function results(high) { // laid out like the results screen shown at FTC events
 }
 // ---- grades ---- each alliance's points, without fouls, against the best its two robots could do together with perfect drivers. That best is worked out
 // in the background during the match and remembered.
-const PERFECT = 'biobuzz-perfect-4', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: 'turret', params: BB.CPU, startAt: null }; });
+const PERFECT = 'biobuzz-perfect-5', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: r.s.base, params: BB.CPU, startAt: null }; });
 let par = { key: '', ws: [], red: null, blue: null };
 function gradeStart() {
   const stock = !!sim.o.stock, jobs = ['red', 'blue'].map(a => ({ a, team: squad(a) })).filter(j => j.team.some(Boolean)); for (const j of jobs) j.key = SIMJS + JSON.stringify([j.a, j.team, stock]); const key = jobs.map(j => j.key).join('|'); if (par.key === key) return;
@@ -641,7 +676,7 @@ function gradeShow() {
 }
 let wasHigh = false; $('bdet').onclick = () => { details = !details; $('end').classList.toggle('more', details); results(wasHigh); gradeShow(); };
 function finish() {
-  ended = true; const S = sim.score, a = sim.o.alliance, hi = bestKey(sim.o.solo, sim.o.stock); wasHigh = !watching && !mp.on && S[a].total > (cfg[hi] || 0); if (!watching && !mp.on) { cfg[hi] = Math.max(cfg[hi] || 0, S[a].total); if (!sim.o.solo) cfg.played = (cfg.played || 0) + 1; save(); }
+  ended = true; if (sim.score.red.total !== sim.score.blue.total) cue(sim.score.red.total > sim.score.blue.total ? 'winred' : 'winblue'); const S = sim.score, a = sim.o.alliance, hi = bestKey(sim.o.solo, sim.o.stock); wasHigh = !watching && !mp.on && S[a].total > (cfg[hi] || 0); if (!watching && !mp.on) { cfg[hi] = Math.max(cfg[hi] || 0, S[a].total); if (!sim.o.solo) cfg.played = (cfg.played || 0) + 1; save(); }
   if (mp.on && mp.host && mp.tour) mp.record();
   $('et').textContent = watching ? 'Best Possible Score' : mp.on ? mp.tour ? mp.now : 'Match Results' : sim.o.solo ? 'Timed Practice' : 'Match ' + cfg.played; results(wasHigh);
   $('efoul').textContent = watching ? 'The perfect driver had the field alone.' : mp.on && mp.po && S.red.total === S.blue.total ? 'A tie. This match is played again.' : mp.on && !mp.host ? mp.tour ? 'The host will open the next screen.' : 'The host can take everyone back to the lobby.' : mp.watch && mp.on ? 'You watched this match.' : '';
@@ -735,7 +770,7 @@ Object.assign(mp, {
   },
   leave(why) { $('board').hidden = $('bbrd').hidden = $('ebrd').hidden = true; mp.drawn = ''; const r = mp.r; mp.reset(); mp.advert(); if (r) r.leave().catch(() => {}); if (playing) demo('mp'); else screen('mp'); mp.draw(); mpSay(why || '', !!why); },
   share(o) { if (mp.r) mp.r.presence(o).catch(() => {}); },
-  mine() { const r = robot(); return NET.cleanSeat({ bot: r.base, params: params(r), autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, name: cfg.name, team: cfg.team }, BB); },
+  mine() { const r = robot(); return NET.cleanSeat({ bot: r.base, params: params(r), autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, name: cfg.name, team: cfg.team, col: colOf(robot()) }, BB); },
   me() { mp.share({ me: NET.slimSeat(mp.mine(), BB), reg: { num: TOUR.cleanNum(cfg.team), name: TOUR.cleanTeam(cfg.tname) } }); mp.draw(); },
   who(id) { const p = mp.r && mp.r.peers().find(p => p.peer === id); return p ? NET.cleanSeat(p.presence.me, BB) : null; },
   publish() { // host: who sits where
@@ -770,7 +805,7 @@ Object.assign(mp, {
   },
   start() { // host presses Start
     if (!mp.host || mp.on) return; if (mp.tour && !mp.lineUp()) return; const seats = mp.tour ? mp.tour.set : mp.seats.map(id => { const w = id && mp.who(id); return w ? NET.slimSeat(w, BB) : cfg.mfill === 'on' ? null : false; });
-    const set = { ...(mp.tour ? { nm: mp.cur.name, po: mp.cur.k ? 1 : 0 } : {}), mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 3) }; mp.begin(set); if (!mp.on) return; mp.advert(); if (mp.r.watchers) { const w = mp.tour ? mp.r.peers().map(p => p.peer).filter(id => !mp.seats.includes(id)) : []; mp.r.watchers(w, mp.gap(w.length)); }
+    const set = { ...(mp.tour ? { nm: mp.cur.name, po: mp.cur.k ? 1 : 0 } : {}), mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 3), cpu: mp.tour ? cfg.tcpu : cfg.mpcpu }; mp.begin(set); if (!mp.on) return; mp.advert(); if (mp.r.watchers) { const w = mp.tour ? mp.r.peers().map(p => p.peer).filter(id => !mp.seats.includes(id)) : []; mp.r.watchers(w, mp.gap(w.length)); }
     if (mp.tour) { const here = new Set(mp.r.peers().map(p => p.peer)); mp.seats.forEach((id, n) => { const r = sim.robots.find(r => r.seat === n); if (id && !here.has(id) && r) r.ai = true; }); }   // a team that is away: a computer drives, so its partner is not alone
     sim.start(); const o = { by: mp.tour ? null : mp.team(), host: 1, st: 'play', seats: mp.seats, set, lvl: set.lvl, fill: cfg.mfill === 'on', tour: mp.tour ? TOUR.pack(mp.tour, mp.deny) : null }; mp.fixed = new TextEncoder().encode(JSON.stringify(o)).length; mp.share({ ...o, me: null, n: 0, m: null, ev: [] });
   },
@@ -778,7 +813,7 @@ Object.assign(mp, {
     const seats = [0, 1, 2, 3].map(n => { const q = Array.isArray(set.seats) ? set.seats[n] : null; return q ? NET.cleanSeat(q, BB) : q === false ? false : null; }), mine = (mp.host ? mp.seats : mp.lobby.seats).indexOf(mp.id()); if (!seats.some(q => q !== false)) return; mpSay('');
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
     Object.assign(mp, { mid: set.mid, on: true, snaps: [], log: [], later: [], ghost: null, n: 0, heard: 0, acc: 0, lastTick: performance.now(), watch: mine < 0 || !seats[mine], now: String(set.nm || 'Tournament match').slice(0, 40), po: !!(mp.tour && set.po), shown: 0, delay: mp.tour && mine < 0 ? 60 + 2 * mp.gap(mp.tour.t.length) : 110 }); $('end').classList.toggle('po', mp.po); watching = false; $('board').hidden = true; $('bbrd').hidden = $('ebrd').hidden = !mp.tour; hush();
-    load({ seats, mine, alliance: mine >= 2 ? 'blue' : 'red', level: clamp(+set.lvl || 0, 0, 3), stock: false, seed: set.mid % 1e6 + 1, model: robot().model });
+    load({ seats, mine, alliance: mine >= 2 ? 'blue' : 'red', level: clamp(+set.lvl || 0, 0, 3), cpu: String(set.cpu || ''), stock: false, seed: set.mid % 1e6 + 1, model: robot().model });
     playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); for (const k of ['home', 'menu', 'mp', 'end', 'pause']) $(k).hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
     gradeStart(); takeSeat(mp.watch);
     toast((mp.tour ? `${mp.now}. ` : '') + (mp.watch ? 'You are in the audience' : `You are ${SEATS[mine]}. ` + (sim.me.o.playerAuto ? 'Auto: your robot drives itself' : sim.me.o.playerDrive ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds')), 'h');
