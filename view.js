@@ -736,7 +736,7 @@ Object.assign(mp, {
   },
   start() { // host presses Start
     if (!mp.host || mp.on) return; if (mp.tour && !mp.lineUp()) return; const seats = mp.tour ? mp.tour.set : mp.seats.map(id => { const w = id && mp.who(id); return w ? NET.slimSeat(w, BB) : cfg.mfill === 'on' ? null : false; });
-    const set = { ...(mp.tour ? { nm: mp.cur.name, po: mp.cur.k ? 1 : 0 } : {}), mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 2) }; mp.begin(set); if (!mp.on) return; mp.advert(); if (mp.r.watchers) { const w = mp.tour ? mp.r.peers().map(p => p.peer).filter(id => !mp.seats.includes(id)) : []; mp.r.watchers(w, mp.gap(w.length)); }
+    const set = { ...(mp.tour ? { nm: mp.cur.name, po: mp.cur.k ? 1 : 0 } : {}), mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 3) }; mp.begin(set); if (!mp.on) return; mp.advert(); if (mp.r.watchers) { const w = mp.tour ? mp.r.peers().map(p => p.peer).filter(id => !mp.seats.includes(id)) : []; mp.r.watchers(w, mp.gap(w.length)); }
     if (mp.tour) { const here = new Set(mp.r.peers().map(p => p.peer)); mp.seats.forEach((id, n) => { const r = sim.robots.find(r => r.seat === n); if (id && !here.has(id) && r) r.ai = true; }); }   // a team that is away: a computer drives, so its partner is not alone
     sim.start(); const o = { by: mp.tour ? null : mp.team(), host: 1, st: 'play', seats: mp.seats, set, lvl: set.lvl, fill: cfg.mfill === 'on', tour: mp.tour ? TOUR.pack(mp.tour, mp.deny) : null }; mp.fixed = new TextEncoder().encode(JSON.stringify(o)).length; mp.share({ ...o, me: null, n: 0, m: null, ev: [] });
   },
@@ -744,7 +744,7 @@ Object.assign(mp, {
     const seats = [0, 1, 2, 3].map(n => { const q = Array.isArray(set.seats) ? set.seats[n] : null; return q ? NET.cleanSeat(q, BB) : q === false ? false : null; }), mine = (mp.host ? mp.seats : mp.lobby.seats).indexOf(mp.id()); if (!seats.some(q => q !== false)) return; mpSay('');
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
     Object.assign(mp, { mid: set.mid, on: true, snaps: [], log: [], later: [], ghost: null, n: 0, heard: 0, acc: 0, lastTick: performance.now(), watch: mine < 0 || !seats[mine], now: String(set.nm || 'Tournament match').slice(0, 40), po: !!(mp.tour && set.po), shown: 0, delay: mp.tour && mine < 0 ? 60 + 2 * mp.gap(mp.tour.t.length) : 110 }); $('end').classList.toggle('po', mp.po); watching = false; $('board').hidden = true; $('bbrd').hidden = $('ebrd').hidden = !mp.tour; hush();
-    load({ seats, mine, alliance: mine >= 2 ? 'blue' : 'red', level: clamp(+set.lvl || 0, 0, 2), stock: false, seed: set.mid % 1e6 + 1, model: robot().model });
+    load({ seats, mine, alliance: mine >= 2 ? 'blue' : 'red', level: clamp(+set.lvl || 0, 0, 3), stock: false, seed: set.mid % 1e6 + 1, model: robot().model });
     playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); for (const k of ['home', 'menu', 'mp', 'end', 'pause']) $(k).hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
     gradeStart();
     toast((mp.tour ? `${mp.now}. ` : '') + (mp.watch ? 'You are watching this match' : `You are ${SEATS[mine]}. ` + (sim.me.o.playerAuto ? 'Auto: your robot drives itself' : sim.me.o.playerDrive ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds')), 'h');
