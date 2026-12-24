@@ -79,6 +79,9 @@ fieldset:disabled .seg{opacity:.45}
 #mpseats{display:grid;grid-template-columns:1fr 1fr;gap:8px}#mpseats button{border:3px solid #0000;border-radius:12px;color:#fff;padding:9px 12px;display:grid;text-align:left;min-height:92px;align-content:start;cursor:pointer}#mpseats .red{background:var(--red)}#mpseats .blue{background:var(--blue)}#mpseats span{font-size:21px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}#mpseats small{font-size:14.5px}#mpseats button:disabled{cursor:default}#mpseats .mine{border-color:var(--ink)}
 #mpseats .red{grid-column:1}#mpseats .blue{grid-column:2}#mpseats button:nth-child(odd){grid-row:1}#mpseats button:nth-child(even){grid-row:2}#mpnote:empty{display:none}
 @media(max-width:430px){.codebox{grid-template-columns:1fr}.codebox .go{margin-top:10px}#mp h1{font-size:40px}#mpseats button{padding:8px 9px}}
+.pick{display:grid;gap:3px;padding:14px 12px;align-content:center;line-height:1.05}.pick b{font-size:23px}.pick span{font-size:15px;font-weight:500;color:var(--paper)}
+#mppublic{gap:8px}#mppublic h2{font-size:22px;font-weight:900;margin:6px 0 0}#mplist{gap:8px}#mplist:empty,#mpnone:empty{display:none}#mplist button{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;text-align:left;border:0;border-radius:11px;background:var(--paper);color:var(--ink);padding:10px 14px;min-height:62px;cursor:pointer}#mplist b{font-size:20px;font-weight:900;overflow-wrap:anywhere}#mplist span{grid-column:1}#mplist strong{grid-column:2;grid-row:1/3;background:var(--ink);color:var(--honey);border-radius:8px;padding:9px 16px}
+.kick{display:grid;gap:6px}.kick:empty{display:none}.kick h2{font-size:18px;font-weight:700;margin:0}.kick div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;background:#17150f14;border-radius:11px;padding:6px 6px 6px 14px}.kick b{overflow-wrap:anywhere}.kick button{border:0;border-radius:8px;background:var(--red);color:#fff;font-weight:700;min-height:44px;min-width:104px;padding:0 14px;cursor:pointer}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="hud" hidden>
@@ -101,15 +104,18 @@ fieldset:disabled .seg{opacity:.45}
  <h1>Multiplayer</h1>
  <div id="mpenter" class="stack">
   <label class="rng" for="mpname"><span>Your name</span><input type="text" id="mpname" maxlength="16" autocomplete="off" placeholder="Player"></label>
-  <button type="button" class="go" id="mpgo">Make a match</button>
+  <div class="two"><button type="button" class="go pick" id="mpgo"><b>Private match</b><span>Friends join with a code</span></button><button type="button" class="go pick" id="mppub"><b>Public match</b><span>Anyone can join from the list</span></button></div>
   <label class="rng" for="mpin"><span>Or join a friend’s match</span><input type="text" id="mpin" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5-letter code"></label>
   <button type="button" class="go" id="mpjoin">Join</button>
+  <section id="mppublic" class="stack"><h2>Public matches</h2><button type="button" class="go alt" id="mpsee">Show public matches</button><div id="mplist" class="stack"></div><p id="mpnone" role="status"></p></section>
  </div>
  <div id="mplobby" class="stack" hidden>
   <div class="codebox"><span>Match code</span><strong id="mpcode"></strong><button type="button" class="go alt" id="mpcopy">Copy code</button></div>
   <div id="mpseats"></div>
   <button type="button" class="go alt" id="mprobot">Change your robot and settings</button>
+  <div id="mpkick" class="kick"></div>
   <div id="mphost" class="stack">
+   <fieldset><legend>Who can join</legend><div class="seg" data-n="mpub" data-o="off:Private, code only|on:Public, on the list"></div></fieldset>
    <fieldset><legend>Empty spots</legend><div class="seg" data-n="mfill" data-o="on:Computer robots|off:Leave empty"></div></fieldset>
    <fieldset><legend>Computer robots</legend><div class="seg" data-n="mlevel" data-o="0:Rookie|1:State|2:Worlds"></div></fieldset>
    <button type="button" class="go" id="mpstart">Start</button>
@@ -118,7 +124,7 @@ fieldset:disabled .seg{opacity:.45}
   <p id="mpwait"></p>
  </div>
  <p id="mpnote" role="status"></p>
- <p id="mpdirect" class="note" hidden>Players connect straight to each other, so someone in your match could find out your internet (IP) address. Only play with people you know.</p>
+ <p id="mpdirect" class="note" hidden>Players connect straight to each other, so someone in your match could find out your internet (IP) address. That includes strangers when you use public matches, even just to see the list. Ask a parent first if you are under 18.</p>
 </section>
 <form class="sheet" id="menu" hidden>
  <button type="button" class="go alt" id="mhome">Back to home</button>
@@ -157,7 +163,7 @@ fieldset:disabled .seg{opacity:.45}
  <p class="note" id="best"></p>
  <p class="note">Unofficial fan project. Field sizes, staging, timing and points come from the 2026–27 competition manual (Team Update 14). The match sounds follow the manual’s audio cue table but are recreated here, not the official recordings. The StarterBot’s size comes from goBILDA’s guide; its launch angle and range are estimates. The 11138 V1 comes from the team’s CAD; its speeds and shooting distance are estimates. Not affiliated with FIRST or goBILDA.</p>
 </form>
-<div class="sheet" id="pause" hidden><h1 id="ptitle">Paused</h1><button class="go" id="resume">Resume</button><button class="go alt" id="restart">Restart</button><button class="go alt" id="quit">Back to setup</button></div>
+<div class="sheet" id="pause" hidden><h1 id="ptitle">Paused</h1><button class="go" id="resume">Resume</button><button class="go alt" id="restart">Restart</button><div id="pkick" class="kick"></div><button class="go alt" id="quit">Back to setup</button></div>
 <div class="sheet" id="end" hidden><h1 id="et"></h1><table id="etab"></table><p id="efoul" class="note"></p><button class="go" id="again">Play again</button><button class="go alt" id="quit2">Back to setup</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="sim.js"></script><script src="net.js"></script><script src="online.js"></script><script src="cad.js"></script><script src="bot11138.js"></script><script src="view.js"></script>

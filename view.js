@@ -288,7 +288,7 @@ function input() {
 }
 
 // ---- interface ----
-const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on' }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', mpub: 'off' }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 if (!cfg.mods || typeof cfg.mods !== 'object') cfg.mods = {};
 if (cfg.bot === 'custom') { cfg.mods.turret = { name: 'Custom', p: BB.cleanParams('turret', { takes: cfg.takes, shooter: cfg.shooter, face: cfg.face, lift: cfg.lift, speed: cfg.speed, turn: cfg.turn, rate: cfg.rate }) }; cfg.bot = 'turret'; } // older saved settings
 for (const k of ['takes', 'shooter', 'face', 'lift', 'speed', 'turn', 'rate']) delete cfg[k];
@@ -429,7 +429,7 @@ $('bsim').onclick = async () => {
 };
 let playing = false, paused = false, ended = false, watching = false;
 const fireRow = () => { $('fire').disabled = cfg.aim === 'manual'; $('firenote').textContent = cfg.aim === 'manual' ? 'Needs AprilTag auto-aim.' : 'Shoots by itself whenever the ball will go in. You just drive and collect.'; };
-for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset.n; d.innerHTML = d.dataset.o.split('|').map(o => { const [v, t] = o.split(':'); return `<label><input type="radio" id="${n}-${v}" name="${n}" value="${v}"${String(cfg[n]) === v ? ' checked' : ''}><span>${t}</span></label>`; }).join(''); d.onchange = e => { cfg[n] = e.target.value; save(); fireRow(); if (n === 'mlevel' || n === 'mfill') mp.publish(); if (n === 'alliance') { stale(); buildPreview(); } }; }
+for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset.n; d.innerHTML = d.dataset.o.split('|').map(o => { const [v, t] = o.split(':'); return `<label><input type="radio" id="${n}-${v}" name="${n}" value="${v}"${String(cfg[n]) === v ? ' checked' : ''}><span>${t}</span></label>`; }).join(''); d.onchange = e => { cfg[n] = e.target.value; save(); fireRow(); if (n === 'mlevel' || n === 'mfill' || n === 'mpub') mp.publish(); if (n === 'alliance') { stale(); buildPreview(); } }; }
 fireRow();
 showRobots(); const bestLine = () => { $('best').textContent = cfg.best ? 'Your best alliance score: ' + cfg.best : ''; };
 const toast = (t, c = '') => { const p = document.createElement('p'); p.textContent = t; p.className = c; $('toast').append(p); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => p.remove(), 2300); };
@@ -537,36 +537,59 @@ const SEATS = ['Red 1', 'Red 2', 'Blue 1', 'Blue 2'], LETTERS = 'ABCDEFGHJKMNPQR
 const mpSay = (t, bad) => { $('mpnote').textContent = t; $('mpnote').classList.toggle('warn', !!bad); };
 const OFFLINE = !inClaude ? 'Could not reach the online service. Check your internet connection and try again.' : 'Online play is not available here. Open the game at its claude.ai link while signed in. Friends have to be invited to it by the owner, because the live connection does not reach people who only have a public link.';
 Object.assign(mp, {
-  reset() { Object.assign(mp, { r: null, code: '', host: false, on: false, hostId: '', hostLeft: 0, seats: [null, null, null, null], placed: new Set(), lobby: null, mid: 0, snaps: [], sent: 0, n: 0, log: [], heard: 0, inp: {}, q: 0, last: '', lastAt: 0, lastTick: 0, acc: 0, off: mp.off || [] }); for (const f of mp.off) f(); mp.off = []; },
+  reset() { Object.assign(mp, { r: null, code: '', host: false, on: false, hostId: '', hostLeft: 0, seats: [null, null, null, null], placed: new Set(), banned: new Set(), lobby: null, mid: 0, snaps: [], sent: 0, n: 0, log: [], heard: 0, inp: {}, q: 0, last: '', lastAt: 0, lastTick: 0, acc: 0, off: mp.off || [] }); for (const f of mp.off) f(); mp.off = []; },
+  advert() { // tell the public list about this match, or take it off
+    const o = mp.host && mp.code && cfg.mpub === 'on' ? { c: mp.code, name: cfg.name || 'Player', n: mp.seats.filter(Boolean).length, st: mp.on ? 'play' : 'lobby' } : null, k = JSON.stringify(o); if (!mp.room || k === mp.adv) return; mp.adv = k; if (mp.room.direct) mp.room.announce(o); else mp.room.presence({ open: o }).catch(() => {});
+  },
+  see() { // live list of public matches
+    if (!mp.room || mp.unsee) return; $('mpsee').hidden = true; $('mpnone').textContent = 'Looking for public matches…';
+    if (mp.room.direct) mp.unsee = mp.room.browse(mp.rows); else { const go = c => mp.rows(c.peers.filter(p => !p.sameTab).map(p => ONLINE.cleanAd(p.presence.open)).filter(Boolean)); mp.unsee = mp.room.onPeers(go, () => mp.rows(null)); }
+  },
+  hideList() { if (mp.unsee) mp.unsee(); mp.unsee = null; $('mpsee').hidden = false; $('mplist').textContent = $('mpnone').textContent = ''; },
+  rows(l) {
+    $('mpnone').textContent = !l ? 'The list could not be loaded. Trying again…' : l.length ? '' : 'No public matches right now. Make one and it will show up here for others.'; const box = $('mplist'), had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.c : ''; box.textContent = '';
+    for (const o of l || []) { const b = document.createElement('button'), t = document.createElement('b'), s = document.createElement('span'), g = document.createElement('strong'), full = o.n > 3; b.type = 'button'; b.dataset.c = o.c; t.textContent = NET.cleanName(o.name) + '’s match'; s.textContent = `${o.n} of 4 players, ${o.st === 'play' ? 'playing now' : 'in the lobby'}`; g.textContent = o.st === 'play' || full ? 'Watch' : 'Join'; b.append(t, s, g); b.onclick = () => mp.enter(o.c, false); box.append(b); if (had === o.c) b.focus(); }
+  },
+  kick(id) { // host: send someone out. Their robot is handed to a computer if a match is on
+    if (!mp.host || id === mp.id()) return; mp.banned.add(id); mp.sayOut(); if (mp.r.kick) mp.r.kick(id); mp.peers({ peers: mp.r.peers() });
+  },
+  sayOut() { const o = mp.r.peers().map(p => p.peer).filter(id => mp.banned.has(id)).slice(0, 12), k = o.join(); if (k !== mp.outKey) { mp.outKey = k; mp.share({ out: o.length ? o : null }); } },
+  people() { // host: everyone else who is here, with a button to remove them
+    const l = mp.host && mp.r ? mp.r.peers().filter(p => !p.sameTab && p.kind !== 'agent' && !mp.banned.has(p.peer) && p.presence.me).map(p => ({ id: p.peer, name: mp.who(p.peer).name, n: mp.seats.indexOf(p.peer) })) : [], k = JSON.stringify(l); if (k === mp.peopleKey) return; mp.peopleKey = k;
+    for (const box of [$('mpkick'), $('pkick')]) {
+      box.textContent = ''; if (!l.length) continue; const h = document.createElement('h2'); h.textContent = 'Players'; box.append(h);
+      for (const o of l) { const d = document.createElement('div'), t = document.createElement('b'), b = document.createElement('button'); t.textContent = o.name + (o.n < 0 ? ', watching' : ', ' + SEATS[o.n]); b.type = 'button'; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + o.name); let sure = 0; b.onclick = () => { if (sure) { clearTimeout(sure); mp.kick(o.id); return; } b.textContent = 'Tap again'; b.setAttribute('aria-label', 'Tap again to remove ' + o.name); sure = setTimeout(() => { sure = 0; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + o.name); }, 3000); }; d.append(t, b); box.append(d); }
+    }
+  },
   id() { const p = mp.r && mp.r.peers().find(p => p.sameTab); return p ? p.peer : ''; },
   async open() {
-    screen('mp'); mp.draw(); if (mp.room) { mpSay(''); return true; } $('mpdirect').hidden = inClaude; mpSay('Connecting…'); $('mpgo').disabled = $('mpjoin').disabled = true;
+    screen('mp'); mp.draw(); if (mp.room) { mpSay(''); return true; } $('mpdirect').hidden = inClaude; mpSay('Connecting…'); $('mpgo').disabled = $('mppub').disabled = $('mpsee').disabled = $('mpjoin').disabled = true;
     try { mp.room = !inClaude ? await ONLINE.load().then(() => ONLINE) : await Promise.race([window.claude.use('room'), new Promise(q => setTimeout(() => q(null), 20000))]); } catch (e) { mp.room = null; }
-    $('mpgo').disabled = $('mpjoin').disabled = !mp.room; mpSay(mp.room ? '' : OFFLINE, !mp.room); return !!mp.room;
+    $('mpgo').disabled = $('mppub').disabled = $('mpsee').disabled = $('mpjoin').disabled = !mp.room; mpSay(mp.room ? '' : OFFLINE, !mp.room); return !!mp.room;
   },
   async enter(code, host) {
     if (!mp.room || mp.busy) return; mp.busy = true; cfg.name = NET.cleanName($('mpname').value); $('mpname').value = cfg.name; save(); mpSay(host ? 'Making your match…' : 'Looking for that match…');
     try {
       const r = await (mp.room.direct ? mp.room.join(code.toLowerCase(), host) : mp.room.join('bb-' + code.toLowerCase())); if (at !== 'mp') { r.leave().catch(() => {}); mp.busy = false; return; }   // went back while it was connecting
-      mp.reset(); mp.r = r; mp.code = code; mp.host = host; mp.since = performance.now();
+      mp.reset(); mp.hideList(); mp.r = r; mp.code = code; mp.host = host; mp.since = performance.now();
       const gone = e => { if (mp.r === r) mp.leave(e && e.code === 'not_granted' ? OFFLINE : 'The connection was lost. Join again with the same code.'); };
       mp.off = [r.onPeers(c => { if (mp.r === r) mp.peers(c); }, gone)]; mp.me(); if (host) mp.publish(); mpSay(host ? '' : 'Looking for that match…'); mp.draw();
       if (!host) setTimeout(() => { if (mp.r === r && !mp.hostId) mp.leave('No match found with that code. Check the letters, and that the host still has the lobby open.'); }, 7000);
     } catch (e) { mpSay(e && ['not_granted', 'not_permitted', 'revoked', 'offline'].includes(e.code) ? OFFLINE : e && e.code === 'no_match' ? 'No match found with that code. Check the letters, and that the host still has the lobby open.' : e && e.code === 'blocked' ? 'Found the match, but could not connect to the host. Some school and work Wi-Fi blocks this. Try another network or a phone hotspot.' : 'Could not connect. Try again in a moment.', true); }
     mp.busy = false;
   },
-  leave(why) { const r = mp.r; mp.reset(); if (r) r.leave().catch(() => {}); if (playing) demo('mp'); else screen('mp'); mp.draw(); mpSay(why || '', !!why); },
+  leave(why) { const r = mp.r; mp.reset(); mp.advert(); if (r) r.leave().catch(() => {}); if (playing) demo('mp'); else screen('mp'); mp.draw(); mpSay(why || '', !!why); },
   share(o) { if (mp.r) mp.r.presence(o).catch(() => {}); },
   mine() { const r = robot(); return NET.cleanSeat({ bot: r.base, params: params(r), autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, name: cfg.name, team: cfg.team }, BB); },
   me() { mp.share({ me: NET.slimSeat(mp.mine(), BB) }); mp.draw(); },
   who(id) { const p = mp.r && mp.r.peers().find(p => p.peer === id); return p ? NET.cleanSeat(p.presence.me, BB) : null; },
   publish() { // host: who sits where
     if (!mp.host) return; if (!mp.seats.includes(mp.id()) && mp.id()) mp.seats[mp.seats.indexOf(null)] = mp.id();
-    mp.share({ host: 1, st: mp.on ? 'play' : 'lobby', seats: mp.seats, lvl: +cfg.mlevel, fill: cfg.mfill === 'on' }); mp.draw();
+    mp.advert(); mp.share({ host: 1, st: mp.on ? 'play' : 'lobby', seats: mp.seats, lvl: +cfg.mlevel, fill: cfg.mfill === 'on' }); mp.draw();
   },
   sit(n) { if (mp.on) return; if (mp.host) { if (!mp.seats[n]) { mp.seats[mp.seats.indexOf(mp.id())] = null; mp.seats[n] = mp.id(); mp.publish(); } } else mp.share({ want: { n, k: Math.random() } }); },
   peers(c) {
-    const all = c.peers.filter(p => p.kind !== 'agent');
+    if (mp.host && mp.banned.size) mp.sayOut(); const all = c.peers.filter(p => p.kind !== 'agent' && !mp.banned.has(p.peer));
     if (mp.host) {
       let ch = false; const here = new Set(all.map(p => p.peer));
       mp.seats.forEach((id, n) => { if (!id) return; const rb = mp.on && sim.robots.find(r => r.seat === n); if (here.has(id)) { if (rb && rb.ai && rb.hum) { rb.ai = false; toast(rb.o.name + ' is back', 'h'); } } else if (mp.on) { if (rb && !rb.ai) { rb.ai = true; toast(rb.o.name + ' left, a computer takes over', 'h'); } } else { mp.seats[n] = null; ch = true; } });
@@ -579,13 +602,14 @@ Object.assign(mp, {
     }
     const h = all.find(p => mp.hostId ? p.peer === mp.hostId : p.presence.host === 1 && !p.sameTab);
     if (!h) { if (mp.hostId && !mp.hostLeft) { mp.hostLeft = performance.now(); const r = mp.r; setTimeout(() => { if (mp.r === r && mp.hostLeft) mp.leave('The host left, so the match is over.'); }, 5000); } return; }
+    if (Array.isArray(h.presence.out) && h.presence.out.includes(mp.id())) { mp.leave('The host removed you from this match.'); return; }
     mp.hostId = h.peer; mp.hostLeft = 0; const s = h.presence, was = mp.lobby && mp.lobby.st; mp.lobby = { st: s.st === 'play' ? 'play' : 'lobby', seats: [0, 1, 2, 3].map(n => Array.isArray(s.seats) && typeof s.seats[n] === 'string' ? s.seats[n] : null), lvl: s.lvl, fill: !!s.fill };
     if (mp.lobby.st === 'lobby') { if (mp.on) { mp.on = false; mp.mid = 0; demo('mp'); } if (!playing) mpSay(''); mp.draw(); return; }
     if (s.set && s.set.mid !== mp.mid) mp.begin(s.set); if (mp.on) mp.hear(s); if (was !== 'play') mp.draw();
   },
   start() { // host presses Start
     if (!mp.host || mp.on) return; const seats = mp.seats.map(id => { const w = id && mp.who(id); return w ? NET.slimSeat(w, BB) : cfg.mfill === 'on' ? null : false; });
-    const set = { mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 2) }; mp.begin(set); if (!mp.on) return; sim.start(); const o = { host: 1, st: 'play', seats: mp.seats, set, lvl: set.lvl, fill: cfg.mfill === 'on' }; mp.fixed = new TextEncoder().encode(JSON.stringify(o)).length; mp.share({ ...o, me: null, n: 0, m: null, ev: [] });
+    const set = { mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 2) }; mp.begin(set); if (!mp.on) return; mp.advert(); sim.start(); const o = { host: 1, st: 'play', seats: mp.seats, set, lvl: set.lvl, fill: cfg.mfill === 'on' }; mp.fixed = new TextEncoder().encode(JSON.stringify(o)).length; mp.share({ ...o, me: null, n: 0, m: null, ev: [] });
   },
   begin(set) { // everyone builds the same field
     const seats = [0, 1, 2, 3].map(n => { const q = Array.isArray(set.seats) ? set.seats[n] : null; return q ? NET.cleanSeat(q, BB) : q === false ? false : null; }), mine = (mp.host ? mp.seats : mp.lobby.seats).indexOf(mp.id()); if (!seats.some(q => q !== false)) return;
@@ -595,7 +619,7 @@ Object.assign(mp, {
     playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; keys.clear(); for (const k of ['home', 'menu', 'mp', 'end', 'pause']) $(k).hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
     toast(mp.watch ? 'You are watching this match' : `You are ${SEATS[mine]}. ` + (cfg.autop === 'run' ? 'Auto: your robot drives itself' : cfg.autop === 'drive' ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds'), 'h');
   },
-  toLobby() { if (!mp.host) return; mp.on = false; mp.mid = 0; mp.share({ set: null, m: null, ev: null, n: null, ack: null }); const here = new Set(mp.r.peers().map(p => p.peer)); mp.seats = mp.seats.map(id => here.has(id) ? id : null); mp.placed.clear(); demo('mp'); mp.me(); mp.publish(); },
+  toLobby() { if (!mp.host) return; mp.on = false; mp.mid = 0; mp.share({ set: null, m: null, ev: null, n: null, ack: null }); const here = new Set(mp.r.peers().map(p => p.peer).filter(id => !mp.banned.has(id))); mp.seats = mp.seats.map(id => here.has(id) ? id : null); mp.placed.clear(); demo('mp'); mp.me(); mp.publish(); },
   note(ev) { for (const e of ev) if (HEARD.includes(e.type)) { const { t, x, z, ...rest } = e; mp.log.push({ k: ++mp.heard, at: performance.now(), ...rest }); } },
   tick(dt, now) {
     if (mp.host) mp.run(now); else { mp.watchFrame(now, dt); if (!mp.watch) mp.sendInput(now); }
@@ -604,7 +628,7 @@ Object.assign(mp, {
   run(now) { // host: step the match with everyone's controls, then share the field
     const c0 = input(), I = {}; mp.acc += Math.min(0.3, (now - mp.lastTick) / 1000); mp.lastTick = now;
     for (const p of mp.r.peers()) {
-      const n = mp.seats.indexOf(p.peer); if (n < 0 || p.sameTab) continue; const k = mp.inp[p.peer] || (mp.inp[p.peer] = { q: null, at: now }); if (p.presence.q !== k.q) { k.q = p.presence.q; k.at = now; } if (now - k.at > 1000) continue;   // gone quiet: stop their robot
+      const n = mp.seats.indexOf(p.peer); if (n < 0 || p.sameTab || mp.banned.has(p.peer)) continue; const k = mp.inp[p.peer] || (mp.inp[p.peer] = { q: null, at: now }); if (p.presence.q !== k.q) { k.q = p.presence.q; k.at = now; } if (now - k.at > 1000) continue;   // gone quiet: stop their robot
       const c = NET.cleanInput(p.presence.in), r = sim.robots.find(r => r.seat === n); if (!r) continue; r.power = c.power; if (c.world) { const a = Math.cos(r.h), b = Math.sin(r.h), x = c.f, z = c.s; c.f = x * a + z * b; c.s = -x * b + z * a; } I[n] = c;
     }
     while (mp.acc >= 1 / 120) { sim.step(c0, I); mp.acc -= 1 / 120; }
@@ -634,17 +658,17 @@ Object.assign(mp, {
   },
   lost() { return !mp.host && mp.snaps.length && performance.now() - mp.snaps[mp.snaps.length - 1].at > 1500 && !ended ? 'Waiting for the host…' : ''; },
   draw() {
-    const inLobby = !!mp.code; $('mphome').textContent = inLobby ? 'Leave this match' : 'Back to home'; $('mpenter').hidden = inLobby; $('mplobby').hidden = !inLobby; if (!inLobby) return;
+    mp.people(); const inLobby = !!mp.code; $('mphome').textContent = inLobby ? 'Leave this match' : 'Back to home'; $('mpenter').hidden = inLobby; $('mplobby').hidden = !inLobby; if (!inLobby) return;
     $('mpcode').textContent = mp.code; const seats = mp.host ? mp.seats : mp.lobby ? mp.lobby.seats : [null, null, null, null], fill = mp.host ? cfg.mfill === 'on' : !!(mp.lobby && mp.lobby.fill), me = mp.id();
     document.querySelectorAll('#mpseats button').forEach((b, n) => { const id = seats[n], w = id && mp.who(id); b.children[1].textContent = w ? w.name + (id === me ? ' (you)' : '') : fill ? 'Computer' : 'Empty'; b.children[2].textContent = w ? (w.team ? w.team + ', ' : '') + BB.BASES[w.bot].name : 'Tap to sit here'; b.disabled = !!id; b.classList.toggle('mine', !!id && id === me); });
     const people = seats.filter(Boolean).length; $('mphost').hidden = !mp.host; $('mpwait').hidden = mp.host; $('mpwait').textContent = !mp.hostId && !mp.host ? 'Looking for the host…' : mp.lobby && mp.lobby.st === 'play' ? 'A match is being played.' : 'Waiting for the host to start the match.'; $('mpstart').textContent = people > 1 ? `Start with ${people} players` : 'Start alone';
   }
 });
 mp.reset(); $('mpseats').innerHTML = SEATS.map((n, i) => `<button type="button" class="${i < 2 ? 'red' : 'blue'}"><b>${n}</b><span></span><small></small></button>`).join(''); document.querySelectorAll('#mpseats button').forEach((b, n) => { b.onclick = () => mp.sit(n); });
-$('mpname').value = cfg.name; $('hsolo').onclick = () => screen('menu'); $('hmulti').onclick = () => mp.open(); $('mhome').onclick = () => { if (mp.code) { mp.me(); screen('mp'); } else screen('home'); }; $('mphome').onclick = () => { if (mp.code) mp.leave(); else screen('home'); };
-$('mpgo').onclick = () => { const v = crypto.getRandomValues(new Uint32Array(5)); mp.enter([...v].map(n => LETTERS[n % LETTERS.length]).join(''), true); };
+$('mpname').value = cfg.name; $('hsolo').onclick = () => screen('menu'); $('hmulti').onclick = () => mp.open(); $('mhome').onclick = () => { if (mp.code) { mp.me(); screen('mp'); } else screen('home'); }; $('mphome').onclick = () => { if (mp.code) mp.leave(); else { mp.hideList(); screen('home'); } };
+const make = pub => { cfg.mpub = pub; save(); $('mpub-' + pub).checked = true; const v = crypto.getRandomValues(new Uint32Array(5)); mp.enter([...v].map(n => LETTERS[n % LETTERS.length]).join(''), true); };
 const joinCode = () => { const c = $('mpin').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) { mpSay('A match code is 5 letters.', true); return; } mp.enter(c, false); };
-$('mpjoin').onclick = joinCode; $('mpin').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5); }; $('mpin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); joinCode(); } };
+$('mpgo').onclick = () => make('off'); $('mppub').onclick = () => make('on'); $('mpsee').onclick = () => mp.see(); $('mpjoin').onclick = joinCode; $('mpin').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5); }; $('mpin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); joinCode(); } };
 $('mpstart').onclick = () => mp.start(); $('mprobot').onclick = () => screen('menu'); $('mpcopy').onclick = async () => { try { await navigator.clipboard.writeText(mp.code); $('mpcopy').textContent = 'Copied'; } catch (e) { $('mpcopy').textContent = 'Copy blocked, read it out'; } setTimeout(() => { $('mpcopy').textContent = 'Copy code'; }, 1600); };
 try { const w = new Worker('tick.js'); w.onmessage = () => { if (document.hidden && mp.on && mp.host) { mp.run(performance.now()); events(); } }; } catch (e) {}   // keep the match going for the others while the host looks at another tab
 window.game = { get sim() { return sim; }, view, play, keys, mp }; demo('home'); requestAnimationFrame(frame);
