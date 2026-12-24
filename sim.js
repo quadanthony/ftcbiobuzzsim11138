@@ -13,7 +13,7 @@ const TIP_LOAD = 197;   // about 200 g tips a hive: 8 pollen (199.6 g) or 3 poll
 const ROBOT = { half: 8.75, h: 14.5, vf: 64, vs: 52, w: 5, acc: 170, alpha: 34, launchY: 16.5, max: 4 };
 // goBILDA publishes the StarterBot's size but no launch angle or exit speed, so its 72 degrees and 40 in range are estimates.
 const RING_MID = 4.0, RING_TOP = 21.5;
-const T_AUTO = 30, T_TRANS = 8, T_TELE = 120;
+const T_AUTO = 30, T_TRANS = 8, T_TELE = 120, LATE = 10;   // LATE: the longest extra wait, in seconds, for things to stop after the match
 const PTS = { tip: 20, leave: 3, park: 5, cell: 2, bottom: 5, flower: 2, garden: 1, minor: 5, major: 20 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrap = a => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
@@ -84,7 +84,7 @@ const LIMITS = { speed: [2, 9], turn: [60, 720], rate: [0.5, 8], hop: [1, 24], p
 const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two', 'four'], move: ['yes', 'no'], hood: ['set', 'auto'] };
 const BASES = {
   star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
-  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'four', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
+  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'four', speed: 7, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
   // Measured from the team CAD: size, exit angle (77 degrees, out of the back), exit height, room for 4 pollen on the ramp. Speeds, range and rate are not in a CAD.
   v1: { name: '11138 V1', back: 5.9, p: { takes: 'pollen', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 16.1, wid: 13.4, iw: 9.3, angle: 77, range: 38, ly: 9 } },
   // Measured from its CAD: size with the intakes folded, barrel 67.4 degrees and 15.7 in up over the middle, 2.96 in bore (pollen fits, nectar does not). Speeds, range and rate are guesses.
@@ -132,6 +132,7 @@ const startPose = (s, a, start, strict) => {   // strict: not in the loading zon
 };
 // Unlimited balls: how many of each colour are kept loose on the tiles, and the most balls outside robots (an online match has to fit the field in one message)
 const STOCK = { yellow: 60, red: 14, blue: 14 }, MOST = 180;
+const CPU = { speed: 5.3 };   // computer robots are turret bots at a normal pace
 const SEAT = { bot: 'turret', params: {}, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, startAt: null, plan: null, rush: 0, flowerAt: 42 };
 class Sim {
   constructor(o = {}) {
@@ -169,7 +170,7 @@ class Sim {
       if ((this.o.mode === 'practice' || this.o.solo) && (a !== this.o.alliance || i)) { if (this.o.mode !== 'practice') gone.push(a); continue; }
       // seats: an online match has up to four drivers, in the order red 1, red 2, blue 1, blue 2. Each brings a robot and settings; null is a computer robot, false is left empty.
       const n = (a === 'red' ? 0 : 2) + i, seat = this.o.seats ? this.o.seats[n] : null; if (seat === false) { gone.push(a); continue; }
-      const me = this.o.seats ? n === this.o.mine : a === this.o.alliance && i === 0, hum = this.o.seats ? !!seat : me, own = seat ? { ...SEAT, ...seat } : this.o, s = makeSpec(hum ? own.bot : 'turret', hum ? own.params : {}), away = s.fixed && s.face < 0;
+      const me = this.o.seats ? n === this.o.mine : a === this.o.alliance && i === 0, hum = this.o.seats ? !!seat : me, own = seat ? { ...SEAT, ...seat } : this.o, s = makeSpec(hum ? own.bot : 'turret', hum ? own.params : CPU), away = s.fixed && s.face < 0;
       const r = { id: this.robots.length, s, arm: 0, wall: 0, a, i, me, hum, seat: n, o: own, pulled: 0, ai: !hum || this.o.allAI || this.o.perfect, x: i ? sideOf(a) * (HALF - s.hl - 0.05) : x, z: i ? z : -sideOf(a) * (HALF - s.hl - 0.05), h: away ? wrap(h + Math.PI) : h, vx: 0, vz: 0, w: 0, held: [], intake: 1, lift: 0, tur: 0, spin: 0, cool: 0, grab: 0, put: 0,
         power: 205, status: '', sol: null, own: hum && !this.o.allAI, skill: hum && this.o.perfect ? 3 : me || a === this.o.alliance ? Math.max(1, this.o.level) : this.o.level, mem: { bl: {}, stuck: 0, esc: 0 }, cmd: {}, shots: 0, made: 0 };
       if (hum && own.startAt) Object.assign(r, startPose(s, a, own.startAt, !!this.o.seats));
@@ -256,10 +257,12 @@ class Sim {
     } else if (this.phase === 'trans') { this.phase = 'teleop'; this.clock = T_TELE; this.ev('teleop'); }
     else if (this.phase === 'teleop') { this.phase = 'settle'; this.clock = 4; this.ev('end'); }
     else if (this.phase === 'settle') {
+      if (this.clock > -LATE && this.moving()) return;   // manual 10.5: tips keep counting until everything has come to rest
       for (const r of this.robots) { r.parked = this.inZone(r); if (r.parked) this.score[r.a].park += PTS.park; }
       this.tally(); this.rank(); this.phase = 'done'; this.clock = 0; this.ev('done');
     }
   }
+  moving() { return this.hives.some(h => h.go || Math.abs(h.w) > 0.05) || this.balls.some(b => b.st === 'free' && Math.hypot(b.vx, b.vy, b.vz) > 5); }
   corners(r) {
     const c = Math.cos(r.h), s = Math.sin(r.h), L = r.s.hl, W = r.s.hw;
     return [[L, W], [L, -W], [-L, W], [-L, -W]].map(([f, l]) => [r.x + c * f - s * l, r.z + s * f + c * l]);
@@ -775,7 +778,7 @@ const grade = (pts, perfect) => { const p = perfect > 0 ? pts / perfect * 100 : 
 // Before a match the player's robot rehearses its autonomous period with a few different plans; the match is repeatable, so the best one plays out the same.
 const autoPlans = params => { const o = []; for (const side of [0, 25]) for (const noPark of [false, true]) for (const rush of params && params.move === 'no' ? [0] : [0, 0.6]) o.push({ rush, plan: { side, noPark } }); return o; };
 const tryAuto = o => { const s = new Sim(o), a = o.alliance; s.start(); let n = 0; while ((s.phase === 'auto' || s.phase === 'trans') && n++ < 6000) { s.step({}); s.events.length = 0; } const q = s.score[a], f = s.score[other(a)].fouls; return { value: q.total - f + s.me.shots * 0.01, tips: q.autoTips, total: q.total }; };
-const api = { teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
+const api = { CPU, teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
 if (typeof module !== 'undefined') module.exports = api; else root.BB = api;
 if (typeof importScripts === 'function') root.onmessage = e => { if (e.data.team) { root.postMessage({ total: teamRun(e.data.team, e.data.alliance, e.data.plans, e.data.stock) }); return; } if (e.data.auto) { root.postMessage(tryAuto(e.data.auto)); return; } const { bot, params, alliance, plan } = e.data; root.postMessage(bestRun(bot, params, alliance, plan)); };
 })(typeof self !== 'undefined' ? self : this);

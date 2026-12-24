@@ -455,6 +455,7 @@ function drawPreview(dt) {
   c.getContext('2d').drawImage(gl.domElement, 0, gl.domElement.height - H * pr, W * pr, H * pr, 0, 0, c.width, c.height);
 }
 // ---- starting spot ---- the map is your half seen from your drivers: up is toward the other alliance, right is toward the audience
+if (!cfg.fast) { cfg.fast = 1; const m = cfg.mods.turret; if (m && m.p && m.p.speed === 5.3) m.p.speed = 7; save(); }   // the turret bot's normal speed used to be 5.3; do this once
 if (!cfg.quad) { cfg.quad = 1; const m = cfg.mods.turret; if (m && m.p && m.p.intakes === 'two') m.p.intakes = 'four'; save(); }   // the turret bot's intake used to be front and back; do this once
 if (cfg.start && !(Number.isFinite(cfg.start.at) && Number.isFinite(cfg.start.h))) cfg.start = null;
 const startNow = () => { const r = robot(), s = BB.makeSpec(r.base, params(r)), p = BB.startPose(s, 'red', cfg.start, $('menu').classList.contains('forMp')), deg = Math.round(p.h * 180 / Math.PI); return { s, p, at: cfg.start ? cfg.start.at : 4 * 72 + p.x, h: cfg.start ? cfg.start.h : deg }; };
@@ -579,7 +580,7 @@ function results(high) { // laid out like the results screen shown at FTC events
 }
 // ---- grades ---- each alliance's points, without fouls, against the best its two robots could do together with perfect drivers. That best is worked out
 // in the background during the match and remembered.
-const PERFECT = 'biobuzz-perfect-3', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: 'turret', params: {}, startAt: null }; });
+const PERFECT = 'biobuzz-perfect-4', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: 'turret', params: BB.CPU, startAt: null }; });
 let par = { key: '', ws: [], red: null, blue: null };
 function gradeStart() {
   const stock = !!sim.o.stock, jobs = ['red', 'blue'].map(a => ({ a, team: squad(a) })).filter(j => j.team.some(Boolean)); for (const j of jobs) j.key = SIMJS + JSON.stringify([j.a, j.team, stock]); const key = jobs.map(j => j.key).join('|'); if (par.key === key) return;
@@ -596,8 +597,8 @@ function gradeStart() {
 let gradeT = 0;
 function gradeShow() {
   clearTimeout(gradeT); for (const c of document.querySelectorAll('.grade')) c.remove(); if (!ended || watching || !par.key) return;
-  for (const a of ['red', 'blue']) {
-    if (!sim.robots.some(r => r.a === a)) continue; const S = sim.score[a], best = par[a], card = document.createElement('p'), l = document.createElement('strong'), t = document.createElement('span'), h = document.createElement('b'), d = document.createElement('small'); card.setAttribute('role', 'status');
+  for (const a of ['red', 'blue']) { // an alliance with no robots is graded against the other side's perfect score
+    const S = sim.score[a], best = par[sim.robots.some(r => r.a === a) ? a : BB.other(a)], card = document.createElement('p'), l = document.createElement('strong'), t = document.createElement('span'), h = document.createElement('b'), d = document.createElement('small'); card.setAttribute('role', 'status');
     if (best !== null) { const pts = S.total - S.fouls, q = BB.grade(pts, best); card.className = 'grade g' + q.g; l.textContent = q.g; h.textContent = `${NAME[a]} grade: ${q.pct}%`; d.textContent = `${pts} of ${best} perfect points${S.fouls ? ', fouls not counted' : ''}`; card.title = 'Points without fouls, divided by the most these robots could score together with perfect drivers'; }
     else { card.className = 'grade'; l.textContent = '…'; h.textContent = NAME[a] + ' grade'; d.textContent = 'Working out the perfect score'; gradeT = setTimeout(gradeShow, 400); }
     t.append(h, d); card.append(l, t); $('rt' + a[0]).append(card);
