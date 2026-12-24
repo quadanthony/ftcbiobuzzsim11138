@@ -134,119 +134,250 @@ let sim, hiveG = [], botG = [], ballG = [], dyn = new T.Group(); scene.add(dyn);
 const holes = tex(256, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#7d7466'; for (let j = 0; j < 4; j++) { const n = [5, 8, 8, 5][j]; for (let i = 0; i < n; i++) { g.beginPath(); g.ellipse((i + (j % 2) / 2 + 0.25) * w / n, (j + 0.5) * h / 4, 9 * (8 / n), 9, 0, 0, 7); g.fill(); } } });
 const bMat = {}; for (const k in COL) bMat[k] = mat(COL[k], { map: holes, roughness: 0.5 });
 const bGeo = { pollen: new T.SphereGeometry(1.4, 20, 14), nectar: new T.SphereGeometry(1.8, 22, 16) };
-const wheelG = new T.CylinderGeometry(2.05, 2.05, 1.7, 18), rollG = new T.CylinderGeometry(0.42, 0.42, 1.9, 6);
-const teamOf = r => sim && sim.o.seats && r.hum ? r.o.team || '' : r.me && !(sim && sim.o.seats) ? cfg.team : String([4207, 9316, 11482, 15078][r.id]);
-function addTurret(g, u, c, y) {
-  u.tur = new T.Group(); u.tur.position.set(-2.2, y, 0); g.add(u.tur); u.disc = mesh(new T.CylinderGeometry(4.2, 4.4, 0.8, 24), M.black, 0, 0.4, 0, u.tur);
-  for (const s of [-1, 1]) box(5, 3.4, 0.4, c, 0, 2.2, s * 2.4, u.tur); u.fly = mesh(new T.CylinderGeometry(1.7, 1.7, 1.6, 18), M.roll, -0.6, 2.4, 0, u.tur); u.fly.rotation.x = Math.PI / 2; box(0.3, 1.4, 1.65, M.black, 0, 0, 0, u.fly);
-  u.hood = new T.Group(); u.hood.position.set(0, 2.4, 0); u.tur.add(u.hood); box(4.4, 0.3, 4, M.alu, 1.6, 1.7, 0, u.hood); box(4.4, 0.25, 4, M.alu, 1.6, -1.4, 0, u.hood);
+const WA = window.WATEAMS || [[11138, 'Robo Eclipse']];   // real Washington teams, see teams.js
+let botNo = {}; const teamOf = r => sim && sim.o.seats && r.hum ? r.o.team || '' : r.me && !(sim && sim.o.seats) ? cfg.team : botNo[r.id] || '';
+function pickTeams() { // computer robots play as random Washington teams. The match's own seed picks them, so everyone online sees the same ones
+  botNo = {}; const used = new Set(sim.robots.map(teamOf).filter(Boolean)); let s = (sim.o.seed || 1) * 7919 % 2147483647; const T = mp.on && mp.tour; if (T) for (const t of T.t) used.add(String(t.num));
+  for (const r of sim.robots) { if (teamOf(r) || sim.o.seats && r.hum) continue; let n; do { s = s * 48271 % 2147483647; n = String(WA[s % WA.length][0]); } while (used.has(n)); used.add(n); botNo[r.id] = n; }
 }
-function addLift(g, u) {
-  u.lift = new T.Group(); g.add(u.lift); for (const s of [-1, 1]) box(0.7, 11, 0.7, M.alu, 5.4, 7.6, s * 3, u.lift); u.arm = new T.Group(); u.arm.position.set(5.6, 11, 0); u.lift.add(u.arm); box(0.7, 1, 7, M.alu, 0, 0, 0, u.arm); u.chute = box(6, 0.4, 3.8, M.roll, 1.6, 0, 0, u.arm); for (const s of [-1, 1]) box(6, 1.6, 0.25, M.roll, 1.6, 0.8, s * 1.9, u.arm);
+const called = n => { const t = WA.find(t => String(t[0]) === String(n)); return t ? `${n} ${t[1]}` : String(n); };
+const wheelG = new T.CylinderGeometry(2.05, 2.05, 1.7, 18), rollG = new T.CylinderGeometry(0.42, 0.42, 1.9, 6);
+// ---- robot building blocks ----
+Object.assign(M, { steel: mat(0xd3d7db, { metalness: 0.85, roughness: 0.28 }), wireR: mat(0xc02a2a, { roughness: 0.5 }), wireB: mat(0x2c62c9, { roughness: 0.5 }), hub: mat(0x24262b, { roughness: 0.45 }), label: mat(0xf07a1c, { roughness: 0.5 }), led: new T.MeshBasicMaterial({ color: lin(0x5dff7a) }), lens: mat(0x101418, { roughness: 0.08, metalness: 0.4 }), rubber: mat(0x17171a, { roughness: 0.85 }) });
+{ // soft studio reflections, so metal and plastic catch the light
+  const s = new T.Scene(), lampBox = (c, k, w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: lin(c).multiplyScalar(k) })); m.position.set(x, y, z); s.add(m); };
+  s.add(new T.Mesh(new T.BoxGeometry(40, 40, 40), new T.MeshBasicMaterial({ color: lin(0x3a3f4d), side: T.BackSide }))); lampBox(0xfff3e0, 7, 14, 0.5, 14, 0, 18, 0); lampBox(0xffffff, 4, 0.5, 8, 14, -18, 9, 4); lampBox(0xdce6ff, 4, 0.5, 8, 14, 18, 9, -4); lampBox(0xffe6c8, 3, 18, 3, 0.5, 0, 12, 18); lampBox(0xffe6c8, 3, 18, 3, 0.5, 0, 12, -18); lampBox(0x15161b, 1, 40, 0.5, 40, 0, -19, 0);
+  const pm = new T.PMREMGenerator(gl); var ENV = pm.fromScene(s, 0.03).texture; pm.dispose();
+}
+const shiny = (m, k = 0.5) => { m.envMap = ENV; m.envMapIntensity = k; return m; };
+for (const k of ['alu', 'steel']) shiny(M[k], 0.8); for (const k of ['black', 'dark', 'green', 'gold', 'gb', 'wheel', 'roll', 'hub', 'label', 'wireR', 'wireB', 'lens', 'glass']) shiny(M[k], 0.45);
+const cyl = (r, h, m, x, y, z, p, way = 'y', n = 14) => { const o = mesh(new T.CylinderGeometry(r, r, h, n), m, x, y, z, p); if (way === 'z') o.rotation.x = Math.PI / 2; if (way === 'x') o.rotation.z = Math.PI / 2; return o; };
+const rr = (o, x, y, w, h, r) => { const a = x - w / 2, b = y - h / 2, c = a + w, d = b + h; r = Math.min(r, w / 2, h / 2); o.moveTo(a + r, b); o.lineTo(c - r, b); o.quadraticCurveTo(c, b, c, b + r); o.lineTo(c, d - r); o.quadraticCurveTo(c, d, c - r, d); o.lineTo(a + r, d); o.quadraticCurveTo(a, d, a, d - r); o.lineTo(a, b + r); o.quadraticCurveTo(a, b, a + r, b); return o; };
+const cutOut = (s, t, holes = [], bevel = 0.05) => { for (const h of holes) { const q = new T.Path(); if (h.length === 3) q.absarc(h[0], h[1], h[2], 0, Math.PI * 2); else rr(q, ...h); s.holes.push(q); } return new T.ExtrudeGeometry(s, { depth: t - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 1, curveSegments: 6 }).translate(0, 0, bevel - t / 2); };
+const plate = (w, h, t, m, x, y, z, p, holes, r = 0.5) => mesh(cutOut(rr(new T.Shape(), 0, 0, w, h, r), t, holes), m, x, y, z, p);   // rounded plate with cut-outs, standing up along the robot
+const tube = (pts, r, m, p) => mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))), 12, r, 5), m, 0, 0, 0, p);
+const bolts = (L, p, way = 'z') => { for (const q of L) cyl(0.17, 0.14, M.steel, ...q, p, way, 6); };
+const barrel = new T.LatheGeometry([[0.2, -1.02], [0.36, -0.6], [0.45, 0], [0.36, 0.6], [0.2, 1.02]].map(q => new T.Vector2(...q)), 8), UP = new T.Vector3(0, 1, 0);
+function mecanum(x, y, z, p, hub, hand) { // a real mecanum wheel: barrel rollers at 45 degrees between two side plates
+  const w = new T.Group(); w.position.set(x, y, z); p.add(w); const holes = []; for (let i = 0; i < 5; i++) holes.push([Math.cos(i * 1.2566) * 0.95, Math.sin(i * 1.2566) * 0.95, 0.27]);
+  for (const s of [-1, 1]) { const d = new T.Shape(); d.absarc(0, 0, 1.52, 0, Math.PI * 2); mesh(cutOut(d, 0.16, holes, 0), hub, 0, 0, s * 0.74, w); } cyl(0.5, 1.75, M.black, 0, 0, 0, w, 'z'); cyl(0.22, 2.1, M.steel, 0, 0, 0, w, 'z', 6);
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = mesh(barrel, M.rubber, Math.cos(a) * 1.6, Math.sin(a) * 1.6, 0, w); q.quaternion.setFromUnitVectors(UP, new T.Vector3(-Math.sin(a) * hand, Math.cos(a) * hand, 1).normalize()); }
+  return w;
+}
+const motor = (x, y, z, s, p) => { cyl(0.72, 1.3, M.steel, x, y, z - s * 0.65, p, 'z', 16); cyl(0.75, 0.22, M.gb, x, y, z - s * 1.4, p, 'z', 16); cyl(0.7, 1.9, M.black, x, y, z - s * 2.45, p, 'z', 16); cyl(0.3, 0.3, M.steel, x, y, z - s * 3.5, p, 'z', 8); };   // s: the side its shaft points to
+const hubBox = (x, y, z, p, ry = 0) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; p.add(g); plate(5.4, 3.6, 1.1, M.hub, 0, 0, 0, g, [], 0.4); plate(3, 1.5, 0.1, M.label, 0, 0.2, 0.58, g, [], 0.2); for (let i = 0; i < 6; i++) { box(0.5, 0.35, 0.2, M.steel, -2 + i * 0.8, -1.45, 0.52, g); box(0.5, 0.35, 0.2, M.steel, -2 + i * 0.8, 1.45, 0.52, g); } box(0.22, 0.22, 0.1, M.led, 2.1, 0.5, 0.58, g, false); return g; };
+const numTex = r => tex(256, 128, (x, w, h) => { const q = x.createLinearGradient(0, 0, 0, h), red = r.a === 'red'; q.addColorStop(0, red ? '#df2b39' : '#2459d8'); q.addColorStop(1, red ? '#b51824' : '#143c9c'); x.fillStyle = q; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffffffcc'; x.lineWidth = 5; x.strokeRect(7, 7, w - 14, h - 14); x.fillStyle = '#fff'; x.font = '900 88px Arial Narrow,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teamOf(r), w / 2, h / 2 + 5, w - 30); });
+const glow = a => new T.MeshBasicMaterial({ color: lin(a === 'red' ? 0xff4a4a : 0x5a90ff) });
+// Draw a robot's fixed pieces together: same look, far less work for the graphics card. Each moving part keeps its own group.
+function bake(g) {
+  const u = g.userData, own = u.own = u.own || [], movers = new Set(), add = v => { if (!v) return; if (v.isObject3D) movers.add(v); else if (Array.isArray(v)) v.forEach(add); else if (v.h && v.h.isObject3D) movers.add(v.h); }; for (const k in u) if (k !== 'own' && k !== 'has') add(u[k]);
+  const nodes = [g, ...movers], inv = new T.Vector3(), nm = new T.Matrix3();
+  const fold = root => {
+    const sets = new Map(), gone = [], walk = (o, m) => {
+      if (o !== root) { if (movers.has(o)) return; if (!o.visible) { gone.push(o); return; } if (o.matrixAutoUpdate) o.updateMatrix(); m = m.clone().multiply(o.matrix); }
+      if (o !== root && o.isMesh && o.material !== cadMat && !o.material.vertexColors) { const id = o.material.uuid + o.castShadow + o.receiveShadow; if (!sets.has(id)) sets.set(id, []); sets.get(id).push([o, m]); gone.push(o); }
+      for (const c of o.children) walk(c, m);
+    }; walk(root, new T.Matrix4());
+    const made = []; for (const L of sets.values()) {
+      let n = 0, k = 0; for (const [o] of L) { const q = o.geometry; n += q.attributes.position.count; k += q.index ? q.index.count : q.attributes.position.count; }
+      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), I = new Uint32Array(k); let v = 0, i = 0;
+      for (const [o, m] of L) { const q = o.geometry, a = q.attributes, c = a.position.count; nm.getNormalMatrix(m); for (let j = 0; j < c; j++) { inv.fromBufferAttribute(a.position, j).applyMatrix4(m).toArray(P, (v + j) * 3); inv.fromBufferAttribute(a.normal, j).applyMatrix3(nm).normalize().toArray(N, (v + j) * 3); if (a.uv) { U[(v + j) * 2] = a.uv.getX(j); U[(v + j) * 2 + 1] = a.uv.getY(j); } } if (q.index) for (let j = 0; j < q.index.count; j++) I[i++] = v + q.index.getX(j); else for (let j = 0; j < c; j++) I[i++] = v + j; v += c; }
+      const q = new T.BufferGeometry(); q.setAttribute('position', new T.BufferAttribute(P, 3)); q.setAttribute('normal', new T.BufferAttribute(N, 3)); q.setAttribute('uv', new T.BufferAttribute(U, 2)); q.setIndex(new T.BufferAttribute(I, 1)); own.push(q); const o = new T.Mesh(q, L[0][0].material); o.castShadow = L[0][0].castShadow; o.receiveShadow = L[0][0].receiveShadow; made.push(o);
+    }
+    for (const o of gone) { const keep = o.children.filter(c => movers.has(c)); if (!keep.length && o.parent) o.parent.remove(o); }
+    for (const o of made) root.add(o);
+  };
+  nodes.forEach(fold);
+}
+M.pollen = shiny(mat(0xffc21a, { roughness: 0.45 }), 0.4); M.pollen.userData.key = 1;
+function addTurrets(r, g, u, y) { // one turret, or a dual: a smaller yellow one for pollen and one in the alliance colour for nectar
+  if (!r.s.two) { addTurret(g, u, shiny(teamMat(r.a), 0.45), y); return; }
+  const n = {}, W = BB.BASES[r.s.base].p.wid / r.s.p.wid; [[u, M.pollen, 0.68, 0], [n, shiny(teamMat(r.a), 0.45), 0.76, 1]].forEach(([q, m, k, i]) => { addTurret(g, q, m, y); q.tur.scale.setScalar(k); q.tur.position.z = r.s.off[i] * W; }); Object.assign(u, { tur2: n.tur, fly2: n.fly, hood2: n.hood, disc2: n.disc });
+}
+function addTurret(g, u, c, y) {
+  u.tur = new T.Group(); u.tur.position.set(-2.2, y, 0); g.add(u.tur); u.disc = new T.Group(); u.tur.add(u.disc); cyl(4, 0.4, M.black, 0, 0.2, 0, u.disc, 'y', 32);
+  const gear = new T.Shape(); for (let i = 0; i < 88; i++) { const a = i / 88 * Math.PI * 2, R = i % 4 < 2 ? 4.45 : 4.12; gear[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R, Math.sin(a) * R); } const ring = mesh(cutOut(gear, 0.36, [], 0), M.alu, 0, 0.58, 0, u.disc); ring.rotation.x = -Math.PI / 2;
+  { const h = mesh(new T.TorusGeometry(3.75, 0.11, 6, 48), new T.MeshBasicMaterial({ color: c.color.clone().lerp(new T.Color(1, 1, 1), 0.3) }), 0, 0.8, 0, u.disc, false); h.rotation.x = Math.PI / 2; }   // light ring
+  for (let i = 0; i < 8; i++) cyl(0.18, 0.12, M.steel, Math.cos(i * 0.785 + 0.4) * 3.2, 0.8, Math.sin(i * 0.785 + 0.4) * 3.5, u.disc, 'y', 6);
+  for (const s of [-1, 1]) { const q = new T.Shape(); [[-2.7, 0.7], [2.7, 0.7], [2.5, 1.7], [0.9, 4.2], [-1.6, 4.2], [-2.7, 3]].forEach((v, i) => q[i ? 'lineTo' : 'moveTo'](...v)); mesh(cutOut(q, 0.3, [[-0.6, 2.4, 0.42], [1.25, 1.65, 0.5], [-1.95, 1.45, 0.36], [0.45, 3.45, 0.32]]), c, 0, 0, s * 2.4, u.tur); bolts([[-2.3, 0.95, s * 2.6], [2.3, 0.95, s * 2.6], [-1.3, 3.8, s * 2.6]], u.tur); }
+  for (const [x, h] of [[-2.3, 0.95], [2.3, 0.95], [-1.3, 3.8]]) cyl(0.18, 4.8, M.steel, x, h, 0, u.tur, 'z', 8);
+  u.fly = cyl(1.7, 1.6, M.roll, -0.6, 2.4, 0, u.tur, 'z', 28); cyl(0.95, 1.66, M.black, 0, 0, 0, u.fly, 'y', 16); cyl(0.22, 4.4, M.steel, 0, 0, 0, u.fly, 'y', 6); for (let i = 0; i < 4; i++) cyl(0.2, 1.7, M.steel, Math.cos(i * 1.571) * 1.28, 0, Math.sin(i * 1.571) * 1.28, u.fly, 'y', 6);
+  cyl(0.7, 2, M.black, -0.6, 2.4, 3.6, u.tur, 'z', 16); cyl(0.73, 0.25, M.gb, -0.6, 2.4, 2.72, u.tur, 'z', 16); cyl(0.6, 0.35, M.black, -0.6, 2.4, -2.85, u.tur, 'z', 14); tube([[-0.8, 2.6, 4.5], [-2, 3, 4.2], [-3, 1.6, 3.2], [-3.2, 0.7, 2]], 0.13, M.wireR, u.tur); tube([[-0.4, 2.2, 4.5], [-2, 2.4, 4.5], [-3.2, 1.3, 3.4], [-3.4, 0.7, 2.2]], 0.13, M.black, u.tur);
+  u.hood = new T.Group(); u.hood.position.set(0, 2.4, 0); u.tur.add(u.hood); // the ball path: curved at the back, open at the front
+  box(4.2, 0.14, 3.7, clear, 1.7, 1.72, 0, u.hood, false); box(4.2, 0.2, 3.7, M.alu, 1.7, -1.4, 0, u.hood); for (const s of [-1, 1]) for (const k of [1.62, -1.3]) plate(4.5, 0.75, 0.2, M.alu, 1.6, k, s * 1.95, u.hood, [[-1.4, 0, 0.18], [0, 0, 0.18], [1.4, 0, 0.18]], 0.3);
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 2 + i * 0.3, q = box(0.72, 0.16, 3.9, M.dark, -0.5 + Math.cos(a) * 2.05, -0.3 + Math.sin(a) * 2.05, 0, u.hood); q.rotation.z = a - Math.PI / 2; }
+  for (const k of [1.75, -1.42]) box(0.4, 0.42, 4.25, c, 3.75, k, 0, u.hood);
+  plate(1, 1.3, 2.9, M.black, 3.55, 1.5, 0, u.tur, [], 0.25); cyl(0.42, 0.2, M.lens, 4.1, 1.6, 0, u.tur, 'x', 16); for (const s of [-1, 1]) for (const k of [0.75, 1.1]) cyl(0.13, 0.1, M.led, 4.08, 1.6, s * k, u.tur, 'x', 8).castShadow = false;   // aiming camera
+}
+function addLift(g, u) { // two-stage slide with a tilting tray that sets balls into the top of a flower
+  const L = u.lift = new T.Group(), mid = u.mid = new T.Group(); g.add(L); L.add(mid);
+  for (const s of [-1, 1]) {
+    chan(0.9, 11, 0.8, 5.4, 7.6, s * 3.2, L); for (const y of [2.6, 12.6]) plate(1.7, 1.2, 0.2, M.steel, 5.4, y, s * 3.72, L, [], 0.3); bolts([[5, 2.6, s * 3.88], [5.8, 2.6, s * 3.88], [5, 12.6, s * 3.88], [5.8, 12.6, s * 3.88]], L);
+    box(0.55, 10.8, 0.3, M.steel, 5.4, 7.7, s * 2.62, mid); box(0.2, 10.4, 0.08, M.black, 5.4, 7.7, s * 2.44, mid, false); cyl(0.42, 0.26, M.gb, 5.4, 12.9, s * 2.3, mid, 'z', 16); cyl(0.14, 0.4, M.steel, 5.4, 12.9, s * 2.3, mid, 'z', 6);
+    rod([5.95, 3, s * 3.2], [5.95, 12.9, s * 3.2], 0.05, M.rubber, L); cyl(0.4, 0.3, M.black, 5.8, 3, s * 3.2, L, 'z', 14);   // lifting cord
+  }
+  cyl(0.2, 6.4, M.steel, 5.4, 2.4, 0, L, 'z', 6); box(0.5, 0.6, 5, M.alu, 5.4, 12.8, 0, mid);
+  const A = u.arm = new T.Group(); A.position.set(5.6, 11, 0); L.add(A); plate(1.2, 2, 0.24, M.alu, 0, 0, 2.1, A, [[0, 0.5, 0.25], [0, -0.5, 0.25]], 0.35); plate(1.2, 2, 0.24, M.alu, 0, 0, -2.1, A, [[0, 0.5, 0.25], [0, -0.5, 0.25]], 0.35); box(0.5, 0.7, 4.4, M.alu, -0.2, -0.5, 0, A);
+  box(1.3, 0.75, 0.8, M.black, 0.1, -0.5, 2.75, A); cyl(0.42, 0.18, M.gb, 0.1, -0.1, 3.22, A, 'z', 14);   // tilt servo
+  const Q = u.chute = new T.Group(); A.add(Q);
+  const base = plate(6.2, 3.7, 0.22, M.roll, 1.7, 0, 0, Q, [[-1.8, 0, 1, 2.2, 0.4], [-0.2, 0, 1, 2.2, 0.4], [1.4, 0, 1, 2.2, 0.4]], 0.5); base.rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) { const q = new T.Shape(); [[-1.4, 0], [4.8, 0], [4.7, 0.6], [3.4, 1], [0.2, 2], [-1, 2], [-1.4, 1.6]].forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](...p)); mesh(cutOut(q, 0.2, [[-0.5, 1, 0.42], [0.8, 0.85, 0.36], [2, 0.65, 0.26]]), M.roll, 0, 0, s * 1.85, Q); }
+  box(0.2, 1.8, 3.7, M.roll, -1.3, 0.9, 0, Q); box(0.3, 0.2, 3.9, M.rubber, 4.75, 0.05, 0, Q);
 }
 function addRollers(g, e) { // e = 1 front, -1 back
-  const k0 = new T.Group(); k0.position.set(7.9 * e, 3.4, 0); g.add(k0); const ax = mesh(new T.CylinderGeometry(0.5, 0.5, 15, 8), M.alu, 0, 0, 0, k0); ax.rotation.x = Math.PI / 2;
-  for (let i = 0; i < 7; i++) for (let k = 0; k < 3; k++) { const p = new T.Group(); p.rotation.z = k * 2.094 + i * 0.4; k0.add(p); box(0.35, 2, 0.9, M.roll, 0, 1, (i - 3) * 2.2, p); }
-  for (const s of [-1, 1]) box(5, 1, 0.5, M.alu, 6 * e, 5, s * 7.9, g);
+  const k0 = new T.Group(); k0.position.set(7.9 * e, 3.4, 0); g.add(k0); cyl(0.3, 15.8, M.steel, 0, 0, 0, k0, 'z', 6);
+  for (let i = 0; i < 7; i++) { const z = (i - 3) * 2.2; cyl(1.05, 0.95, M.roll, 0, 0, z, k0, 'z', 18); cyl(0.55, 1.15, M.black, 0, 0, z, k0, 'z', 10); for (let k = 0; k < 6; k++) { const p = new T.Group(); p.rotation.z = k * 1.0472 + i * 0.4; k0.add(p); const f = box(0.24, 1.1, 0.8, M.roll, 0, 1.5, z, p); f.rotation.z = 0.22; } }
+  for (const s of [-1, 1]) {
+    plate(5.6, 1.7, 0.28, M.alu, 6 * e, 4.5, s * 7.95, g, [[-1.5 * e, 0, 0.42], [0, 0, 0.42]], 0.6); cyl(0.6, 0.3, M.black, 7.9 * e, 3.6, s * 8.2, g, 'z'); cyl(0.42, 0.3, M.black, 4.2 * e, 4.9, s * 8.2, g, 'z'); bolts([[7.9 * e, 3.6, s * 8.38], [4.2 * e, 4.9, s * 8.38]], g);
+    for (const d of [-0.5, 0.42]) rod([4.2 * e, 4.9 + d * 0.85, s * 8.2], [7.9 * e, 3.6 + d * 1.15, s * 8.2], 0.09, M.rubber, g);   // belt
+  }
   return k0;
 }
-function makeBot(r) {
-  const g = new T.Group(), c = teamMat(r.a), u = {}; dyn.add(g);
-  box(17, 0.5, 11, M.dark, 0, 2.6, 0, g);
-  for (const s of [-1, 1]) { box(17.2, 3, 0.3, M.alu, 0, 3, s * 5.9, g); if (r.s.quad) box(17.2, 0.8, 0.3, M.alu, 0, 5.9, s * 8.55, g); else box(17.2, 3, 0.3, M.alu, 0, 3, s * 8.55, g); box(9, 4.2, 0.3, c, -2.5, 9.2, s * 8.7, g); }
-  const num = tex(256, 128, (x, w, h) => { x.fillStyle = r.a === 'red' ? '#d3202e' : '#1c4fc4'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 92px Arial Narrow,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teamOf(r), w / 2, h / 2 + 5); });
-  for (const s of [-1, 1]) { const p = mesh(new T.PlaneGeometry(8, 4), mat(0xffffff, { map: num }), -2.5, 9.2, s * 8.9, g, false); if (s < 0) p.rotation.y = Math.PI; }
-  u.wheels = []; for (const x of [-6.4, 6.4]) for (const z of [-7.2, 7.2]) {
-    const w = new T.Group(); w.position.set(x, 2.05, z); g.add(w); mesh(wheelG, M.wheel, 0, 0, 0, w).rotation.x = Math.PI / 2;
-    for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9, q = mesh(rollG, M.black, Math.cos(a) * 1.75, Math.sin(a) * 1.75, 0, w); q.rotation.set(Math.PI / 2, 0, 0); q.rotateZ(x * z > 0 ? 0.7 : -0.7); } u.wheels.push(w);
+// The turret bot's transfer: rollers along the floor bring balls to the middle, then belts carry them up into the turret. A dual turret robot has one lane for each kind.
+const LANE = -2.2, PITCH = 1.5;   // how far forward the elevator is; spacing of the ribs on its belts
+function addTransfer(r, g, u) {
+  u.feed = []; u.ribs = []; const lanes = r.s.two ? r.s.off.map(q => q * 17.5 / r.s.p.wid) : [0], roller = (x, y, z, len, R, m, k) => { const q = new T.Group(); q.position.set(x, y, z); g.add(q); cyl(0.16, len + 0.5, M.steel, 0, 0, 0, q, 'z', 6); const n = Math.max(2, Math.round(len / 1.15)), s = len / n; for (let i = 0; i < n; i++) { cyl(R * 0.86, s * 0.72, m, 0, 0, (i - (n - 1) / 2) * s, q, 'z', 16); for (let j = 0; j < 6; j++) { const f = new T.Group(); f.rotation.z = j * 1.047 + i * 0.3; q.add(f); box(0.2, R * 0.24, s * 0.66, m, 0, R * 0.9, (i - (n - 1) / 2) * s, f); } } u.feed.push({ h: q, k }); };
+  for (const x of [4, 1.9]) roller(x, 2.95, 0, 8.6, 0.72, M.roll, -1); roller(-5.6, 5.2, 0, 7.4, 0.5, M.roll, 1);
+  for (const s of [-1, 1]) for (const d of [-0.5, 0.5]) rod([1.9, 2.95 + d, s * 4.75], [4, 2.95 + d, s * 4.75], 0.09, M.rubber, g);
+  lanes.forEach((z, i) => {
+    const w = 2.2, m = r.s.two ? i ? shiny(teamMat(r.a), 0.45) : M.pollen : M.roll;
+    for (const [x, lo, hi, side] of [[-4.45, 3.6, 11.3, 1], [0.05, 7.7, 11.3, -1]]) { // back belt, and a shorter front belt that leaves room for balls to come in underneath
+      roller(x, lo, z, w, 0.5, m, side); roller(x, hi, z, w, 0.5, m, side); for (const f of [-0.52, 0.52]) box(0.1, hi - lo, w * 0.8, M.rubber, x + f, (lo + hi) / 2, z, g);
+      const b = new T.Group(); g.add(b); for (let y = lo; y < hi - PITCH * 0.5; y += PITCH) box(0.16, 0.2, w * 0.8, m, x + side * 0.62, y, z, b); u.ribs.push(b);
+    }
+    for (const s of [-1, 1]) { const q = plate(4.2, 8.4, 0.12, clear, LANE, 7.7, z + s * 1.98, g, [], 0.4); q.castShadow = false; for (const [x, y] of [[-4.45, 3.6], [-4.45, 11.3], [0.05, 7.7], [0.05, 11.3]]) plate(1.2, 1.2, 0.16, M.alu, x, y, z + s * 1.5, g, [], 0.4); }
+  });
+}
+// Where each held ball belongs, from the next one to launch back to the newest, and the trip there
+function laneSpots(r) {
+  const out = [], put = (L, z) => L.forEach((b, k) => { const S = [[LANE, 10.1], [LANE, 6.7], [1.2, 0], [4.5, 0]]; let a, d, y; if (k < 4) { [a, y] = S[k]; d = k === 3 ? z * 0.52 : z; } else { const n = k - 4, s = n % 2 ? 1 : -1, t = n >> 1; a = [1.2, 4, 1.2, 4, -6.3, -6.3][t % 6]; d = s * 3.55; y = t < 2 ? 0 : t < 4 ? 6.9 : t === 4 ? 7.6 : 10.8; } out.push([b, a, d, y || 3.75 + b.r, k > 15]); });
+  const nectar = r.held.filter(b => b.kind === 'nectar').sort((a, b) => (a.col === r.a) - (b.col === r.a)), pollen = r.held.filter(b => b.kind === 'pollen'); if (r.s.two) { const W = 17.5 / r.s.p.wid; put(pollen, r.s.off[0] * W); put(nectar, r.s.off[1] * W); } else put([...nectar, ...pollen], 0); return out;
+}
+function ride(g, r, X, Z, H, dt) { // balls roll in along the floor first, then ride the belts up
+  const c = Math.cos(H), s = Math.sin(H), kx = g.scale.x, kz = g.scale.z;
+  for (const [b, a, d, y, deep] of laneSpots(r)) {
+    let p = b.ride; if (!p || p.r !== r.id) { const x = b.x - X, z = b.z - Z; p = b.ride = { r: r.id, a: (x * c + z * s) / kx, d: (-x * s + z * c) / kz, y: Math.max(b.y, b.r) }; if (Math.hypot(p.a, p.d) > 17 || !dt) Object.assign(p, { a, d, y }); }
+    const low = 3.75 + b.r, flat = Math.hypot(a - p.a, d - p.d), go = (k, to, v) => { const e = to - p[k], m = Math.max(v, Math.abs(e) * 7) * dt; p[k] += clamp(e, -m, m); }, up = y > low + 1;
+    if (flat > 0.9) { const v = Math.max(34, flat * 7) * dt / flat, m = Math.min(1, v); p.a += (a - p.a) * m; p.d += (d - p.d) * m; if (p.y < low + 1.5 || !up) go('y', low, 30); } else { p.a += (a - p.a) * Math.min(1, 12 * dt); p.d += (d - p.d) * Math.min(1, 12 * dt); go('y', y, 30); }
+    const A = p.a * kx, D = p.d * kz; b.x = X + A * c - D * s; b.z = Z + A * s + D * c; b.y = p.y; b.deep = deep;
   }
-  for (const x of [-7.5, 3]) for (const z of [-5.6, 5.6]) box(0.9, 9, 0.9, M.alu, x, 7.5, z, g);
-  box(11.4, 0.7, 12, M.alu, -2.2, 12.1, 0, g); box(10.6, 6, 0.2, M.glass, -2.2, 7, 5.1, g, false); box(10.6, 6, 0.2, M.glass, -2.2, 7, -5.1, g, false); box(5.5, 2.6, 4, M.black, -5, 4, 0, g);
+}
+function makeBot(r) {
+  const g = new T.Group(), c = shiny(teamMat(r.a), 0.45), u = {}, lit = glow(r.a); dyn.add(g);
+  const floor = plate(17, 11, 0.3, M.dark, 0, 2.5, 0, g, [[-6.2, 0, 2.2, 5.5, 0.6], [-2.6, 0, 2.2, 7, 0.6], [1, 0, 2.2, 7, 0.6]], 0.8); floor.rotation.x = Math.PI / 2;
+  const cut = [[-3.4, 0, 2.6, 1.4, 0.4], [0, 0, 2.6, 1.4, 0.4], [3.4, 0, 2.6, 1.4, 0.4], [-6.4, -0.95, 0.4], [6.4, -0.95, 0.4]];
+  for (const s of [-1, 1]) {
+    plate(17.2, 3, 0.26, M.alu, 0, 3, s * 5.9, g, cut, 0.9); if (r.s.quad) plate(17.2, 0.9, 0.26, M.alu, 0, 5.9, s * 8.55, g, [], 0.4); else plate(17.2, 3, 0.26, M.alu, 0, 3, s * 8.55, g, cut, 0.9);
+    bolts([-7.8, -4.9, -1.7, 1.7, 4.9, 7.8].map(x => [x, r.s.quad ? 5.9 : 4.15, s * 8.72]), g); for (const x of [-4.9, 4.9]) cyl(0.22, 2.7, M.steel, x, r.s.quad ? 5.9 : 4.1, s * 7.2, g, 'z', 6);
+    for (const x of [-6.4, 6.4]) motor(x, 2.05 + 0.4, s * 5.7, s, g);
+    plate(9.2, 4.4, 0.3, c, -2.5, 9.2, s * 8.68, g, [], 0.7); bolts([[-6.6, 10.9, s * 8.86], [1.6, 10.9, s * 8.86], [-6.6, 7.5, s * 8.86], [1.6, 7.5, s * 8.86]], g); for (const x of [-6, 1]) for (const y of [7.8, 10.7]) cyl(0.2, 2.9, M.steel, x, y, s * 7.1, g, 'z', 6);
+    box(9.2, 0.22, 0.16, lit, -2.5, 6.8, s * 8.72, g, false);
+    box(10.6, 6, 0.14, M.glass, -2.2, 7, s * 5.1, g, false); box(11.2, 0.3, 0.4, M.alu, -2.2, 10.1, s * 5.15, g); box(11.2, 0.2, 0.16, lit, -2.2, 11.75, s * 6.08, g, false);
+  }
+  const num = shiny(mat(0xffffff, { map: numTex(r), roughness: 0.4 }), 0.35); for (const s of [-1, 1]) { const p = mesh(new T.PlaneGeometry(7.6, 3.4), num, -2.5, 9.2, s * 8.9, g, false); if (s < 0) p.rotation.y = Math.PI; }
+  u.wheels = []; for (const x of [-6.4, 6.4]) for (const z of [-7.2, 7.2]) u.wheels.push(mecanum(x, 2.05, z, g, M.wheel, x * z > 0 ? 1 : -1));
+  for (const x of [-7.5, 3]) for (const z of [-5.6, 5.6]) { box(0.9, 9, 0.9, M.alu, x, 7.5, z, g); for (const [a, b, w, d] of [[0.46, 0, 0.04, 0.26], [-0.46, 0, 0.04, 0.26], [0, 0.46, 0.26, 0.04], [0, -0.46, 0.26, 0.04]]) box(w, 8.9, d, M.black, x + a, 7.5, z + b, g, false); plate(1.9, 1.9, 0.2, M.steel, x, 4, z + Math.sign(z) * 0.55, g, [], 0.4); bolts([[x - 0.5, 4.4, z + Math.sign(z) * 0.7], [x + 0.5, 3.6, z + Math.sign(z) * 0.7]], g); }
+  const top = plate(11.6, 12.2, 0.4, M.alu, -2.2, 12.1, 0, g, [[0, 0, 9.8, 10.4, 0.8]], 1), lid = plate(10.2, 10.8, 0.14, clear, -2.2, 12.05, 0, g, [], 0.8); lid.rotation.x = Math.PI / 2; lid.castShadow = false; for (const s of [-1, 1]) box(1, 0.4, 11, M.alu, -2.2 + s * 2.6, 12.1, 0, g);   // clear lid, so you can see the balls move
+  top.rotation.x = Math.PI / 2; bolts([-7.4, 3].flatMap(x => [-5.5, 5.5].map(z => [x, 12.36, z])), g, 'y');
+  const h = hubBox(-7.7, 6.3, 0, g, -Math.PI / 2); h.scale.set(0.95, 0.85, 0.8); box(1.7, 1.7, 5, M.black, -6.3, 3.5, 0, g); box(1.74, 0.7, 3.4, M.label, -6.3, 3.7, 0, g);   // control hub and battery
+  tube([[-7.9, 4.7, 1.5], [-7.6, 3.8, 3.2], [-6.9, 3.2, 3.6], [-6.4, 2.6, 3]], 0.12, M.wireR, g); tube([[-7.9, 4.7, -1.5], [-7.6, 3.8, -3.2], [-6.9, 3.2, -3.6], [-6.4, 2.6, -3]], 0.12, M.wireB, g); tube([[-7.8, 8, 1], [-7.9, 10, 2.2], [-7.2, 11.4, 3], [-5, 11.7, 3.2]], 0.12, M.black, g);
+  addTransfer(r, g, u);
+  for (const s of [-1, 1]) { const q = plate(4.6, 2.2, 0.16, clear, 5, 6.4, s * 4.4, g, [], 0.4); q.castShadow = false; q.rotation.y = s * 0.24; }   // guides that funnel balls into the hopper
   u.intake = addRollers(g, 1);
-  addTurret(g, u, c, r.s.ly - 4.1);
+  addTurrets(r, g, u, r.s.ly - 4.1);
   if (r.s.lift) addLift(g, u); if (r.s.dual) u.intake2 = addRollers(g, -1);
-  if (r.me) { const q = mesh(new T.RingGeometry(13.4, 14.4, 48), new T.MeshBasicMaterial({ color: 0xffc425, transparent: true, opacity: 0.9 }), 0, 0.12, 0, g, false); q.rotation.x = -Math.PI / 2; const a = mesh(new T.CircleGeometry(2.4, 3), q.material, 17, 0.12, 0, g, false); a.rotation.x = -Math.PI / 2; }
+  if (r.me) marks(g);
   if (r.s.fixed) { u.disc.visible = false; box(6, 1, 6, M.alu, 0, 0.3, 0, u.tur); } addArm(g, u); g.userData = u; return g;
 }
 // goBILDA StarterBot, proportioned from goBILDA's published schematic (452 x 452 mm, 12.1 in tall)
 // drop-down flower arm, on robots set to have one: folds up over the intake, swings down and hooks pollen out of the bottom of a flower
-const PINK = mat(0xf08fb0, { roughness: 0.5 }); PINK.userData.key = 1;
+const PINK = shiny(mat(0xf08fb0, { roughness: 0.45 }), 0.4); PINK.userData.key = 1;
 function addArm(g, u) {
   u.drop = new T.Group(); u.drop.position.set(7.2, 5.4, 0); g.add(u.drop);
-  for (const s of [-1, 1]) { box(6.4, 0.9, 0.35, PINK, 3, 0, s * 8.3, u.drop); const k = mesh(new T.CylinderGeometry(0.95, 0.95, 0.5, 16), M.gold, 0, 0, s * 8.35, u.drop); k.rotation.x = Math.PI / 2; }
-  box(0.4, 2, 17, PINK, 6.2, 0.3, 0, u.drop); const lip = box(1.5, 0.3, 17, PINK, 5.6, -0.7, 0, u.drop); lip.rotation.z = 0.5;
-  const ax = mesh(new T.CylinderGeometry(0.28, 0.28, 16.6, 8), M.alu, 0, 0, 0, u.drop); ax.rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) { plate(7.2, 1.3, 0.32, PINK, 2.8, 0, s * 8.3, u.drop, [[-1.4, 0, 0.34], [0, 0, 0.34], [1.4, 0, 0.34]], 0.6); cyl(0.95, 0.5, M.gold, 0, 0, s * 8.35, u.drop, 'z', 18); cyl(0.25, 0.7, M.steel, 0, 0, s * 8.35, u.drop, 'z', 6); }
+  const bar = plate(16.9, 2.1, 0.32, PINK, 6.2, 0.3, 0, u.drop, [-6, -3.6, -1.2, 1.2, 3.6, 6].map(x => [x, 0.15, 1.5, 0.8, 0.3]), 0.4); bar.rotation.y = Math.PI / 2; const lip = box(1.5, 0.24, 17, PINK, 5.6, -0.7, 0, u.drop); lip.rotation.z = 0.5;
+  cyl(0.28, 16.6, M.alu, 0, 0, 0, u.drop, 'z', 8);
 }
 const perf = tex(128, 128, (g, w) => { g.fillStyle = '#d9dcdf'; g.fillRect(0, 0, w, w); g.fillStyle = '#5a5e63'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(16 + i * 32, 16 + j * 32, (i + j) % 2 ? 6 : 10, 0, 7); g.fill(); } }); perf.wrapS = perf.wrapT = T.RepeatWrapping;
-const chan = (w, h, d, x, y, z, p) => { const t = perf.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(Math.max(w, d) / 2)), Math.max(1, Math.round(h / 1.9))); const m = new T.MeshStandardMaterial({ map: t, metalness: 0.45, roughness: 0.42 }); m.userData.metal = 1; return box(w, h, d, m, x, y, z, p); };
+M.perf = shiny(new T.MeshStandardMaterial({ map: perf, metalness: 0.6, roughness: 0.36 }), 0.7); M.perf.userData.metal = 1;
+const chan = (w, h, d, x, y, z, p) => { const q = new T.BoxGeometry(w, h, d), v = q.attributes.uv, a = Math.max(1, Math.round(Math.max(w, d) / 2)), b = Math.max(1, Math.round(h / 1.9)); for (let i = 0; i < v.count; i++) v.setXY(i, v.getX(i) * a, v.getY(i) * b); return mesh(q, M.perf, x, y, z, p); };
 function makeStar(r) {
-  const g = new T.Group(), u = { star: true, wheels: [], side: [] }; dyn.add(g);
+  const g = new T.Group(), u = { star: true, wheels: [], side: [] }, num = shiny(new T.MeshStandardMaterial({ map: numTex(r), roughness: 0.4 }), 0.35), lit = glow(r.a); dyn.add(g);
   for (const s of [-1, 1]) {
-    chan(16, 1.9, 1.7, -0.7, 2.6, s * 5.9, g);
-    for (const x of [-6, 4.4]) {
-      const w = new T.Group(); w.position.set(x, 2.05, s * 7.9); g.add(w); mesh(wheelG, M.gb, 0, 0, 0, w).rotation.x = Math.PI / 2; mesh(new T.CylinderGeometry(0.95, 0.95, 1.85, 14), M.dark, 0, 0, 0, w).rotation.x = Math.PI / 2;
-      for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = mesh(rollG, M.black, Math.cos(a) * 1.72, Math.sin(a) * 1.72, 0, w); q.scale.set(1.25, 1, 1.25); q.rotation.set(Math.PI / 2, 0, 0); q.rotateZ(x * s > 0 ? 0.75 : -0.75); } u.wheels.push(w);
-    }
-    mesh(new T.CylinderGeometry(0.75, 0.75, 3.4, 16), M.gb, -7, 5.4, s * 5.6, g); mesh(new T.CylinderGeometry(0.72, 0.72, 1.5, 16), M.black, -7, 7.8, s * 5.6, g);
-    chan(1.7, 9.6, 0.5, -4, 7.3, s * 3.4, g); chan(1.7, 9.6, 0.5, -4, 7.3, s * 2, g); chan(9.5, 1.7, 0.4, -0.6, 8, s * 3.7, g);
-    chan(3.4, 2.6, 0.5, 6.2, 4.6, s * 5.2, g); box(1.7, 1.5, 0.9, M.black, 7.2, 3.6, s * 6.6, g);
-    const k = new T.Group(); k.position.set(7.5, 1.7, s * 6.9); g.add(k); mesh(new T.CylinderGeometry(1.2, 1.2, 1.2, 18), M.black, 0, 0, 0, k); for (let i = 0; i < 8; i++) box(0.3, 1.25, 0.3, M.dark, Math.cos(i * 0.785) * 1.2, 0, Math.sin(i * 0.785) * 1.2, k); u.side.push(k);
-    const sign = tex(256, 128, (x, w, h) => { x.fillStyle = r.a === 'red' ? '#d3202e' : '#1c4fc4'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 92px Arial Narrow,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teamOf(r), w / 2, h / 2 + 5); });
-    const p = mesh(new T.PlaneGeometry(5.6, 2.8), new T.MeshStandardMaterial({ map: sign }), 0, 6.2, s * 6.3, g, false); if (s < 0) p.rotation.y = Math.PI;
+    chan(16, 1.9, 1.7, -0.7, 2.6, s * 5.9, g); bolts([-7.5, -4.5, -1.5, 1.5, 6].map(x => [x, 3.2, s * 6.82]), g);
+    for (const x of [-6, 4.4]) { u.wheels.push(mecanum(x, 2.05, s * 7.9, g, M.gb, x * s > 0 ? 1 : -1)); motor(x, 2.6, s * 5, s, g); }
+    cyl(0.75, 2.4, M.gb, -7, 4.9, s * 5.6, g, 'y', 18); cyl(0.78, 0.3, M.steel, -7, 6.2, s * 5.6, g, 'y', 18); cyl(0.72, 2, M.black, -7, 7.4, s * 5.6, g, 'y', 18); tube([[-7, 8.4, s * 5.6], [-6.6, 9.2, s * 4.8], [-5.4, 8.4, s * 4.2], [-3.4, 5, s * 4.4]], 0.12, s > 0 ? M.wireR : M.wireB, g);
+    chan(1.7, 9.6, 0.5, -4, 7.3, s * 3.4, g); chan(1.7, 9.6, 0.5, -4, 7.3, s * 2, g); chan(9.5, 1.7, 0.4, -0.6, 8, s * 3.7, g); bolts([[-4.4, 11.4, s * 3.72], [-3.6, 10.6, s * 3.72], [-4.4, 5, s * 3.72], [3.6, 8.4, s * 3.96], [2.8, 7.6, s * 3.96]], g);
+    chan(3.4, 2.6, 0.5, 6.2, 4.6, s * 5.2, g); box(1.7, 1.5, 0.9, M.black, 7.2, 3.6, s * 6.6, g); box(1.74, 0.5, 0.94, M.gb, 7.2, 3.9, s * 6.6, g);
+    const k = new T.Group(); k.position.set(7.5, 1.7, s * 6.9); g.add(k); cyl(1.15, 1.1, M.rubber, 0, 0, 0, k, 'y', 18); cyl(0.55, 1.3, M.gb, 0, 0, 0, k, 'y', 12); for (let i = 0; i < 10; i++) { const f = box(0.42, 1.05, 0.22, M.rubber, Math.cos(i * 0.628) * 1.25, 0, Math.sin(i * 0.628) * 1.25, k); f.rotation.y = -i * 0.628 + 0.5; } u.side.push(k);
+    plate(6, 3.2, 0.2, M.black, 0, 6.2, s * 6.15, g, [], 0.35); const p = mesh(new T.PlaneGeometry(5.6, 2.8), num, 0, 6.2, s * 6.29, g, false); if (s < 0) p.rotation.y = Math.PI; box(6, 0.18, 0.2, lit, 0, 4.45, s * 6.2, g, false); for (const x of [-2.4, 2.4]) cyl(0.18, 2.4, M.steel, x, 7.2, s * 4.95, g, 'z', 6);
   }
-  chan(1.7, 1.9, 13, -7.8, 2.6, 0, g); box(13, 0.25, 9.6, M.alu, -0.5, 1.9, 0, g); chan(1.6, 1.8, 11, 6.2, 6.1, 0, g);
-  box(3.2, 1.2, 4.4, M.black, -0.6, 4.2, -5.2, g);
-  u.intake = new T.Group(); u.intake.position.set(7, 4, 0); g.add(u.intake); mesh(new T.CylinderGeometry(0.4, 0.4, 10.4, 10), M.alu, 0, 0, 0, u.intake).rotation.x = Math.PI / 2;
-  for (let i = 0; i < 8; i++) { mesh(new T.CylinderGeometry(1.2, 1.2, 0.75, 14), M.black, 0, 0, (i - 3.5) * 1.25, u.intake).rotation.x = Math.PI / 2; box(0.35, 2.7, 0.8, M.dark, 0, 0, (i - 3.5) * 1.25, u.intake); }
-  u.fly = mesh(new T.CylinderGeometry(1.9, 1.9, 1.1, 22), M.black, -2.1, 8.1, 0, g); u.fly.rotation.x = Math.PI / 2; box(0.4, 1.15, 3, M.dark, 0, 0, 0, u.fly);
+  chan(1.7, 1.9, 13, -7.8, 2.6, 0, g); const f = plate(13, 9.6, 0.22, M.alu, -0.5, 1.9, 0, g, [[-3.6, 0, 2.2, 6, 0.5], [0, 0, 2.2, 6, 0.5], [3.6, 0, 2.2, 6, 0.5]], 0.5); f.rotation.x = Math.PI / 2; chan(1.6, 1.8, 11, 6.2, 6.1, 0, g);
+  const h = hubBox(-8.1, 5.6, 0, g, -Math.PI / 2); h.scale.set(0.9, 0.9, 0.7); box(3.6, 1.6, 2, M.black, -0.6, 4.3, -4.7, g); box(2.4, 1.64, 2.04, M.label, -0.6, 4.3, -4.7, g);
+  u.intake = new T.Group(); u.intake.position.set(7, 4, 0); g.add(u.intake); cyl(0.25, 10.6, M.steel, 0, 0, 0, u.intake, 'z', 6);
+  for (let i = 0; i < 8; i++) { const z = (i - 3.5) * 1.25; cyl(1.08, 0.7, M.rubber, 0, 0, z, u.intake, 'z', 18); cyl(0.5, 0.8, M.gb, 0, 0, z, u.intake, 'z', 10); for (let k = 0; k < 6; k++) { const p = new T.Group(); p.rotation.z = k * 1.0472 + i * 0.26; u.intake.add(p); box(0.24, 0.35, 0.66, M.rubber, 0, 1.2, z, p); } }
+  u.fly = cyl(1.9, 1.1, M.rubber, -2.1, 8.1, 0, g, 'z', 28); cyl(1.1, 1.16, M.gb, 0, 0, 0, u.fly, 'y', 18); cyl(0.22, 6.6, M.steel, 0, 0, 0, u.fly, 'y', 6); for (let i = 0; i < 4; i++) cyl(0.2, 1.22, M.steel, Math.cos(i * 1.571) * 0.75, 0, Math.sin(i * 1.571) * 0.75, u.fly, 'y', 6);
   const sheet = tex(256, 256, (x, w) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, w); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { x.beginPath(); x.arc(8 + i * 16, 8 + j * 16, 4.5, 0, 7); x.fill(); } });
-  const roof = mesh(new T.PlaneGeometry(9.2, 7.6), new T.MeshStandardMaterial({ map: sheet, transparent: true, opacity: 0.75, side: T.DoubleSide, metalness: 0.3, roughness: 0.4 }), 0.6, 9.6, 0, g, false); roof.rotation.set(-Math.PI / 2, 0, 0); roof.rotation.order = 'ZXY'; roof.rotation.z = -0.55;
+  const roof = mesh(new T.PlaneGeometry(9.2, 7.6), shiny(new T.MeshStandardMaterial({ map: sheet, transparent: true, opacity: 0.8, side: T.DoubleSide, metalness: 0.3, roughness: 0.35 })), 0.6, 9.6, 0, g, false); roof.rotation.set(-Math.PI / 2, 0, 0); roof.rotation.order = 'ZXY'; roof.rotation.z = -0.55;
   const back = box(0.3, 4.2, 4, M.glass, -5.5, 9.6, 0, g, false); back.rotation.z = 0.3;
   if (r.me) marks(g); extras(r, g, u);
   addArm(g, u); g.userData = u; return g;
 }
 const marks = g => { const q = new T.MeshBasicMaterial({ color: 0xffc425 }); mesh(new T.RingGeometry(13.4, 14.4, 48), q, 0, 0.12, 0, g, false).rotation.x = -Math.PI / 2; mesh(new T.CircleGeometry(2.4, 3), q, 17, 0.12, 0, g, false).rotation.x = -Math.PI / 2; };
-const extras = (r, g, u) => { if (r.s.dual) u.intake2 = addRollers(g, -1); if (!r.s.fixed) addTurret(g, u, teamMat(r.a), Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); };
+const extras = (r, g, u) => { if (r.s.dual) u.intake2 = addRollers(g, -1); if (!r.s.fixed) addTurrets(r, g, u, Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); };
 // ---- robots drawn from CAD ----
 const cadGeo = new WeakMap();
+const creased = (pos, tri) => { // round parts look round, edges sharper than about 35 degrees stay sharp
+  const n = tri.length, f = n / 3, F = new Float32Array(n), N = new Float32Array(n * 3), top = tri.reduce((a, b) => Math.max(a, b), 0) + 1, at = new Uint32Array(top + 1), who = new Uint32Array(n);
+  for (let i = 0; i < f; i++) { const p = i * 9, ax = pos[p + 3] - pos[p], ay = pos[p + 4] - pos[p + 1], az = pos[p + 5] - pos[p + 2], bx = pos[p + 6] - pos[p], by = pos[p + 7] - pos[p + 1], bz = pos[p + 8] - pos[p + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = Math.hypot(x, y, z) || 1; F[i * 3] = x / l; F[i * 3 + 1] = y / l; F[i * 3 + 2] = z / l; }
+  for (let i = 0; i < n; i++) at[tri[i] + 1]++; for (let i = 0; i < top; i++) at[i + 1] += at[i]; const fill = at.slice(); for (let i = 0; i < n; i++) who[fill[tri[i]]++] = i / 3 | 0;
+  for (let i = 0; i < n; i++) { const me = (i / 3 | 0) * 3, a = at[tri[i]], b = at[tri[i] + 1]; let x = F[me], y = F[me + 1], z = F[me + 2]; const u = x, v = y, w = z; if (b - a < 80) for (let k = a; k < b; k++) { const q = who[k] * 3; if (q !== me && F[q] * u + F[q + 1] * v + F[q + 2] * w > 0.82) { x += F[q]; y += F[q + 1]; z += F[q + 2]; } } const l = Math.hypot(x, y, z) || 1; N[i * 3] = x / l; N[i * 3 + 1] = y / l; N[i * 3 + 2] = z / l; }
+  return N;
+};
 const cadParts = parts => { // packed parts -> geometries, built once per model
   let G = cadGeo.get(parts); if (G) return G;
   G = parts.map(p => { const m = CAD.unpack(p), n = m.tri.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new T.Color(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     const pal = m.pal.map(v => { if (v < 0) c.setHex(0x9da1a6); else c.setRGB((v >> 10 & 31) / 31, (v >> 5 & 31) / 31, (v & 31) / 31); c.convertSRGBToLinear(); return [c.r, c.g, c.b]; });
     for (let i = 0; i < n; i++) { const v = m.tri[i] * 3, q = pal[m.col[i / 3 | 0]] || [0.3, 0.3, 0.3]; for (let k = 0; k < 3; k++) { const x = m.pos[v + k]; pos[i * 3 + k] = x; col[i * 3 + k] = q[k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals(); return { name: m.name, g, lo, hi }; });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('normal', new T.BufferAttribute(creased(pos, m.tri), 3)); return { name: m.name, g, lo, hi }; });
   cadGeo.set(parts, G); return G;
 };
-const cadMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1, side: T.DoubleSide });
+const cadMat = shiny(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.18, side: T.DoubleSide }), 0.3);
 // Joints of the 11138 robot, read off the CAD: forward, up, sideways
-const V1J = { w0: [3.44, 2.05, -1], w1: [3.44, 2.05, 1], w2: [-4.12, 2.05, -1], w3: [-4.12, 2.05, 1], arm: [5.6, 4.59, 0], fly: [-3.21, 9.66, 0], r0: [1.8, 6.44, 0], r1: [4.27, 5, 0], r2: [6.81, 3.77, 0] };
+const V1J = { arm: [5.6, 4.59, 0], fly: [-3.21, 9.66, 0], r0: [1.8, 6.44, 0], r1: [4.27, 5, 0], r2: [6.81, 3.77, 0] };
+const cleanWheel = (g, lo, hi, m) => { const [x, y, z] = lo.map((a, k) => (a + hi[k]) / 2), k = (hi[1] - lo[1]) / 4.1, w = mecanum(x, y, z, g, m, x * z > 0 ? 1 : -1); w.scale.set(k, k, Math.min(1.2, (hi[2] - lo[2]) / 2)); return w; };   // the packed CAD wheels are rough, so draw a clean one the same size
+M.soft = shiny(mat(0xdfe2e6, { roughness: 0.5 }), 0.35); M.soft.userData.key = 1;
+const cleanRoll = (p, lo, hi, m, long) => { // the same for intake rollers: soft wheels on a shaft, as long and as round as the CAD part
+  const R = Math.max(hi[1] - lo[1], 0.5) / 2, a = long === 'x' ? 0 : 2, len = hi[a] - lo[a], mid = (hi[a] + lo[a]) / 2, n = Math.max(3, Math.round(len / 1.3)), step = len / n, q = new T.Group(); if (long === 'x') q.rotation.y = Math.PI / 2; q.position[long] = mid; p.add(q); cyl(0.2, len, M.steel, 0, 0, 0, q, 'z', 6);
+  for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * step; cyl(R * 0.8, step * 0.62, m, 0, 0, z, q, 'z', 20); cyl(R * 0.42, step * 0.8, M.black, 0, 0, z, q, 'z', 10); for (let k = 0; k < 8; k++) { const f = new T.Group(); f.rotation.z = k * 0.785 + i * 0.35; q.add(f); box(R * 0.2, R * 0.3, step * 0.58, m, 0, R * 0.84, z, f); } }
+};
 function makeV1(r) {
   const g = new T.Group(), u = { wheels: [], spin: [], cad: true }; dyn.add(g);
-  for (const { name, g: geo } of cadParts(BOT11138)) {
+  for (const { name, g: geo, lo, hi } of cadParts(BOT11138)) {
+    if (name[0] === 'w') { u.wheels.push(cleanWheel(g, lo, hi, M.gb)); continue; }
     const j = V1J[name]; if (!j) { const o = mesh(geo, cadMat, 0, 0, 0, g); if (name === 'shooter') u.shooter = o; continue; }
-    const w = name[0] === 'w', q = new T.Group(); q.position.set(...j); g.add(q); mesh(geo, cadMat, -j[0], -j[1], -j[2], q);
-    if (w) u.wheels.push(q); else if (name === 'arm') { u.drop = q; u.ownArm = true; } else if (name === 'fly') u.fly = q; else u.spin.push(q);
+    const q = new T.Group(); q.position.set(...j); g.add(q); if (/^r\d/.test(name)) cleanRoll(q, lo, hi, M.soft, 'z'); else mesh(geo, cadMat, -j[0], -j[1], -j[2], q);
+    if (name === 'arm') { u.drop = q; u.ownArm = true; } else if (name === 'fly') u.fly = q; else u.spin.push(q);
   }
   if (!r.me) { // other people's and computers' V1s wear number plates, so everyone can tell the alliance
-    const sign = tex(256, 128, (x, w, h) => { x.fillStyle = r.a === 'red' ? '#d3202e' : '#1c4fc4'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 92px Arial Narrow,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teamOf(r), w / 2, h / 2 + 5); });
+    const sign = numTex(r);
     for (const k of [-1, 1]) { const p = mesh(new T.PlaneGeometry(6.6, 3.3), new T.MeshStandardMaterial({ map: sign }), -0.6, 6.6, k * 6.85, g, false); if (k < 0) p.rotation.y = Math.PI; }
   }
   if (r.me) marks(g); extras(r, g, u); g.userData = u; return g;
 }
 // Intake Monster: the front and back intakes hang on hinges and swing down, the side ones stay down. The CAD is not in every copy of the game.
-const MJ = { hinge: [-7.2, 6.01], roll: [-9.45, 3.92], side: 6.48, w: [5.91, 1.81, 3.98] };
+const MJ = { hinge: [-7.2, 6.01], roll: [-9.45, 3.92], side: 6.48 };
 function makeMonster(r) {
-  const g = new T.Group(), u = { wheels: [], spin: [], ends: [], rolls: [], own4: true, cad: true }, P = {}; dyn.add(g); for (const p of cadParts(window.BOT3954)) P[p.name] = p.g;
-  mesh(P.body, cadMat, 0, 0, 0, g);
-  for (let i = 0; i < 4; i++) { const p = [i & 1 ? -MJ.w[0] : MJ.w[0], MJ.w[1], i & 2 ? -MJ.w[2] : MJ.w[2]], q = new T.Group(); q.position.set(...p); g.add(q); mesh(P['w' + i], cadMat, -p[0], -p[1], -p[2], q); u.wheels.push(q); }
-  for (const s of [1, -1]) { const q = new T.Group(); q.position.set(0, MJ.roll[1], s * MJ.side); g.add(q); mesh(P[s > 0 ? 'sroll0' : 'sroll1'], cadMat, 0, -MJ.roll[1], -s * MJ.side, q); u.rolls.push([q, 'x', s]); }
+  const g = new T.Group(), u = { wheels: [], spin: [], ends: [], rolls: [], own4: true, cad: true }, P = {}; dyn.add(g); for (const p of cadParts(window.BOT3954)) { P[p.name] = p; if (/^w\d/.test(p.name)) u.wheels.push(cleanWheel(g, p.lo, p.hi, M.wheel)); }
+  mesh(P.body.g, cadMat, 0, 0, 0, g);
+  for (const s of [1, -1]) { const q = new T.Group(); q.position.set(0, MJ.roll[1], s * MJ.side); g.add(q); { const k = P[s > 0 ? 'sroll0' : 'sroll1']; cleanRoll(q, k.lo, k.hi, M.roll, 'x'); } u.rolls.push([q, 'x', s]); }
   for (const s of [1, -1]) { // 1 front, -1 back; the CAD part is the back one
-    const t = new T.Group(), h = new T.Group(), q = new T.Group(), [x, y] = MJ.hinge, dx = MJ.roll[0] - x, dy = MJ.roll[1] - y; if (s > 0) t.rotation.y = Math.PI; g.add(t); h.position.set(x, y, 0); t.add(h); mesh(P.earm, cadMat, -x, -y, 0, h);
-    q.position.set(dx, dy, 0); h.add(q); mesh(P.eroll, cadMat, -MJ.roll[0], -MJ.roll[1], 0, q); u.ends.push({ h, s, d: 1 }); u.rolls.push([q, 'z', 1]);
+    const t = new T.Group(), h = new T.Group(), q = new T.Group(), [x, y] = MJ.hinge, dx = MJ.roll[0] - x, dy = MJ.roll[1] - y; if (s > 0) t.rotation.y = Math.PI; g.add(t); h.position.set(x, y, 0); t.add(h); mesh(P.earm.g, cadMat, -x, -y, 0, h);
+    q.position.set(dx, dy, 0); h.add(q); cleanRoll(q, P.eroll.lo, P.eroll.hi, M.roll, 'z'); u.ends.push({ h, s, d: 1 }); u.rolls.push([q, 'z', 1]);
   }
-  const sign = tex(256, 128, (x, w, h) => { x.fillStyle = r.a === 'red' ? '#d3202e' : '#1c4fc4'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 92px Arial Narrow,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teamOf(r), w / 2, h / 2 + 5); });
+  const sign = numTex(r);
   for (const k of [-1, 1]) { const p = mesh(new T.PlaneGeometry(7.7, 3.8), new T.MeshStandardMaterial({ map: sign }), 0.43, 10.49, k * 6.95, g, false); if (k < 0) p.rotation.y = Math.PI; }   // over the number plates
-  addArm(g, u); if (r.me) marks(g); if (!r.s.fixed) addTurret(g, u, teamMat(r.a), Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); g.userData = u; return g;
+  addArm(g, u); if (r.me) marks(g); if (!r.s.fixed) addTurrets(r, g, u, Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); g.userData = u; return g;
 }
 const turned = (m, [f, u, r]) => { for (let i = 0; i < m.tip; i++) [f, u] = [-u, f]; for (let i = 0; i < m.yaw; i++) [f, r] = [-r, f]; return [f, u, r]; };
 const cadBox = m => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const p of cadParts(m.parts)) for (const a of [p.lo, p.hi]) for (const b of [p.lo, p.hi]) for (const c of [p.lo, p.hi]) turned(m, [a[0], b[1], c[2]]).forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); }); return { lo, hi, size: hi.map((v, k) => v - lo[k]) }; };
@@ -262,7 +393,7 @@ const PART = { frame: 'Frame', panels: 'Panels and accents', base: 'Dark parts',
 const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
 function paint(g, col) { // returns the parts this robot has, with the colour each one shows now
   const u = g.userData, root = new Map(), list = {}, has = {}, pick = {}, mats = new Map(); NET.PARTS.forEach((k, i) => { const v = (col || '').split(',')[i]; if (v) pick[k] = v; }); u.own = [];
-  const put = (k, ...L) => { for (const o of L) if (o) root.set(o, k); }; put('wheels', ...u.wheels || []); put('intake', u.intake, u.intake2, ...u.sides || [], ...u.spin || [], ...u.side || [], ...(u.rolls || []).map(q => q[0]), ...(u.ends || []).map(e => e.h)); put('shooter', u.tur, u.fly, u.shooter); put('arm', u.drop); put('lift', u.lift); put('wall', u.wall);
+  const put = (k, ...L) => { for (const o of L) if (o) root.set(o, k); }; put('wheels', ...u.wheels || []); put('intake', ...(u.feed || []).map(q => q.h), ...u.ribs || [], u.intake, u.intake2, ...u.sides || [], ...u.spin || [], ...u.side || [], ...(u.rolls || []).map(q => q[0]), ...(u.ends || []).map(e => e.h)); put('shooter', u.tur, u.fly, u.tur2, u.fly2, u.shooter); put('arm', u.drop); put('lift', u.lift); put('wall', u.wall);
   const walk = (o, k) => { k = root.get(o) || k; if (o.isMesh) (list[k] = list[k] || []).push(o); for (const c of o.children) walk(c, k); }; walk(g, 'body');
   const tint = (o, k) => { const c0 = o.material; if (!has[k]) has[k] = c0.map ? 'b9bdc2' : c0.color.clone().convertLinearToSRGB().getHexString(); if (!pick[k]) return; const id = c0.uuid + k; let m = mats.get(id); if (!m) { m = c0.clone(); m.color.copy(lin(parseInt(pick[k], 16))); m.metalness = Math.min(m.metalness, 0.35); mats.set(id, m); u.own.push(m); } o.material = m; };
   const cad = (o, of) => { // CAD: recolour point by point and keep the light and dark parts of the original
@@ -286,12 +417,13 @@ const makeRobot = (r, model, col) => {
     for (const s of [-1, 1]) { box(0.4, W.tall, 0.7, M.alu, -0.45, W.lo + W.tall / 2, s * (hw - 0.4), w); box(0.5, W.tall, 0.7, c, 0, W.tall / 2, s * (hw - 0.35), k); box(W.out + 0.4, 0.6, 0.5, M.alu, -W.out / 2 - 0.2, 1.5, s * (hw - 0.4), k); }
     for (const y of [0.35, W.tall - 0.35]) box(0.5, 0.7, hw * 2 - 1.4, c, 0, y, 0, k); box(0.2, W.tall - 1.4, hw * 2 - 1.4, clear, 0, W.tall / 2, 0, k, false); k.position.y = W.lo;
   }
-  if (!r.s.mech && g.userData.drop) g.userData.drop.visible = false; g.userData.has = paint(g, col); return g;
+  if (!r.s.mech && g.userData.drop) g.userData.drop.visible = false; g.userData.has = paint(g, col); bake(g); return g;
 };
 function pose(g, r, dt) { // moving parts of one robot
   const u = g.userData, c = Math.cos(r.h), s = Math.sin(r.h), f = r.vx * c + r.vz * s, l = -r.vx * s + r.vz * c;
   u.wheels.forEach(w => { const x = Math.sign(w.position.x), z = Math.sign(w.position.z); w.rotation.z -= (f + l * x * z * -1 - r.w * z * 12) / 2.05 * dt; });
   if (u.intake) u.intake.rotation.z += r.intake * dt * -16; if (u.intake2) u.intake2.rotation.z += r.intake * dt * 16; if (u.sides) for (const q of u.sides) q.rotation.z += r.intake * dt * -16; if (u.spin) for (const q of u.spin) q.rotation.z += r.intake * dt * -14;
+  if (u.feed) { const v = r.intake < 0 ? -1 : r.intake > 0 || r.spin > 0.5 ? 1 : 0; for (const q of u.feed) q.h.rotation.z += q.k * v * 15 * dt; u.run = (((u.run || 0) + v * 24 * dt) % PITCH + PITCH) % PITCH; for (const b of u.ribs) b.position.y = u.run; }   // the transfer runs while collecting or launching, and backwards to spit
   if (u.rolls) for (const [q, ax, k] of u.rolls) q.rotation[ax] += (r.intake || 0) * k * 14 * dt;
   if (u.ends) for (const e of u.ends) { // folded up when the intake is off, and pushed up by a wall
     const reach = e.s * 11.2, over = Math.max(Math.abs(r.x + c * reach), Math.abs(r.z + s * reach)) - BB.HALF, t = r.intake ? 1 - clamp(over / 2.2, 0, 1) * 0.5 : 0; e.d += (t - e.d) * (1 - Math.exp(-9 * dt)); e.h.rotation.z = (1 - e.d) * -2.35; }
@@ -299,10 +431,13 @@ function pose(g, r, dt) { // moving parts of one robot
   const a = r.arm * r.arm * (3 - 2 * r.arm), w = Math.sin(r.pull * Math.PI) * -0.18; u.drop.visible = r.s.mech; u.drop.rotation.z = u.ownArm ? a * -1.85 + w : 1.75 - a * 2.4 + w;
   if (u.side) u.side.forEach((k, i) => { k.rotation.y += r.intake * dt * (i ? 14 : -14); });
   if (u.wall) u.wall.position.set(BB.WALL.out * (r.wall || 0), BB.WALL.lo + BB.WALL.up * (r.wall || 0), 0);
-  if (u.tur) { u.tur.rotation.y = -r.tur; u.hood.rotation.z = r.hood || 1; } if (u.arm) { u.arm.position.y = 11 + r.lift * 13.4; u.chute.rotation.z = -0.35 * r.lift; }
+  if (u.tur) { u.tur.rotation.y = -r.tur; u.hood.rotation.z = r.hood || 1; } if (u.tur2) { u.tur2.rotation.y = -(r.tur2 || 0); u.hood2.rotation.z = r.hood2 || r.hood || 1; u.fly2.rotation.y += r.spin * 45 * dt; } if (u.arm) { u.arm.position.y = 11 + r.lift * 13.4; u.mid.position.y = r.lift * 6.7; u.chute.rotation.z = -0.35 * r.lift; }
 }
 // where the balls sit inside each robot: forward, sideways, up
 const SLOTS = { star: [[-2.4, 0, 3.6], [0.4, -1.6, 3.6], [0.4, 1.6, 3.6], [3.2, 0, 3.6]], turret: [[-4.4, -1.8, 8], [-4.4, 1.8, 8], [-0.6, -1.8, 8], [-0.6, 1.8, 8]], v1: [[-2, 0, 6.04], [0.5, 0, 4.75], [2.85, 0, 3.36], [5.3, 0, 2.26]], monster: [[0, 0, 10.4], [-1.2, 0, 7.6], [0, 0, 4.6], [3, 0, 2.8]], cad: [[-4, -1.8, 6], [-4, 1.8, 6], [0, -1.8, 6], [0, 1.8, 6]] };
+{ // the arena never changes, so join its pieces too
+  const still = new T.Group(), moving = new Set([dyn, ...beams.map(b => b.g)]); for (const o of scene.children.slice()) if (o.isMesh && !o.isInstancedMesh) still.add(o); else if (o.type === 'Group' && !moving.has(o)) { o.userData = {}; bake(o); } scene.add(still); bake(still);
+}
 function makeHive(h) {
   const g = new T.Group(), c = mat(COL[h.a], { roughness: 0.45 }), net = mat(0xffffff, { transparent: true, opacity: 0.3, side: T.DoubleSide, depthWrite: false }); g.position.set(h.x, PIVOT_Y, 0); dyn.add(g);
   const pos = []; for (const { o, u, v } of PAN) { const P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => o.map((q, i) => q + u[i] * a + v[i] * b)); for (const i of [0, 1, 2, 0, 2, 3]) pos.push(...P[i]); }
@@ -315,25 +450,25 @@ function makeHive(h) {
     rod([0, 0, 0], [0, CELL.lo - 0.4, s * CELL.out], 0.55, M.alu, g);
     const t = mesh(new T.PlaneGeometry(15, 3.75), mat(0xffffff, { map: tag, side: T.DoubleSide }), 0, CELL.lo - 0.25, s * 16, g, false); t.rotation.x = Math.PI / 2;
   }
-  const pv = mesh(new T.CylinderGeometry(1.5, 1.5, 3, 16), M.black, 0, 0, 0, g); pv.rotation.z = Math.PI / 2; return g;
+  const pv = mesh(new T.CylinderGeometry(1.5, 1.5, 3, 16), M.black, 0, 0, 0, g); pv.rotation.z = Math.PI / 2; bake(g); return g;
 }
 function load(o) {
-  sim = new Sim(o); while (dyn.children.length) { unpaint(dyn.children[0]); dyn.remove(dyn.children[0]); } ballG = [];
+  sim = new Sim(o); pickTeams(); while (dyn.children.length) { unpaint(dyn.children[0]); dyn.remove(dyn.children[0]); } ballG = [];
   hiveG = sim.hives.map(makeHive); botG = sim.robots.map(r => makeRobot(r, r.me ? o.model : null, sim.o.seats ? r.hum && r.o.col : r.me && o.col)); view.first = true;
 }
 const view = { mode: 'driver', first: true, look: new T.Vector3(), t: 0 };
 const qd = new T.Quaternion(), ax = new T.Vector3();
 function draw(dt) {
-  drawPreview(dt);
+  drawPreview(dt); const ahead = !dt ? 0 : mp.on ? mp.host ? mp.acc : 0 : acc;   // the part of a physics step this frame is already past
   sim.hives.forEach((h, i) => { hiveG[i].rotation.x = -h.th; });
   sim.robots.forEach((r, i) => {
-    const g = botG[i]; g.position.set(r.x, 0, r.z); g.rotation.y = -r.h; pose(g, r, dt);
-    const c = Math.cos(r.h), s = Math.sin(r.h), slot = SLOTS[r.s.base]; r.held.forEach((b, k) => { let [a, d, y] = slot[k % slot.length]; y += 2.9 * Math.floor(k / slot.length); a *= g.scale.x; d *= g.scale.z; b.x = r.x + a * c - d * s; b.z = r.z + a * s + d * c; b.y = y; b.deep = k >= 24; });
+    const g = botG[i], X = r.x + r.vx * ahead, Z = r.z + r.vz * ahead, H = r.h + (r.w || 0) * ahead; g.position.set(X, 0, Z); g.rotation.y = -H; pose(g, r, dt);
+    const c = Math.cos(H), s = Math.sin(H), slot = SLOTS[r.s.base]; if (g.userData.feed) ride(g, r, X, Z, H, dt); else r.held.forEach((b, k) => { let [a, d, y] = slot[k % slot.length]; y += 2.9 * Math.floor(k / slot.length); a *= g.scale.x; d *= g.scale.z; b.x = X + a * c - d * s; b.z = Z + a * s + d * c; b.y = y; b.deep = k >= 24; });
   });
   for (const b of sim.balls) {
     let m = ballG[b.id]; if (!m) { m = ballG[b.id] = new T.Mesh(bGeo[b.kind], bMat[b.col]); m.castShadow = m.receiveShadow = true; m.rotation.set(b.id, b.id * 2, 0); dyn.add(m); }
     m.visible = b.st !== 'out' && !(b.st === 'held' && b.deep); m.position.set(b.x, b.y, b.z);
-    if (b.st === 'free') { const v = Math.hypot(b.vx, b.vz); if (v > 0.5) { ax.set(b.vz / v, 0, -b.vx / v); m.quaternion.premultiply(qd.setFromAxisAngle(ax, v / b.r * dt)); } }
+    if (b.st !== 'held') b.ride = null; if (b.st === 'free') { m.position.x += b.vx * ahead; m.position.z += b.vz * ahead; const v = Math.hypot(b.vx, b.vz); if (v > 0.5) { ax.set(b.vz / v, 0, -b.vx / v); m.quaternion.premultiply(qd.setFromAxisAngle(ax, v / b.r * dt)); } }
   }
   const P = view.p || (view.p = new T.Vector3()), L = view.l || (view.l = new T.Vector3()), r = sim.me, sd = sideOf(sim.o.alliance), narrow = cam.aspect < 1;
   let fov = 50, k = 6;
@@ -341,13 +476,25 @@ function draw(dt) {
   else if (view.mode === 'driver') { P.set(sd * (narrow ? 215 : 132), narrow ? 150 : 80, 0); L.set(sd * 6, 14, 0); fov = narrow ? 66 : 58; }
   else if (view.mode === 'crowd') { P.set(0, 52, 238); L.set(0, 23, 0); fov = clamp(Math.atan(0.4 / cam.aspect) * 360 / Math.PI, 34, 76); }   // a seat in the third row, over the heads in front
   else if (view.mode === 'top') { P.set(sd * 14, narrow ? 260 : 178, 0); L.set(0, 0, 0); fov = narrow ? 62 : 52; }
-  else { P.set(r.x - Math.cos(r.h) * 46, 40, r.z - Math.sin(r.h) * 46); L.set(r.x + Math.cos(r.h) * 34, 17, r.z + Math.sin(r.h) * 34); fov = 62; k = 7; }
+  else { P.set(r.x - Math.cos(r.h) * 46, 40, r.z - Math.sin(r.h) * 46); L.set(r.x + Math.cos(r.h) * 34, 17, r.z + Math.sin(r.h) * 34); fov = 62; k = 14; }
   const e = view.first ? 1 : 1 - Math.exp(-k * dt); cam.position.lerp(P, e); view.look.lerp(L, e); view.first = false; cam.lookAt(view.look);
   { const w = innerWidth, h = innerHeight, o = playing && !$('hud').hidden && innerWidth > 820 ? Math.round($('bar').offsetHeight * 0.42) : 0; if (view.off !== o + ':' + w + ':' + h) { view.off = o + ':' + w + ':' + h; if (o) cam.setViewOffset(w, h, 0, o, w, h); else cam.clearViewOffset(); } }
   if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   for (const a of ['red', 'blue']) for (const p of crew[a]) p.visible = !(playing && a === sim.o.alliance && view.mode !== 'top' && view.mode !== 'crowd');
+  drawLine();
   view.sway = (view.sway || 0) + (reduce ? 0 : dt); for (const { g, s, i } of beams) { g.rotation.x = s * (0.32 + 0.14 * Math.sin(view.sway * 0.35 + i * 1.3)); g.rotation.z = 0.2 * Math.sin(view.sway * 0.27 + i * 2.1); }   // slow moving stage lights
   gl.render(scene, cam);
+}
+// ---- shot line ---- dots along the path of your next ball: green when it would go in, white when it would miss
+const lines = [0, 1].map(() => { const dots = new T.InstancedMesh(new T.SphereGeometry(0.42, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, fog: false }), 90), end = new T.Mesh(new T.TorusGeometry(2.4, 0.32, 8, 28), dots.material); dots.frustumCulled = false; dots.visible = end.visible = false; scene.add(dots, end); return { dots, end }; });   // a dual turret robot has two
+const dotAt = new T.Matrix4(), GOOD = lin(0x3dff7a), MISS = lin(0xffffff);
+function drawLine() {
+  const r = sim.me, on = playing && !ended && cfg.line !== 'off' && !watching && !(mp.on && mp.watch) && !r.ai && sim.live() && !sim.selfRun(r) && r.held.length;
+  lines.forEach(({ dots, end }, t) => {
+    const q = on && (!t || r.s.two) ? sim.shotLine(r, t) : null; dots.visible = end.visible = !!q; if (!q) return;
+    const n = Math.min(90, q.pts.length - 1); for (let i = 0; i < n; i++) dots.setMatrixAt(i, dotAt.makeTranslation(...q.pts[i])); dots.count = n; dots.instanceMatrix.needsUpdate = true; dots.material.color.copy(q.hit ? GOOD : MISS);
+    const e = q.pts[q.pts.length - 1]; end.position.set(...e); if (e[1] < 3) { end.position.y = 0.4; end.rotation.set(Math.PI / 2, 0, 0); } else end.lookAt(cam.position);
+  });
 }
 const fit = () => { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
 const mp = { on: false, host: false, code: '', off: [], room: null, busy: false, delay: 110, later: [] };   // online play, filled in at the end of this file
@@ -391,23 +538,66 @@ const sfx = { start: () => { if (sim.o.mode === 'match') cue('charge'); else { t
   autoEnd: () => cue('buzzer3'), count: e => speak(e.n > 3 ? 'Drivers, pick up your controllers' : String(e.n), e.n <= 3), teleop: () => cue('bells3'), endgame: () => cue('chime'), twenty: () => cue('train'), end: () => cue('buzzerEnd'), foul: () => tone(240, 0.5, 0.1, 'square', 160) };
 
 // ---- input ----
-const keys = new Set(), sticks = { sl: [0, 0], sr: [0, 0] }; let intakeOn = true, wallUp = false, padB = false, padY = false, padStart = false;
+const keys = new Set(), sticks = { sl: [0, 0], sr: [0, 0] }; let intakeOn = true, wallUp = false;
 const flipWall = () => { if (watching || mp.on && mp.watch) return; if (!sim.me.s.block) { toast('This robot has no ball blocker. Add one under Adjust this robot'); return; } wallUp = !wallUp; toast('Ball blocker ' + (wallUp ? 'up' : 'down')); };
 const GAME = ['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && !$('board').hidden) { mp.board(false); return; }
   if (e.code === 'KeyR' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !planning && !mp.code && (playing || !$('end').hidden)) { restart(); return; }
   if (!playing) return; if (GAME.includes(e.code)) e.preventDefault(); if (e.repeat) return; keys.add(e.code);
-  if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyT') { intakeOn = !intakeOn; toast('Intake ' + (intakeOn ? 'on' : 'off')); } if (e.code === 'KeyB' && !e.metaKey && !e.ctrlKey) flipWall(); if (e.code === 'KeyM') setMute(); if (e.code === 'KeyP' || e.code === 'Escape') setPause(!pauseOpen);
+  if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyL' && !e.metaKey && !e.ctrlKey) flipLine(); if (e.code === 'KeyT') flipIntake(); if (e.code === 'KeyB' && !e.metaKey && !e.ctrlKey) flipWall(); if (e.code === 'KeyM') setMute(); if (e.code === 'KeyP' || e.code === 'Escape') setPause(!pauseOpen);
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); if (playing && sim.live() && !mp.on) setPause(true); });
 for (const id of ['sl', 'sr']) { const el = $(id), k = el.firstElementChild; const mv = e => { const b = el.getBoundingClientRect(); let x = (e.clientX - b.left) / 62 - 1, y = (e.clientY - b.top) / 62 - 1; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } sticks[id] = [x, y]; k.style.transform = `translate(${x * 37}px,${y * 37}px)`; }, up = () => { sticks[id] = [0, 0]; k.style.transform = ''; }; el.onpointerdown = e => { el.setPointerCapture(e.pointerId); mv(e); }; el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) mv(e); }; el.onpointerup = el.onpointercancel = up; }
 for (const b of document.querySelectorAll('.act button')) { b.onpointerdown = e => { b.setPointerCapture(e.pointerId); keys.add(b.dataset.k); if (b.dataset.k === 'KeyB') flipWall(); }; b.onpointerup = b.onpointercancel = () => keys.delete(b.dataset.k); }
+// ---- game controller ---- Xbox, PlayStation and other standard pads. The sticks and held buttons are read in input(); presses and menus are handled here, once a frame
+const stick = v => { v = v || 0; const a = Math.abs(v); return a < 0.12 ? 0 : Math.sign(v) * Math.min(1, (a - 0.12) / 0.83); };   // ignore a stick that rests a little off centre
+const flipIntake = () => { intakeOn = !intakeOn; toast('Intake ' + (intakeOn ? 'on' : 'off')); }, flipLine = () => { if (mp.on && mp.watch) return; cfg.line = cfg.line === 'off' ? 'on' : 'off'; save(); $('line-' + cfg.line).checked = true; toast('Shot line ' + cfg.line); };
+const KEYLIST = $('keys').innerHTML;
+const pad = {
+  now: null, was: [], next: 0, kind: '',
+  held: (g, k) => { const b = g.buttons[k]; return !!b && (b.pressed || b.value > 0.35); },
+  list(kind) { // the controls list on screen shows whatever you are using
+    if (pad.kind === kind) return; pad.kind = kind; document.body.classList.toggle('pad', !!kind); if (!kind) { $('keys').innerHTML = KEYLIST; return; }
+    const n = kind === 'ps' ? ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options'] : ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu'];
+    $('keys').innerHTML = [['Left stick', 'drive'], ['Right stick', 'turn'], [n[7], 'launch at hive'], [n[0], 'pollen into flower'], [n[1], 'nectar into flower'], [n[2], 'spit out'], [n[6], 'intake on or off'], [n[5], 'ball blocker up or down'], [n[4], 'slow drive'], [n[3], 'camera'], ['D-pad left', 'shot line'], [n[9], 'pause'], [n[8], 'restart']].map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('');
+  },
+  poll(now) {
+    let L = []; try { L = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected !== false); } catch (e) {}   // some embedded pages do not allow controllers
+    const busy = g => g.buttons.some((b, k) => pad.held(g, k)) || g.axes.slice(0, 4).some(a => Math.abs(a) > 0.35), g = L.find(busy) || L.find(g => pad.now && g.index === pad.now.index) || L[0] || null;
+    if (!g) { pad.now = null; pad.was = []; pad.list(''); return; } if (!pad.now || pad.now.index !== g.index) pad.was = g.buttons.map((b, k) => pad.held(g, k)); pad.now = g; if (busy(g)) pad.list(/playstation|dualsense|dualshock|054c|^wireless controller/i.test(g.id) ? 'ps' : 'xbox');
+    const down = g.buttons.map((b, k) => pad.held(g, k)), hit = k => down[k] && !pad.was[k]; if (!document.hasFocus()) { pad.was = down; pad.now = null; return; }
+    const menu = !playing || pauseOpen || ended || !$('board').hidden, drive = playing && !menu && !(mp.on && mp.watch) && !watching;
+    if (menu) pad.menu(g, down, hit, now); else {
+      if (hit(3)) nextCam(); if (hit(9)) setPause(true); if (hit(8) && !mp.code) { pad.was = down; restart(); return; }
+      if (drive) { if (hit(5)) flipWall(); if (hit(6)) flipIntake(); if (hit(14)) flipLine(); }
+    }
+    pad.was = down;
+  },
+  menu(g, down, hit, now) { // d-pad or left stick moves, A presses, B goes back
+    if (planning) return; const box = ['board', 'pause', 'end', 'mp', 'menu', 'home'].map($).find(e => !e.hidden); if (!box) return;
+    if (hit(9) && pauseOpen) { setPause(false); return; } if (hit(8) && !$('end').hidden && !mp.code) { restart(); return; }
+    if (hit(1)) { const b = box.id === 'board' ? $('bclose') : box.id === 'pause' ? $('resume') : box.id === 'menu' ? $('mhome') : box.id === 'mp' && !mp.code ? $('mphome') : null; if (b) b.click(); return; }
+    const all = [...box.querySelectorAll('button,input,select,summary')].filter(e => { const q = e.type === 'radio' ? e.closest('label') || e : e; const shut = e.closest('details:not([open])'); return !e.disabled && q.getClientRects().length && (!shut || e.tagName === 'SUMMARY' && e.parentElement === shut && !shut.parentElement.closest('details:not([open])')) && !(e.closest('fieldset') && e.closest('fieldset').disabled) && (e.type !== 'radio' || e.checked); });
+    const x = g.axes[0] || 0, y = g.axes[1] || 0, dir = down[12] || y < -0.6 ? 'up' : down[13] || y > 0.6 ? 'down' : down[14] || x < -0.6 ? 'left' : down[15] || x > 0.6 ? 'right' : ''; let cur = document.activeElement; if (!all.includes(cur)) cur = null;
+    if (hit(0)) { if (!cur) { const b = box.querySelector('.go:not([hidden])') || all[0]; if (b) b.focus(); } else if (cur.tagName === 'SELECT') pad.nudge(cur, 1); else if (cur.type !== 'radio' && cur.type !== 'range') cur.click(); return; }
+    if (!dir) { pad.next = 0; pad.dir = ''; return; } if (dir === pad.dir && now < pad.next) return; const gap = dir === pad.dir ? 110 : 380; pad.dir = dir; pad.next = now + gap;
+    if ((dir === 'left' || dir === 'right') && cur && pad.nudge(cur, dir === 'right' ? 1 : -1)) { pad.next = performance.now() + gap; return; }   // counted from the end, as loading a robot can take a moment
+    const k = dir === 'down' || dir === 'right' ? 1 : -1, to = cur ? all[(all.indexOf(cur) + k + all.length) % all.length] : box.querySelector('.go') && all.includes(box.querySelector('.go')) ? box.querySelector('.go') : all[0]; if (to) { to.focus(); (to.closest('label') || to).scrollIntoView({ block: 'nearest' }); }
+  },
+  nudge(e, k) { // change a choice, a slider or a list
+    const tell = () => { for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true })); };
+    if (e.type === 'range') { k > 0 ? e.stepUp() : e.stepDown(); tell(); return true; } if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + k + e.options.length) % e.options.length; tell(); return true; }
+    if (e.type === 'radio') { const L = [...document.getElementsByName(e.name)].filter(q => !q.disabled && (q.closest('label') || q).getClientRects().length), t = L[(L.indexOf(e) + k + L.length) % L.length]; t.click(); t.focus(); return true; } return false;
+  }
+};
+addEventListener('gamepadconnected', () => { if (playing) toast('Controller connected'); }); addEventListener('gamepaddisconnected', () => { if (playing) { toast('Controller disconnected'); if (!mp.on && sim.live() && !pauseOpen) setPause(true); } });
+for (const t of ['keydown', 'pointerdown']) addEventListener(t, () => pad.list(''), true);
 function input() {
-  const K = (...c) => c.some(k => keys.has(k)) ? 1 : 0, dz = v => Math.abs(v) < 0.1 ? 0 : v; let up = K('KeyW') - K('KeyS') - sticks.sl[1], rt = K('KeyD') - K('KeyA') + sticks.sl[0], turn = K('KeyE', 'ArrowRight') - K('KeyQ', 'ArrowLeft') + sticks.sr[0];
+  const K = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let up = K('KeyW') - K('KeyS') - sticks.sl[1], rt = K('KeyD') - K('KeyA') + sticks.sl[0], turn = K('KeyE', 'ArrowRight') - K('KeyQ', 'ArrowLeft') + sticks.sr[0];
   let shoot = K('Space'), pp = K('KeyF'), pn = K('KeyG'), spit = K('KeyX'), slow = K('ShiftLeft', 'ShiftRight');
-  const g = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
-  if (g) { const B = i => g.buttons[i] && g.buttons[i].pressed; up -= dz(g.axes[1]); rt += dz(g.axes[0]); turn += dz(g.axes[2] || 0); shoot = shoot || B(7); pp = pp || B(0); pn = pn || B(1); spit = spit || B(2); slow = slow || B(4); if (B(3) && !padY) nextCam(); padY = B(3); if (B(5) && !padB) flipWall(); padB = B(5); if (B(9) && !padStart) setPause(!pauseOpen); padStart = B(9); }
+  const g = pad.now;
+  if (g) { const B = k => pad.held(g, k); up -= stick(g.axes[1]); rt += stick(g.axes[0]); turn += stick(g.axes[2]); shoot = shoot || B(7); pp = pp || B(0); pn = pn || B(1); spit = spit || B(2); slow = slow || B(4); if (cfg.aim === 'manual') sim.me.power = clamp(sim.me.power + ((B(12) ? 1 : 0) - (B(13) ? 1 : 0)) * 0.5, 150, 330); }
   if (cfg.aim === 'manual') sim.me.power = clamp(sim.me.power + (K('ArrowUp') - K('ArrowDown')) * 0.5, 150, 330);
   const n = Math.hypot(up, rt); if (n > 1) { up /= n; rt /= n; } const q = slow ? 0.4 : 1; let f = up, s = rt, world = 0;
   if (cfg.steer === 'field' && view.mode !== 'chase') { const sd = -sideOf(sim.o.alliance), vx = up * sd, vz = rt * sd, c = Math.cos(sim.me.h), d = Math.sin(sim.me.h); f = vx * c + vz * d; s = -vx * d + vz * c; if (mp.on && !mp.host) { world = 1; f = vx; s = vz; } }
@@ -415,7 +605,7 @@ function input() {
 }
 
 // ---- interface ----
-const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', cpu: 'turret', mpcpu: 'turret', tcpu: 'turret', mpub: 'off', stock: 'off', tname: '', tper: '5', bestu: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', line: 'on', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', cpu: 'turret', mpcpu: 'turret', tcpu: 'turret', mpub: 'off', stock: 'off', tname: '', tper: '5', bestu: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 if (!cfg.mods || typeof cfg.mods !== 'object') cfg.mods = {};
 if (cfg.bot === 'custom') { cfg.mods.turret = { name: 'Custom', p: BB.cleanParams('turret', { takes: cfg.takes, shooter: cfg.shooter, face: cfg.face, lift: cfg.lift, speed: cfg.speed, turn: cfg.turn, rate: cfg.rate }) }; cfg.bot = 'turret'; } // older saved settings
 for (const k of ['takes', 'shooter', 'face', 'lift', 'speed', 'turn', 'rate']) delete cfg[k];
@@ -450,7 +640,7 @@ const timers = new Map(), later = (f, t = 400) => { clearTimeout(timers.get(f));
 const say = t => { $('io').textContent = t; };
 const SIMJS = document.querySelector('script[src^="sim.js"]').getAttribute('src');   // with its version number, so an old saved copy is never mixed in
 const KNOBS = [['h', 'Balls and flowers'], ['takes', 'Floor intake picks up', { pollen: 'Pollen only', nectar: 'Nectar only', both: 'Both' }], ['opp', 'Can pick up opponent’s nectar', { no: 'No', yes: 'Yes, not legal' }], ['mech', 'Flower mech, pulls pollen out of flowers', { yes: 'With', no: 'Without, slower' }], ['blocker', 'Ball blocker', { yes: 'With', no: 'Without' }], ['lift', 'Can put balls in flowers', { yes: 'Yes', no: 'No' }], ['intakes', 'Floor intakes', { one: 'Front only', two: 'Front and back', four: 'Quad, all 4 sides' }], ['hold', 'How many balls it can hold', { set: 'Pick a number', all: 'Unlimited, not legal' }], ['hop', 'Balls it can hold', 1, v => v > 4 ? v + ', over the legal 4' : v], ['pp', 'Pollen it starts with', 1, v => v], ['pn', 'Nectar it starts with', 1, v => v], ['iw', 'Intake width', 0.1, v => v.toFixed(1) + ' in'],
-  ['h', 'Shooter'], ['shooter', 'Type', { turret: 'Turret', fixed: 'Fixed' }], ['face', 'Fixed shooter faces', { back: 'Back', front: 'Front' }], ['align', 'Limelight turns the robot to the hive', { yes: 'Yes', no: 'No' }], ['range', 'Favorite distance in auto', 1, v => v + ' in from the hive'], ['hood', 'Auto adjust launch angle', { auto: 'Yes', set: 'No, fixed angle' }], ['angle', 'Launch angle', 1, v => v + '°'], ['ly', 'Launch height', 0.5, v => v.toFixed(1) + ' in'], ['move', 'Shoot on the move', { yes: 'Yes', no: 'No, stop first' }], ['rate', 'Launch rate', 0.1, v => v.toFixed(1) + ' balls per second'], ['acc', 'Shooter accuracy', 1, v => v + '% of shots go in'],
+  ['h', 'Shooter'], ['shooter', 'Type', { turret: 'Turret', dual: 'Dual turret', fixed: 'Fixed' }], ['face', 'Fixed shooter faces', { back: 'Back', front: 'Front' }], ['align', 'Limelight turns the robot to the hive', { yes: 'Yes', no: 'No' }], ['range', 'Favorite distance in auto', 1, v => v + ' in from the hive'], ['hood', 'Auto adjust launch angle', { auto: 'Yes', set: 'No, fixed angle' }], ['angle', 'Launch angle', 1, v => v + '°'], ['ly', 'Launch height', 0.5, v => v.toFixed(1) + ' in'], ['move', 'Shoot on the move', { yes: 'Yes', no: 'No, stop first' }], ['rate', 'Launch rate', 0.1, v => v.toFixed(1) + ' balls per second'], ['acc', 'Shooter accuracy', 1, v => v + '% of shots go in'],
   ['h', 'Drive'], ['speed', 'Drive speed', 0.1, v => v.toFixed(1) + ' ft/s'], ['turn', 'Turning speed', 5, v => v + '° per second'], ['len', 'Length', 0.1, v => v.toFixed(1) + ' in'], ['wid', 'Width', 0.1, v => v.toFixed(1) + ' in']];
 {
   let h = '<label class="rng" for="rname"><span>Name</span><input type="text" id="rname" maxlength="40" autocomplete="off"></label>';
@@ -467,7 +657,7 @@ function syncKnobs() {
   for (const k of ['face', 'range', 'angle', 'align', 'hood']) $('f-' + k).hidden = k === 'hood' ? false : k === 'angle' ? p.hood === 'auto' : !s.fixed; $('f-hop').hidden = p.hold === 'all'; for (const k of ['opp', 'hold', 'pp', 'pn']) $('f-' + k).hidden = on; $('legalnote').hidden = !on; $('autop-drive').parentNode.hidden = on; $('autop-' + (on && cfg.autop === 'drive' ? 'run' : cfg.autop)).checked = true;
   const load = p.pp + p.pn; $('v-pn').textContent = p.pn ? p.pn + (p.pn > 1 ? ' balls, ' : ' ball, ') + 'your color' : 'None'; $('v-pp').textContent = p.pp || 'None';
   $('loadnote').textContent = load > s.hop ? `Only ${s.hop} fit${s.hop === 1 ? 's' : ''}. Raise “Balls it can hold” to start with more.` : load > 4 ? 'Over the legal limit of 4 balls, just for fun.' : ''; $('loadnote').hidden = on || !$('loadnote').textContent;  $('cant').hidden = s.can;
-  $('about').textContent = ABOUT[r.base] + ' ' + (s.takes === 'both' ? 'Picks up pollen and nectar.' : s.takes === 'pollen' ? 'Its floor intake takes pollen only.' : 'Its floor intake takes nectar only.') + (s.quad ? ' Quad intake: collects from all four sides.' : '') + (s.opp ? ' Also grabs the other alliance’s nectar.' : '') + (s.mech ? ' Its flower mech pulls pollen out of flowers.' : s.takes === 'nectar' ? ' No flower mech.' : ' No flower mech, so it pulls pollen out of flowers slowly: push its intake against one.') + (s.block ? ' Has a ball blocker (B) that rises to 28.9 in, inside the 18 × 24 × 29 in FTC limit.' : '') + (s.lift ? ' Can put balls in flowers: F for pollen, G for nectar.' + (s.takes === 'pollen' ? ' Owning a flower takes nectar, so set the intake to Both to score there.' : '') : ' Cannot put balls in flowers.') + (s.fixed && s.can ? ` Its fixed shooter launches out of the ${s.face < 0 ? 'back' : 'front'} and scores from ${s.near} to ${s.far} in away${p.hood === 'auto' ? ', changing its launch angle to suit' : ''}.` : '') + (s.can ? '' : ' Its shooter cannot reach the hive as set up now.');
+  $('about').textContent = ABOUT[r.base] + ' ' + (s.takes === 'both' ? 'Picks up pollen and nectar.' : s.takes === 'pollen' ? 'Its floor intake takes pollen only.' : 'Its floor intake takes nectar only.') + (s.two ? ' Dual turret: the yellow one launches pollen, the red or blue one launches nectar.' + (s.takes === 'both' ? '' : ' Set the floor intake to Both to use the two of them.') : '') + (s.quad ? ' Quad intake: collects from all four sides.' : '') + (s.opp ? ' Also grabs the other alliance’s nectar.' : '') + (s.mech ? ' Its flower mech pulls pollen out of flowers.' : s.takes === 'nectar' ? ' No flower mech.' : ' No flower mech, so it pulls pollen out of flowers slowly: push its intake against one.') + (s.block ? ' Has a ball blocker (B) that rises to 28.9 in, inside the 18 × 24 × 29 in FTC limit.' : '') + (s.lift ? ' Can put balls in flowers: F for pollen, G for nectar.' + (s.takes === 'pollen' ? ' Owning a flower takes nectar, so set the intake to Both to score there.' : '') : ' Cannot put balls in flowers.') + (s.fixed && s.can ? ` Its fixed shooter launches out of the ${s.face < 0 ? 'back' : 'front'} and scores from ${s.near} to ${s.far} in away${p.hood === 'auto' ? ', changing its launch angle to suit' : ''}.` : '') + (s.can ? '' : ' Its shooter cannot reach the hive as set up now.');
 }
 function showRobots() {
   const box = $('bots'), cur = robot(); cfg.bot = cur.id; box.textContent = '';
@@ -579,7 +769,7 @@ const takeSeat = sit => { document.body.classList.toggle('sit', sit); if (sit ==
 const setMute = () => { mute = !mute; $('bmute').textContent = mute ? 'Sound off' : 'Sound on'; if (mute) hush(); };
 const setPause = p => { if (!playing || ended) return; if (mp.on) { $('ptitle').textContent = 'Match menu'; $('restart').hidden = !mp.host; $('restart').textContent = mp.tour ? 'Stop this match without a score' : 'End match, back to lobby'; $('quit').textContent = mp.tour ? 'Leave tournament' : 'Leave match'; pauseOpen = p; $('pause').hidden = !p; keys.clear(); return; } $('ptitle').textContent = 'Paused'; $('restart').hidden = false; $('restart').textContent = 'Restart'; $('quit').textContent = 'Back to setup'; pauseOpen = paused = p; $('pause').hidden = !p; keys.clear(); if (p) hush(); };
 let pauseOpen = false, at = 'home';
-const screen = n => { if (at !== n) $(n).scrollTop = 0; at = n; for (const k of ['home', 'menu', 'mp']) $(k).hidden = k !== n; if (n !== 'mp') { $('menu').classList.toggle('forMp', !!mp.code); syncKnobs(); drawStart(); } $('go').textContent = mp.code ? 'Done' : 'Start'; $('mhome').textContent = mp.code ? 'Back to lobby' : 'Back to home'; };
+const screen = n => { if (at !== n) $(n).scrollTop = 0; at = n; for (const k of ['home', 'menu', 'mp']) $(k).hidden = k !== n; if (n !== 'mp') { $('menu').classList.toggle('forMp', !!mp.code); syncKnobs(); drawStart(); } $('go').textContent = $('go2').textContent = mp.code ? 'Done' : 'Start'; $('mhome').textContent = mp.code ? 'Back to lobby' : 'Back to home'; };
 const demo = n => { hush(); pauseOpen = false; if (playing && !ended && !watching && sim.o.mode === 'match' && sim.live() && !mp.on) cue('foghorn'); playing = false;   // match stopped
   ended = false; paused = false; $('hud').hidden = $('pause').hidden = $('end').hidden = true; screen(typeof n === 'string' ? n : at); $('toast').textContent = ''; bestLine(); watching = false; load({ allAI: true, level: 1, seed: (Math.random() * 1e6 | 0) + 1 }); sim.start(); };
 // Your robot rehearses its autonomous period before the match and keeps the best plan. Gives up after a few seconds with the best so far.
@@ -601,7 +791,7 @@ const play = async watch => {
   const R = robot(); watching = !!(watch && watch.opts);
   if (watching) lastRun = watch.opts;
   const o = watching ? null : { bot: R.base, params: params(R), mode: cfg.mode === 'timed' ? 'match' : cfg.mode, solo: cfg.mode === 'timed', alliance: cfg.alliance, level: +cfg.level, cpu: cfg.cpu, autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, stock: cfg.stock === 'on', seed: (Math.random() * 1e6 | 0) + 1 };
-  if (o && cfg.mode !== 'practice' && cfg.autop === 'run') { const B = ['go', 'again', 'restart'].map($), T = B.map(b => b.textContent); planning = true; B.forEach(b => { b.disabled = true; b.textContent = 'Rehearsing auto'; }); const was = $('menu').hidden; try { Object.assign(o, await rehearse(o)); } finally { planning = false; B.forEach((b, i) => { b.disabled = false; b.textContent = T[i]; }); } if ($('menu').hidden !== was) return; }   // left the screen while it was thinking
+  if (o && cfg.mode !== 'practice' && cfg.autop === 'run') { const B = ['go', 'go2', 'again', 'restart'].map($), T = B.map(b => b.textContent); planning = true; B.forEach(b => { b.disabled = true; b.textContent = 'Rehearsing auto'; }); const was = $('menu').hidden; try { Object.assign(o, await rehearse(o)); } finally { planning = false; B.forEach((b, i) => { b.disabled = false; b.textContent = T[i]; }); } if ($('menu').hidden !== was) return; }   // left the screen while it was thinking
   load({ ...(watching ? watch.opts : o), model: R.model, col: colOf(R) });
   playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
   takeSeat(false); hush(); sim.start(); if (!watching && cfg.mode !== 'practice') gradeStart(); toast(watching ? 'Perfect driver, alone on the field' : cfg.mode !== 'practice' ? (cfg.autop === 'run' ? 'Auto: your robot runs its own program' : cfg.autop === 'drive' ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds') : 'Free practice: no clock', 'h');
@@ -650,7 +840,7 @@ function results(high) { // laid out like the results screen shown at FTC events
 }
 // ---- grades ---- each alliance's points, without fouls, against the best its two robots could do together with perfect drivers. That best is worked out
 // in the background during the match and remembered.
-const PERFECT = 'biobuzz-perfect-5', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: r.s.base, params: BB.CPU, startAt: null }; });
+const PERFECT = 'biobuzz-perfect-6', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: r.s.base, params: BB.CPU, startAt: null }; });
 let par = { key: '', ws: [], red: null, blue: null };
 function gradeStart() {
   const stock = !!sim.o.stock, jobs = ['red', 'blue'].map(a => ({ a, team: squad(a) })).filter(j => j.team.some(Boolean)); for (const j of jobs) j.key = SIMJS + JSON.stringify([j.a, j.team, stock]); const key = jobs.map(j => j.key).join('|'); if (par.key === key) return;
@@ -707,14 +897,22 @@ function hud() {
     const h = sim.hives.find(h => h.a === a), el = $('hv-' + a), st = h.stable; let n = 0, g = 0;
     for (const b of sim.balls) if (b.st === 'free' && b.y > 28) { const q = sim.cellOf(b); if (q && q.h === h) { if (q.s === st) n++; g += q.s * st * BB.LOAD[b.kind]; } }
     const pc = clamp(Math.floor(g / BB.TIP_LOAD * 100), 0, 100), tip = !!h.go;
-    el.style.order = a === sim.o.alliance ? 0 : 1; set(el.children[1], n + (n === 1 ? ' ball' : ' balls')); set(el.children[2], tip ? 'Tipping' : pc + '%'); el.lastChild.firstChild.style.width = (tip ? 100 : pc) + '%';
+    el.style.order = a === sim.o.alliance ? 0 : 1; set(el.children[1], tip ? 'Tipping' : pc + '%'); set(el.children[2], n + (n === 1 ? ' ball' : ' balls')); el.classList.toggle('near', tip || pc >= 80); el.classList.toggle('tip', tip); el.lastChild.firstChild.style.width = (tip ? 100 : pc) + '%';
   }
   let m = watching ? 'Perfect driver' : r.status; if (!m && sim.selfRun(r)) m = 'Autonomous program running'; else if (!m && sim.phase === 'trans') m = 'Waiting for teleop'; else if (!m && cfg.aim === 'manual' && !r.s.fixed) m = 'Launch speed ' + Math.round(r.power / 12 * 10) / 10 + ' ft/s'; else if (!m && r.held.length) m = r.sol && r.sol.ok ? (sim.o.playerFire && sim.o.autoAim ? 'In range, Space shoots now' : r.s.fixed ? 'In the launch spot, hold Space' : 'Launcher locked on') : r.sol ? r.sol.why : ''; else if (!m) m = intakeOn ? 'Intake running, collect balls' : 'Intake is off (T)';
   $('msg').textContent = mp.on && mp.lost() || m;
 }
 let last = performance.now(), acc = 0, tick = 0;
+// On a slow device, draw fewer pixels: late frames feel like slow controls. If that does not help, go back to full sharpness.
+const FULL = Math.min(devicePixelRatio, 2), speed = { ms: [], sharp: FULL, was: 0, wait: 0 };
+function pace(ms) {
+  if (!playing || paused || document.hidden || ms > 400) { speed.ms.length = 0; return; } speed.ms.push(ms); if (speed.ms.length < 75) return; const mid = speed.ms.sort((a, b) => a - b)[37]; speed.ms = []; if (speed.wait-- > 0) return;
+  const set = v => { speed.sharp = v; gl.setPixelRatio(v); fit(); };
+  if (speed.was) { if (mid > speed.was * 0.9) { set(speed.back); speed.was = 0; speed.wait = Infinity; return; } speed.was = 0; }
+  if (mid > 21 && speed.sharp > 0.75) { speed.was = mid; speed.back = speed.sharp; set(Math.max(0.75, speed.sharp * 0.72)); speed.wait = 1; }
+}
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(0.06, (now - last) / 1000); last = now;
+  requestAnimationFrame(frame); pace(now - last); pad.poll(now); const dt = Math.min(0.06, (now - last) / 1000); last = now;
   if (mp.on) mp.tick(dt, now); else if (!paused) { acc += dt; const inp = playing ? input() : null; while (acc >= 1 / 120) { sim.step(inp); acc -= 1 / 120; } events(); }
   if (!playing && sim.phase === 'done') demo(); if (playing && tick++ % 3 === 0) hud(); draw(paused ? 0 : dt);
 }

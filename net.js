@@ -12,7 +12,7 @@ function pack(sim) { // returns { b: base64 field, s: status lines }
   b8(sim.robots.length);
   for (const r of sim.robots) {
     b8(r.seat); pos(r.x); pos(r.z); ang(r.h); ang(r.tur); unit((r.hood || 1) / 2); unit(r.arm); unit(r.lift); unit(r.spin); unit(r.pull || 0); b8(r.intake + 1); b8((r.w + 16) * 7.9); b16(r.shots);
-    b8((r.left ? 1 : 0) + (r.parked ? 2 : 0) + (r.sol && r.sol.ok ? 4 : 0) + (r.ai ? 8 : 0) + (r.wall > 0.5 ? 16 : 0)); b8(r.held.length); for (const b of r.held) b8(b.id);
+    b8((r.left ? 1 : 0) + (r.parked ? 2 : 0) + (r.sol && r.sol.ok ? 4 : 0) + (r.ai ? 8 : 0) + (r.wall > 0.5 ? 16 : 0) + (r.s.two ? 32 : 0)); b8(r.held.length); for (const b of r.held) b8(b.id); if (r.s.two) { ang(r.tur2 || 0); unit((r.hood2 || 1) / 2); }
   }
   b8(sim.balls.length);
   for (const b of sim.balls) { b8(STATE.indexOf(b.st) + 4 * COL.indexOf(b.col)); if (b.st === 'free' || b.st === 'flower') { pos(b.x); pos(b.z); b16((b.y + 5) * 200); } }
@@ -26,7 +26,7 @@ function unpack(m) { // throws on a damaged message
   for (const a of ['red', 'blue']) { const q = o.score[a] = {}; for (const k of SCORE) q[k] = b16(); }
   for (let k = b8(); k > 0; k--) {
     const r = { seat: b8(), x: pos(), z: pos(), h: ang(), tur: ang(), hood: unit() * 2, arm: unit(), lift: unit(), spin: unit(), pull: unit(), intake: b8() - 1, w: b8() / 7.9 - 16, shots: b16() }, f = b8();
-    r.left = !!(f & 1); r.parked = !!(f & 2); r.ok = !!(f & 4); r.ai = !!(f & 8); r.up = !!(f & 16); r.held = []; for (let q = b8(); q > 0; q--) r.held.push(b8()); const s = m.s && m.s[o.robots.length]; r.status = typeof s === 'string' ? s.slice(0, 80) : ''; o.robots.push(r);
+    r.left = !!(f & 1); r.parked = !!(f & 2); r.ok = !!(f & 4); r.ai = !!(f & 8); r.up = !!(f & 16); r.held = []; for (let q = b8(); q > 0; q--) r.held.push(b8()); if (f & 32) { r.tur2 = ang(); r.hood2 = unit() * 2; } const s = m.s && m.s[o.robots.length]; r.status = typeof s === 'string' ? s.slice(0, 80) : ''; o.robots.push(r);
   }
   for (let k = b8(); k > 0; k--) { const f = b8(), st = STATE[f & 3], b = { st, col: COL[f >> 2] || 'yellow' }; if (st === 'free' || st === 'flower') { b.x = pos(); b.z = pos(); b.y = b16() / 200 - 5; } o.balls.push(b); }
   return o;
@@ -44,7 +44,7 @@ function show(sim, A, B, k, dt) { // draw the moment k of the way from message A
   });
   for (const q of B.robots) {
     const r = sim.robots.find(o => o.seat === q.seat), p = A.robots.find(o => o.seat === q.seat) || q; if (!r) continue; const x = mix(p.x, q.x, k), z = mix(p.z, q.z, k);
-    if (dt > 0) { r.vx = lim((x - r.x) / dt, -200, 200); r.vz = lim((z - r.z) / dt, -200, 200); } r.x = x; r.z = z; r.h = turn(p.h, q.h, k); r.tur = turn(p.tur, q.tur, k);
+    if (dt > 0) { r.vx = lim((x - r.x) / dt, -200, 200); r.vz = lim((z - r.z) / dt, -200, 200); } r.x = x; r.z = z; r.h = turn(p.h, q.h, k); r.tur = turn(p.tur, q.tur, k); if (q.tur2 !== undefined) { r.tur2 = turn(p.tur2 === undefined ? q.tur2 : p.tur2, q.tur2, k); r.hood2 = q.hood2; }
     for (const f of ['hood', 'arm', 'lift', 'spin', 'pull', 'w']) r[f] = mix(p[f], q[f], k); r.wall = lim((r.wall || 0) + (q.up ? 4 : -4) * dt, 0, 1); r.intake = q.intake; r.shots = q.shots; r.left = q.left; r.parked = q.parked; r.ai = q.ai;
     r.held = q.held.map(id => sim.balls[id]).filter(Boolean); r.sol = q.ok ? { ok: true } : q.status[0] === '~' ? { why: q.status.slice(1) } : null; r.status = q.status[0] === '~' ? '' : q.status;
   }
@@ -52,7 +52,7 @@ function show(sim, A, B, k, dt) { // draw the moment k of the way from message A
 // A guest's own robot moves the moment they push the stick. The host still decides where it really is: each host message says which of our
 // controls it had used, so the difference from where we thought we were at that moment is pulled in gently.
 class Ghost {
-  constructor(r) { Object.assign(this, { s: r.s, x: r.x, z: r.z, h: r.h, vx: 0, vz: 0, w: 0, past: [], sent: new Map() }); }
+  constructor(r) { Object.assign(this, { s: r.s, quick: true, x: r.x, z: r.z, h: r.h, vx: 0, vz: 0, w: 0, past: [], sent: new Map() }); }
   step(sim, c, dt, now, real) { // c: this moment's controls; real: the host's robot as drawn, for the moves the host makes by itself
     c = { ...c }; if (c.world) { const a = Math.cos(this.h), b = Math.sin(this.h), x = c.f, z = c.s; c.f = x * a + z * b; c.s = -x * b + z * a; }
     const e = 1 - Math.exp(-9 * dt), aim = c.shoot && this.s.fixed && this.s.align && real.held.length, put = (c.placeP || c.placeN) && this.s.lift;
