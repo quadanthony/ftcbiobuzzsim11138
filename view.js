@@ -488,12 +488,30 @@ function events() {
   }
   sim.events.length = 0;
 }
+const RI = { cup: '<path fill="currentColor" d="M6 3h12v2h4v3c0 2.600-1.900 4.600-4.400 4.900A6 6 0 0 1 13.300 15.800V18H17v3H7v-3h3.700v-2.200A6 6 0 0 1 6.400 12.900C3.900 12.600 2 10.600 2 8V5h4zm0 4H4v1c0 1.300.8 2.400 2 2.800zm12 0v3.800c1.200-.4 2-1.500 2-2.800V7z"/>',
+  bot: '<path fill="currentColor" fill-rule="evenodd" d="M11 2h2v4h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4zM8.500 9.500v3h2.500v-3zm4.500 0v3h2.500v-3zM8 15.500V17h8v-1.500zM1.500 10H4v6H1.500zM20 10h2.500v6H20z"/>',
+  hive: n => `<path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M2.500 10.500 12 4l9.500 6.500V20h-19z"/><text x="12" y="18" text-anchor="middle" font-size="10" font-weight="900" font-family="Roboto,Arial" fill="currentColor">${n}</text>` };
+const pic = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+let details = false;
+function results(high) { // laid out like the results screen shown at FTC events
+  const S = sim.score, d = S.red.total - S.blue.total;
+  for (const [a, k, i, up] of [['red', 'r', 0, d > 0], ['blue', 'b', 1, d < 0]]) {
+    const s = S[a], win = $('rw' + k), on = !watching ? up || !d : a === sim.o.alliance; win.className = 'side ' + a + (on ? ' win' : ''); win.innerHTML = on ? `<div>${pic(RI.cup)}<span>${watching ? 'PERFECT RUN' : d ? 'WINNER' : 'TIE'}</span></div>` : '';
+    $('rsc').children[i].lastChild.textContent = s.total; const h = $('rhs').children[i]; h.className = high && a === sim.o.alliance ? 'hi' : ''; h.textContent = h.className ? '★ Your High Score ★' : '';
+    const box = $('rt' + k); box.textContent = ''; // team numbers can come from other players, so they are set as plain text
+    for (const r of sim.robots.filter(r => r.a === a)) { const q = document.createElement('div'); q.innerHTML = `<span>${pic(RI.bot)}<u style="text-decoration:none"></u></span><em>SHOTS</em><b></b>`; q.querySelector('u').textContent = teamOf(r) || 'Robot'; q.lastChild.textContent = r.shots; box.append(q); }
+    const p = s.rp, L = [['cup', p.result > 0, 'Tie or win'], ['cup', p.result > 1, 'Win'], ['cup', p.result > 2, 'Win'], ['bot', p.swarm, 'Swarm: 16 points from leaving and parking'], [1, p.p1, 'Pollinator 1: 4 hive tips'], [2, p.p2, 'Pollinator 2: 7 hive tips']];
+    $('rr' + k).innerHTML = '<p>Ranking Points</p>' + L.map(([n, got, t]) => `<i class="${got ? 'on' : ''}" role="img" title="${t}" aria-label="${t}, ${got ? 'earned' : 'not earned'}">${pic(n === 1 || n === 2 ? RI.hive(n) : RI[n])}</i>`).join('');
+  }
+  const rows = [['Leave & Park', s => s.leave + s.autoPark + s.park, [['Leaving the wall', s => s.leave], ['Auto park', s => s.autoPark], ['Final park', s => s.park]]], ['Hive', s => (s.autoTips + s.teleTips) * 20 + s.cell, [['Auto tips', s => s.autoTips * 20], ['Teleop tips', s => s.teleTips * 20], ['Left in raised cell', s => s.cell]]], ['Flower', s => s.flower + s.bottom, [['Balls in owned flowers', s => s.flower], ['Bottom nectar bonus', s => s.bottom]]], ['Garden', s => s.garden, []], ['Foul', s => s.fouls, []]], tr = (c, n, f) => `<tr class="${c}"><td>${f(S.red)}</td><th scope="row">${n.replace('&', '&amp;')}</th><td>${f(S.blue)}</td></tr>`;
+  $('etab').innerHTML = rows.map(([n, f, sub]) => `<tbody>${tr('', n, f)}${details ? sub.map(([m, g]) => tr('sub', m, g)).join('') : ''}</tbody>`).join(''); $('bdet').textContent = details ? 'Hide details' : 'Details'; $('bdet').setAttribute('aria-expanded', details);
+}
+let wasHigh = false; $('bdet').onclick = () => { details = !details; $('end').classList.toggle('more', details); results(wasHigh); };
 function finish() {
-  ended = true; const S = sim.score, a = sim.o.alliance, o = BB.other(a), w = S[a].total - S[o].total; if (!watching && !mp.on) { cfg.best = Math.max(cfg.best || 0, S[a].total); save(); }
-  $('et').textContent = watching ? 'Perfect run: ' + S[a].total : w > 0 ? 'Your alliance wins' : w < 0 ? NAME[o] + ' wins this one' : 'Tie match';
-  const rows = [['Leave and auto park', s => s.leave + s.autoPark], ['Auto hive tips', s => s.autoTips * 20], ['Teleop hive tips', s => s.teleTips * 20], ['Left in raised cell', s => s.cell], ['Owned flowers', s => s.flower], ['Bottom nectar bonus', s => s.bottom], ['Garden', s => s.garden], ['Final park', s => s.park], ['Opponent fouls', s => s.fouls]];
-  $('etab').innerHTML = `<tr><th></th><th>Red</th><th>Blue</th></tr>` + rows.map(([n, f]) => `<tr><td>${n}</td><td>${f(S.red)}</td><td>${f(S.blue)}</td></tr>`).join('') + `<tr class="t"><td>Score</td><td>${S.red.total}</td><td>${S.blue.total}</td></tr><tr><td>Ranking points</td><td>${S.red.rp.total}</td><td>${S.blue.rp.total}</td></tr>`;
-  const r = S[a].rp; $('efoul').textContent = `Your ranking points: result ${r.result}, Swarm ${r.swarm}, Pollinator 1 ${r.p1}, Pollinator 2 ${r.p2}. You launched ${sim.me.shots} balls.`; if (watching) $('efoul').textContent = `The perfect driver launched ${sim.me.shots} balls with nobody else on the field.`; $('again').hidden = mp.on && !mp.host; $('again').textContent = mp.on ? 'Back to the lobby' : 'Play again'; $('quit2').textContent = mp.on ? 'Leave match' : 'Back to setup'; if (mp.on && !mp.host) $('efoul').textContent += ' The host can take everyone back to the lobby for another match.'; $('end').hidden = false;
+  ended = true; const S = sim.score, a = sim.o.alliance; wasHigh = !watching && !mp.on && S[a].total > (cfg.best || 0); if (!watching && !mp.on) { cfg.best = Math.max(cfg.best || 0, S[a].total); cfg.played = (cfg.played || 0) + 1; save(); }
+  $('et').textContent = watching ? 'Best Possible Score' : mp.on ? 'Online Match' : 'Match ' + cfg.played; results(wasHigh);
+  $('efoul').textContent = watching ? 'The perfect driver had the field alone.' : mp.on && !mp.host ? 'The host can take everyone back to the lobby.' : mp.watch && mp.on ? 'You watched this match.' : `You were on the ${a} alliance.`;
+  $('again').hidden = mp.on && !mp.host; $('again').textContent = mp.on ? 'Back to lobby' : watching ? 'Watch again' : 'Play again'; $('quit2').textContent = mp.on ? 'Leave match' : 'Back to setup'; $('end').hidden = false; $('end').scrollTop = 0;
 }
 // ---- scorebug, laid out like the FTC event stream: alliance panels, team numbers, scores, clock ----
 const ICO = { hive: '<path d="M3 11 12 4l9 7v9H3z"/>', lock: '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><path d="M5 11h14v9H5z"/><path d="M12 14v3"/>', bot: '<path d="M5 8h14v10H5zM12 8V4M2 11v4M22 11v4M8 21h8"/><path d="M9 12v1.5M15 12v1.5"/>', pad: '<path d="M7 7h10a5 5 0 0 1 5 5.500c0 5-3 6-5 3.500l-1-1H8l-1 1c-2 2.500-5 1.500-5-3.500A5 5 0 0 1 7 7z"/><path d="M7.500 10v3M6 11.500h3M16 11.500h.5"/>' };
