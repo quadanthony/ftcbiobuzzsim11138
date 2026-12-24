@@ -123,7 +123,7 @@ const startPose = (s, a, start) => {
   return a === 'red' ? p : { x: -p.x, z: -p.z, h: wrap(p.h + Math.PI) };
 };
 // Unlimited balls: how many of each colour are kept loose on the tiles, and the most balls outside robots (an online match has to fit the field in one message)
-const STOCK = { yellow: 24, red: 6, blue: 6 }, MOST = 110;
+const STOCK = { yellow: 60, red: 14, blue: 14 }, MOST = 180;
 const SEAT = { bot: 'turret', params: {}, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, startAt: null, plan: null, rush: 0, flowerAt: 42 };
 class Sim {
   constructor(o = {}) {
@@ -178,7 +178,7 @@ class Sim {
       }
     }
     this.me = this.robots.find(r => r.me) || this.robots[0];
-    if (this.o.stock) for (let i = 0; i < 80; i++) this.restock(true);
+    if (this.o.stock) for (let i = 0; i < 200; i++) this.restock(true);
   }
   // Unlimited balls: put one ball of the scarcest colour back on open tiles, away from robots, gardens and the hive frame, so nobody scores from it
   restock(still) {
@@ -192,10 +192,10 @@ class Sim {
     }
   }
   stockStep(dt) {
-    if ((this.stockT = (this.stockT || 0) - dt) <= 0) { this.stockT = 0.12; this.restock(); }
+    if ((this.stockT = (this.stockT || 0) - dt) <= 0) { this.stockT = 0.04; this.restock(); }
     for (const f of this.flowers) { // flowers refill from the top until someone claims them with nectar
-      if (f.stack.length >= 4 || f.stack.some(b => b.kind === 'nectar') || this.balls.length >= 250) { f.wait = 1; continue; }
-      if ((f.wait = (f.wait === undefined ? 1 : f.wait) - dt) > 0) continue; f.wait = 0.6;
+      if (f.stack.length >= 4 || f.stack.some(b => b.kind === 'nectar') || this.balls.length >= 250) { f.wait = 0.4; continue; }
+      if ((f.wait = (f.wait === undefined ? 1 : f.wait) - dt) > 0) continue; f.wait = 0.25;
       const b = this.ball('pollen', 'yellow', f.x, RING_TOP + 3, f.z); b.st = 'flower'; f.stack.push(b); this.settle(f);
     }
   }
