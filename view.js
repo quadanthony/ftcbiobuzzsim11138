@@ -49,18 +49,53 @@ const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width =
     for (const a of [0.8, 2.35, 3.93, 5.5]) rod([2.55 * Math.cos(a), 4.2, 2.55 * Math.sin(a)], [2.55 * Math.cos(a), 21.2, 2.55 * Math.sin(a)], 0.42, M.green, g);
     box(0.8, 4, 1.4, M.alu, -2.1, 2, 0, g); const b = mesh(new T.CylinderGeometry(2.6, 2.6, 1.25, 20, 1, true, Math.PI, Math.PI), mat(0xe39a22, { side: T.DoubleSide }), 0, 22, 0, g);
   }
+  // blocky people: 1 unit = one arm width, feet at 0, facing +z. The crowd is instanced, the drivers and referees are small groups
+  const face = tex(256, 256, (g, w) => {
+    const ln = (width, ...p) => { g.lineWidth = width; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 4) g.quadraticCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3]); g.stroke(); };
+    g.clearRect(0, 0, w, w); g.strokeStyle = g.fillStyle = '#17120f'; g.lineCap = g.lineJoin = 'round';
+    for (const k of [0, 1]) {
+      g.save(); if (k) { g.translate(w, 0); g.scale(-1, 1); }
+      g.beginPath(); g.moveTo(34, 74); g.quadraticCurveTo(66, 44, 114, 78); g.lineTo(110, 94); g.quadraticCurveTo(70, 68, 38, 88); g.fill(); // heavy eyebrow
+      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(80, 112, 23, 15, 0, 0, 7); g.fill(); g.lineWidth = 5; g.stroke(); g.fillStyle = '#17120f'; ln(8, 55, 106, 80, 88, 106, 108);
+      g.beginPath(); g.arc(85, 112, 11, 0, 7); g.fill(); ln(4, 62, 136, 80, 144, 98, 136); ln(5, 46, 150, 58, 172, 50, 194); g.restore();
+    }
+    g.fillStyle = '#fff'; for (const x of [89, 175]) { g.beginPath(); g.arc(x, 108, 4, 0, 7); g.fill(); }
+    ln(5, 118, 126, 106, 158, 126, 158, 134, 160, 142, 155); // nose
+    ln(9, 74, 184, 128, 216, 184, 176); ln(6, 178, 168, 190, 172, 190, 184); ln(5, 108, 218, 128, 226, 148, 217); ln(5, 128, 236, 131, 242, 128, 250); // smirk and chin
+  });
+  const join = L => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const v = []; for (const g of L) v.push(...g.toNonIndexed().attributes[k].array); o.setAttribute(k, new T.Float32BufferAttribute(v, k === 'uv' ? 2 : 3)); } return o; };
+  const bx = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z), turn = (y, ...p) => new T.LatheGeometry(p.map(q => new T.Vector2(...q)), 16).translate(0, y, 0);
+  const P = {
+    legs: join([bx(0.97, 2, 0.98, -0.5, 1, 0), bx(0.97, 2, 0.98, 0.5, 1, 0)]), torso: bx(2, 2, 1, 0, 3, 0), arm: bx(0.97, 2, 0.98, 0, -0.5, 0), // the arm turns at the shoulder
+    head: turn(4, [0, 0], [0.45, 0], [0.58, 0.05], [0.63, 0.18], [0.63, 1.02], [0.58, 1.15], [0.45, 1.2], [0, 1.2]), face: new T.CylinderGeometry(0.64, 0.64, 1.1, 14, 1, true, -0.86, 1.72).translate(0, 4.6, 0),
+    hair: join([turn(0, [0.66, 0], [0.7, 0.12], [0.67, 0.3], [0.5, 0.42], [0, 0.45]).rotateX(-0.12).translate(0, 4.95, -0.04), bx(1.12, 0.75, 0.3, 0, 4.72, -0.52)]),
+    cap: join([turn(4.98, [0.67, 0], [0.67, 0.16], [0.5, 0.36], [0, 0.42]), bx(0.95, 0.07, 0.6, 0, 5.02, 0.82)]),
+  };
+  const faceM = mat(0xffffff, { map: face, transparent: true, depthWrite: false, roughness: 0.6 }), sk = [0xf5cd30, 0xe0b18e, 0xa9714b, 0x6b452d, 0xf0c9a6], hr = [0x1d1814, 0x4a2c17, 0x8a5a2b, 0xd0a24a];
+  const cl = [0x0d69ac, 0xc4281c, 0x26282e, 0x4b974b, 0xf2f3f3, 0xda8541, 0x6b327c, 0x3b5a7a], pt = [0xa4bd47, 0x26282e, 0x1f3a5f, 0x635f62, 0x5a4632];
   // crowd, referees, far wall
-  const N = 420, body = new T.InstancedMesh(new T.CylinderGeometry(6, 8, 26, 7), mat(0xffffff, { roughness: 0.95 }), N), head = new T.InstancedMesh(new T.SphereGeometry(4.6, 10, 8), mat(0xffffff, { roughness: 0.9 }), N), m4 = new T.Matrix4(), c = new T.Color();
-  const cl = [0x26282e, 0x3b5a7a, 0xd8b04a, 0x8c3b34, 0x5e6b52, 0xd9d4c8, 0x44465c], sk = [0xe0b18e, 0xa9714b, 0x6b452d, 0xf0c9a6];
-  for (let i = 0; i < N; i++) {
-    const side = i % 3, row = (i / 3 | 0) % 5, k = (i / 15 | 0) - 14, j = (Math.sin(i * 91.7) * 4), d = 190 + row * 24, y = 12 + row * 13; let x = k * 17 + j, z = side === 0 ? d : -d; if (side === 2) { z = (k < 0 ? -1 : 1) * (d + 5); x += 8; }
-    m4.makeTranslation(x, y, z); body.setMatrixAt(i, m4); body.setColorAt(i, c.setHex(cl[(i * 5 + (i / 7 | 0)) % 7]).convertSRGBToLinear()); m4.makeTranslation(x, y + 18, z); head.setMatrixAt(i, m4); head.setColorAt(i, c.setHex(sk[(i * 5 + (i / 4 | 0)) % 4]).convertSRGBToLinear());
+  {
+    const N = 200, white = mat(0xffffff, { roughness: 0.8 }), I = {}, m4 = new T.Matrix4(), m = new T.Matrix4(), c = new T.Color(), none = new T.Matrix4().makeScale(0, 0, 0), o = new T.Object3D(), rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, pick = (a, v) => a[v * a.length | 0];
+    for (const k in P) { I[k] = new T.InstancedMesh(P[k], k === 'face' ? faceM : white, k === 'arm' ? N * 2 : N); I[k].frustumCulled = false; scene.add(I[k]); }
+    const put = (k, i, mx, col) => { I[k].setMatrixAt(i, mx); if (col !== undefined) I[k].setColorAt(i, c.setHex(col).convertSRGBToLinear()); };
+    for (let i = 0; i < N; i++) {
+      const s = i % 2 ? -1 : 1, row = (i >> 1) % 5, k = (i / 10 | 0) - 9.5, skin = pick(sk, rnd(i, 1)), shirt = pick(cl, rnd(i, 2)), hat = rnd(i, 3), up = rnd(i, 4);
+      o.position.set(k * 25.5 + (row % 2 ? 5 : -5) + rnd(i, 5) * 3, row * 13 - 1.5, s * (190 + row * 24)); o.rotation.set(0, Math.atan2(-o.position.x * 0.5, -o.position.z), 0); o.scale.setScalar(5.7 + rnd(i, 6) * 0.5); o.updateMatrix(); m4.copy(o.matrix);
+      put('legs', i, m4, pick(pt, rnd(i, 7))); put('torso', i, m4, shirt); put('head', i, m4, skin); put('face', i, m4);
+      put('hair', i, hat < 0.55 ? m4 : none, pick(hr, rnd(i, 8))); put('cap', i, hat > 0.7 ? m4 : none, pick(cl, rnd(i, 9)));
+      for (const h of [0, 1]) { const lift = up > 0.8 || (up > 0.6 && h) ? Math.PI - 0.25 : (rnd(i, 10 + h) - 0.5) * 0.5; m.makeRotationX(-lift).setPosition(h ? 1.5 : -1.5, 3.5, 0).premultiply(m4); put('arm', i * 2 + h, m, skin); }
+    }
   }
-  scene.add(body, head);
   for (const s of [-1, 1]) { for (let r = 0; r < 5; r++) box(520, 13, 24, mat(0x8b8475), 0, r * 13 - 8, s * (190 + r * 24), scene, false); box(900, 220, 4, mat(0xa79f8d), 0, 100, s * 330, scene, false); box(4, 220, 700, mat(0xb1a996), s * 420, 100, 0, scene, false); }
-  const person = (x, z, shirt) => { const g = new T.Group(); mesh(new T.CylinderGeometry(4.5, 3.5, 32, 10), M.dark, 0, 16, 0, g); mesh(new T.CylinderGeometry(5.5, 6.5, 24, 12), mat(shirt), 0, 43, 0, g); mesh(new T.SphereGeometry(4.4, 14, 12), mat(sk[Math.abs(x + z) % 4 | 0]), 0, 60, 0, g); g.position.set(x, 0, z); scene.add(g); return g; };
-  window.crew = { red: [person(-96, -34, RED), person(-98, 36, RED)], blue: [person(96, -36, BLUE), person(98, 34, BLUE)] };
-  person(-40, -96, 0xf2f2f2); person(52, -98, 0xf2f2f2);
+  const person = (x, z, shirt, i, pad) => {
+    const g = new T.Group(), skin = mat(sk[i % 5]), add = (k, m) => mesh(P[k], m, 0, 0, 0, g); g.position.set(x, 0, z); g.rotation.y = pad ? (x < 0 ? 1 : -1) * Math.PI / 2 : 0; g.scale.setScalar(10.5); scene.add(g);
+    add('legs', M.dark); add('torso', mat(shirt)); add('head', skin); add('face', faceM).castShadow = false; add(i % 2 ? 'hair' : 'cap', mat(i % 2 ? hr[i % 4] : pad ? shirt : 0x1b1b1d));
+    for (const s of [-1, 1]) { const a = mesh(P.arm, skin, s * 1.5, 3.5, 0, g); if (pad) a.rotation.set(-1.25, -s * 0.5, 0, 'YXZ'); }
+    if (pad) { box(1.4, 0.3, 0.7, M.black, 0, 3.2, 1.7, g); for (const s of [-1, 1]) mesh(new T.CylinderGeometry(0.13, 0.13, 0.2, 10), M.wheel, s * 0.35, 3.43, 1.7, g); } // drivers hold a gamepad
+    return g;
+  };
+  window.crew = { red: [person(-98, -34, RED, 0, 1), person(-100, 36, RED, 1, 1)], blue: [person(98, -36, BLUE, 2, 1), person(100, 34, BLUE, 3, 1)] };
+  person(-40, -96, 0xf2f2f2, 4); person(52, -98, 0xf2f2f2, 5);
 }
 
 // ---- moving parts ----
