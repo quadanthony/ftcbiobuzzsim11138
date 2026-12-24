@@ -80,29 +80,30 @@ const shotFor = (y, th, d) => { // th in radians, or 'auto' for a hood that pick
 // takes = floor intake; mech = drop-down flower arm, which only ever pulls pollen. range = shooting distance of a fixed shooter. pp and pn = pollen and nectar on board at the start.
 const ZONE = { min: 20, max: 104 };   // shooting area of a fixed shooter: inches from the opening
 const sideMax = d => d < 40 ? 1.15 : d < 50 ? 1.9 : 2.7;   // how far to the side a ball still drops in, found by test shots: wider from further out
-const LIMITS = { speed: [2, 9], turn: [60, 720], rate: [0.5, 8], acc: [10, 100], hop: [1, 24], pp: [0, 24], pn: [0, 24], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18] };
+const LIMITS = { speed: [2, 9], turn: [60, 720], rate: [0.5, 8], acc: [10, 100], accm: [10, 100], hop: [1, 24], pp: [0, 24], pn: [0, 24], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18] };
 const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'dual', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two', 'four'], move: ['yes', 'no'], hood: ['set', 'auto'], extra: ['show', 'hide'] };   // extra: whether an uploaded robot is drawn with the parts the game adds. Looks only
 const BASES = {
-  star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 1.9, acc: 75, hop: 4, pp: 4, pn: 0, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
-  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'four', speed: 7, turn: 330, rate: 3.7, acc: 90, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
+  star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 1.9, acc: 75, accm: 60, hop: 4, pp: 4, pn: 0, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
+  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'four', speed: 7, turn: 330, rate: 3.7, acc: 90, accm: 80, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
   // Measured from the team CAD: size, exit angle (77 degrees, out of the back), exit height, room for 4 pollen on the ramp. Speeds, range and rate are not in a CAD.
-  v1: { name: '11138 V1', back: 5.9, p: { takes: 'pollen', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, acc: 80, hop: 4, pp: 4, pn: 0, len: 16.1, wid: 13.4, iw: 9.3, angle: 77, range: 38, ly: 9 } },
+  v1: { name: '11138 V1', back: 5.9, p: { takes: 'pollen', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, acc: 80, accm: 70, hop: 4, pp: 4, pn: 0, len: 16.1, wid: 13.4, iw: 9.3, angle: 77, range: 38, ly: 9 } },
   // Measured from its CAD: size with the intakes folded, barrel 67.4 degrees and 15.7 in up over the middle, 2.96 in bore (pollen fits, nectar does not). Speeds, range and rate are guesses.
-  monster: { name: 'Intake Monster', back: 0, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'front', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'four', speed: 5.3, turn: 330, rate: 3.7, acc: 80, hop: 4, pp: 4, pn: 0, len: 17.2, wid: 16.5, iw: 13.2, angle: 67.4, range: 40, ly: 15.7 } },
-  cad: { name: 'Uploaded robot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'turret', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, acc: 85, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 13, angle: 72, range: 40, ly: 14 } },
+  monster: { name: 'Intake Monster', back: 0, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'front', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'four', speed: 5.3, turn: 330, rate: 3.7, acc: 80, accm: 70, hop: 4, pp: 4, pn: 0, len: 17.2, wid: 16.5, iw: 13.2, angle: 67.4, range: 40, ly: 15.7 } },
+  cad: { name: 'Uploaded robot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'turret', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, acc: 85, accm: 75, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 13, angle: 72, range: 40, ly: 14 } },
 };
 for (const k in BASES) BASES[k].p.extra = 'show';
 const cleanParams = (base, c = {}) => {
-  const d = (BASES[base] || BASES.turret).p, o = {}; c = c && typeof c === 'object' ? c : {};
+  const d = (BASES[base] || BASES.turret).p, o = {}; c = c && typeof c === 'object' ? c : {}; if (c.accm === undefined && c.acc) c = { ...c, accm: +c.acc - d.acc + d.accm };   // robots saved before there were two accuracies keep the same gap
   for (const k in CHOICES) o[k] = CHOICES[k].includes(c[k]) ? c[k] : d[k];
   for (const k in LIMITS) { const v = typeof c[k] === 'number' || typeof c[k] === 'string' && c[k] !== '' ? +c[k] : NaN; o[k] = clamp(Number.isFinite(v) ? v : d[k], ...LIMITS[k]); }
-  for (const k of ['hop', 'pp', 'pn', 'acc']) o[k] = Math.round(o[k]); o.iw = Math.min(o.iw, o.wid - 0.5); return o;
+  for (const k of ['hop', 'pp', 'pn', 'acc', 'accm']) o[k] = Math.round(o[k]); o.iw = Math.min(o.iw, o.wid - 0.5); return o;
 };
 // Online matches: only what the manual allows. At most 4 balls on board (G407), no opponent nectar (G408), exactly 4 pollen at the start (G304.G).
 const legal = p => ({ ...p, opp: 'no', hold: 'set', hop: Math.min(p.hop, 4), pp: 4, pn: 0 });
+const ROLL = 5;   // in/s: at least this fast is a shot on the move, with its own accuracy
 const DUAL = [-3.35, 3.1];   // a dual turret robot: how far to the side its pollen turret and its nectar turret sit
 const makeSpec = (base, c) => {
-  const p = cleanParams(base, c), B = BASES[base] || BASES.turret, s = { p, base, takes: p.takes, opp: p.opp === 'yes', mech: p.mech === 'yes', block: p.blocker === 'yes', fixed: p.shooter === 'fixed', two: p.shooter === 'dual', off: p.shooter === 'dual' ? DUAL.map(q => q * p.wid / B.p.wid) : [0, 0], face: p.face === 'front' ? 1 : -1, lift: p.lift === 'yes', hop: p.hold === 'all' ? 999 : p.hop, rate: p.rate, acc: p.acc / 100, ly: p.ly, h: Math.max(base === 'star' ? 12.1 : 14.5, p.ly - 2),
+  const p = cleanParams(base, c), B = BASES[base] || BASES.turret, s = { p, base, takes: p.takes, opp: p.opp === 'yes', mech: p.mech === 'yes', block: p.blocker === 'yes', fixed: p.shooter === 'fixed', two: p.shooter === 'dual', off: p.shooter === 'dual' ? DUAL.map(q => q * p.wid / B.p.wid) : [0, 0], face: p.face === 'front' ? 1 : -1, lift: p.lift === 'yes', hop: p.hold === 'all' ? 999 : p.hop, rate: p.rate, acc: p.acc / 100, accm: p.accm / 100, ly: p.ly, h: Math.max(base === 'star' ? 12.1 : 14.5, p.ly - 2),
     vf: p.speed * 12, vs: p.speed * 12 * 0.81, w: p.turn * Math.PI / 180 / 0.72, hl: p.len / 2, hw: p.wid / 2, iw: p.iw / 2, back: B.back * p.len / B.p.len, th: p.angle * Math.PI / 180, range: p.range, align: p.align === 'yes', dual: p.intakes !== 'one', quad: p.intakes === 'four', move: p.move === 'yes', ang: p.hood === 'auto' ? 'auto' : p.angle * Math.PI / 180 };
   s.near = s.far = 0;
   for (let d = ZONE.min; d <= ZONE.max; d += 1) if (shotFor(s.ly, s.ang, d).ok) { if (!s.near) s.near = d; s.far = d; } else if (s.near) break;   // every distance this shooter can score from
@@ -546,7 +547,7 @@ class Sim {
   shoot(r, dir, th, v, t = 0) { // t: which turret of a dual turret robot fires
     let i = r.s.two && !t ? r.held.findIndex(b => b.kind === 'pollen') : r.held.findIndex(b => b.kind === 'nectar' && b.col !== r.a); if (i < 0) i = Math.max(0, r.held.findIndex(b => b.kind === 'nectar'));   // nectar first (the other side's, then our own), pollen last
     const b = r.held.splice(i, 1)[0], q = r.ai ? drive(r)[1] : 0.007;
-    if (r.hum && this.rnd() >= r.s.acc) { // the shooter's own accuracy: this one flies wide, long or short. Computer robots miss by their level instead
+    if (r.hum && this.rnd() >= (Math.hypot(r.vx, r.vz) >= ROLL ? r.s.accm : r.s.acc)) { // the shooter's own accuracy: this one flies wide, long or short. Computer robots miss by their level instead
       const u = this.rnd(), w = this.rnd(), z = this.hives.find(h => h.a === r.a).x - r.x, d = Math.max(20, Math.hypot(z, r.z));
       if (u < 0.45) { const o = sideOf(r.a) * Math.sign(-Math.sin(dir) || 1); dir += o * (15 + w * 7) / d; } else { const R = Math.max(26, d - 13); v *= u < 0.65 && th < 1.3 ? Math.sqrt(1 + (24 + w * 8) / R) : Math.sqrt(1 - (17 + w * 5) / R); }   // about 2 ft too far, or 1.5 ft short. A steep shot that is too long still drops in off the back wall, so those only fall short
     }

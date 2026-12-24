@@ -76,7 +76,7 @@ const cleanSeat = (q, BB) => { // another player's robot and settings: nothing i
   return { bot, params: BB.legal(BB.cleanParams(bot, q.params)), autoAim: q.autoAim !== false, playerAuto: !!q.playerAuto || !!q.playerDrive, playerDrive: false, playerFire: !!q.playerFire, startAt: st && Number.isFinite(st.at) && Number.isFinite(st.h) ? { at: lim(st.at, 0, BB.START_LEN), h: lim(st.h, -180, 180) } : null, name: cleanName(q.name), team: String(q.team || '').replace(/\D/g, '').slice(0, 5), col: cleanCol(q.col) };
 };
 const cleanName = v => String(v || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
-const slimSeat = (q, BB) => { const d = BB.BASES[q.bot].p, params = {}; for (const k in q.params) if (q.params[k] !== d[k]) params[k] = q.params[k]; return { ...q, params, col: q.col || undefined }; };   // only what differs from the stock robot
+const slimSeat = (q, BB) => { const d = BB.BASES[q.bot].p, params = {}; for (const k in q.params) if (q.params[k] !== d[k]) params[k] = q.params[k]; if ('acc' in params) params.accm = q.params.accm; return { ...q, params, col: q.col || undefined }; };   // only what differs from the stock robot
 const api = { Ghost, pack, unpack, show, cleanInput, cleanSeat, cleanCol, PARTS, cleanName, slimSeat, SCORE };
 if (typeof module !== 'undefined') module.exports = api; else root.NET = api;
 })(typeof self !== 'undefined' ? self : this);
