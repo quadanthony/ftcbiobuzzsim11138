@@ -77,23 +77,23 @@ const shotFor = (y, th, d) => { // th in radians, or 'auto' for a hood that pick
   return { v: a.v + (b.v - a.v) * k, t: a.t + (b.t - a.t) * k, th: a.th + (b.th - a.th) * k, ok: a.ok && b.ok };
 };
 // Every robot is one set of numbers. Lengths in inches, speed in ft/s, turn in degrees/s, rate in balls/s, angles in degrees.
-// takes = floor intake; mech = drop-down flower arm, which only ever pulls pollen. range = shooting distance of a fixed shooter.
+// takes = floor intake; mech = drop-down flower arm, which only ever pulls pollen. range = shooting distance of a fixed shooter. pp and pn = pollen and nectar on board at the start.
 const ZONE = { min: 20, max: 104 };   // shooting area of a fixed shooter: inches from the opening
 const sideMax = d => d < 40 ? 1.15 : d < 50 ? 1.9 : 2.7;   // how far to the side a ball still drops in, found by test shots: wider from further out
-const LIMITS = { speed: [2, 9], turn: [60, 720], rate: [0.5, 8], hop: [1, 24], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18] };
+const LIMITS = { speed: [2, 9], turn: [60, 720], rate: [0.5, 8], hop: [1, 24], pp: [0, 24], pn: [0, 24], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18] };
 const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two', 'four'], move: ['yes', 'no'], hood: ['set', 'auto'] };
 const BASES = {
-  star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
-  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'four', speed: 5.3, turn: 330, rate: 3.7, hop: 4, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
+  star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
+  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'four', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
   // Measured from the team CAD: size, exit angle (77 degrees, out of the back), exit height, room for 4 pollen on the ramp. Speeds, range and rate are not in a CAD.
-  v1: { name: '11138 V1', back: 5.9, p: { takes: 'pollen', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, len: 16.1, wid: 13.4, iw: 9.3, angle: 77, range: 38, ly: 9 } },
-  cad: { name: 'Uploaded robot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'turret', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, len: 17.5, wid: 17.5, iw: 13, angle: 72, range: 40, ly: 14 } },
+  v1: { name: '11138 V1', back: 5.9, p: { takes: 'pollen', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 16.1, wid: 13.4, iw: 9.3, angle: 77, range: 38, ly: 9 } },
+  cad: { name: 'Uploaded robot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'turret', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 13, angle: 72, range: 40, ly: 14 } },
 };
 const cleanParams = (base, c = {}) => {
   const d = (BASES[base] || BASES.turret).p, o = {}; c = c && typeof c === 'object' ? c : {};
   for (const k in CHOICES) o[k] = CHOICES[k].includes(c[k]) ? c[k] : d[k];
   for (const k in LIMITS) { const v = typeof c[k] === 'number' || typeof c[k] === 'string' && c[k] !== '' ? +c[k] : NaN; o[k] = clamp(Number.isFinite(v) ? v : d[k], ...LIMITS[k]); }
-  o.hop = Math.round(o.hop); o.iw = Math.min(o.iw, o.wid - 0.5); return o;
+  for (const k of ['hop', 'pp', 'pn']) o[k] = Math.round(o[k]); o.iw = Math.min(o.iw, o.wid - 0.5); return o;
 };
 const makeSpec = (base, c) => {
   const p = cleanParams(base, c), B = BASES[base] || BASES.turret, s = { p, base, takes: p.takes, opp: p.opp === 'yes', mech: p.mech === 'yes', block: p.blocker === 'yes', fixed: p.shooter === 'fixed', face: p.face === 'front' ? 1 : -1, lift: p.lift === 'yes', hop: p.hold === 'all' ? 999 : p.hop, rate: p.rate, ly: p.ly, h: Math.max(base === 'star' ? 12.1 : 14.5, p.ly - 2),
@@ -171,8 +171,8 @@ class Sim {
         const mate = this.robots.find(o => o.a === a), hit = p => mate && obb(mate.x, mate.z, mate.h, mate.s.hl + 1, mate.s.hw + 1, p.x, p.z, p.h, s.hl, s.hw);
         if (hit(r)) { const k = sideOf(a), side = { x: k * (HALF - s.hl - 0.05), z: -k * 2, h: wrap((a === 'red' ? 0 : Math.PI) + (away ? Math.PI : 0)) }, p = [side, startPose(s, a, null)].find(p => !hit(p)); if (p) Object.assign(r, p); }
       }
-      for (let k = 0; k < 4; k++) { // four pre-loads; what does not fit starts on the tiles touching the robot
-        const b = this.ball('pollen', 'yellow', x, 5, z), n = k - s.hop; if (n < 0) { b.st = 'held'; r.held.push(b); continue; }
+      for (let k = 0; k < s.p.pp + s.p.pn; k++) { // pre-loads, normally four pollen; up to four that do not fit start on the tiles touching the robot
+        const n = k - s.hop; if (n > 3) break; const b = k < s.p.pp ? this.ball('pollen', 'yellow', x, 5, z) : this.ball('nectar', a, x, 5, z); if (n < 0) { b.st = 'held'; r.held.push(b); continue; }
         const c = Math.cos(r.h), q = Math.sin(r.h), f = n * 3 - s.hl + 3, L = s.hw + 1.45, put = l => { b.x = r.x + c * f - q * l; b.z = r.z + q * f + c * l; b.y = 1.4; }; put(L); if (Math.max(Math.abs(b.x), Math.abs(b.z)) > HALF - 1.4) put(-L); b.x = clamp(b.x, 1.4 - HALF, HALF - 1.4); b.z = clamp(b.z, 1.4 - HALF, HALF - 1.4);
       }
       this.robots.push(r);
@@ -186,7 +186,7 @@ class Sim {
   // Unlimited balls: put one ball of the scarcest colour back on open tiles, away from robots, gardens and the hive frame, so nobody scores from it
   restock(still) {
     const n = { yellow: 0, red: 0, blue: 0 }; let all = 0; for (const b of this.balls) { if (b.st !== 'held') all++; if (b.st === 'free' && b.y < 4) n[b.col]++; }
-    if (all >= MOST || this.balls.length >= 250) return; let col = null, low = 1; for (const k in STOCK) if (n[k] / STOCK[k] < low) { low = n[k] / STOCK[k]; col = k; } if (!col) return;
+    if (all >= MOST || this.balls.length >= 240) return; let col = null, low = 1; for (const k in STOCK) if (n[k] / STOCK[k] < low) { low = n[k] / STOCK[k]; col = k; } if (!col) return;
     for (let t = 0; t < 12; t++) {
       const x = (this.rnd() * 2 - 1) * 60, z = (this.rnd() * 2 - 1) * 60; if (Math.abs(x) < 30 && Math.abs(z) < 24) continue;
       if (['red', 'blue'].some(a => { const q = GARDEN[a]; return x > q.x0 - 8 && x < q.x1 + 8 && z > q.z0 - 8 && z < q.z1 + 8; })) continue;
@@ -197,7 +197,7 @@ class Sim {
   stockStep(dt) {
     if ((this.stockT = (this.stockT || 0) - dt) <= 0) { this.stockT = 0.04; this.restock(); }
     for (const f of this.flowers) { // flowers refill from the top until someone claims them with nectar
-      if (f.stack.length >= 4 || f.stack.some(b => b.kind === 'nectar') || this.balls.length >= 250) { f.wait = 0.4; continue; }
+      if (f.stack.length >= 4 || f.stack.some(b => b.kind === 'nectar') || this.balls.length >= 240) { f.wait = 0.4; continue; }
       if ((f.wait = (f.wait === undefined ? 1 : f.wait) - dt) > 0) continue; f.wait = 0.25;
       const b = this.ball('pollen', 'yellow', f.x, RING_TOP + 3, f.z); b.st = 'flower'; f.stack.push(b); this.settle(f);
     }
