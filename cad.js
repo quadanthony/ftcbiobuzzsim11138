@@ -24,6 +24,7 @@ async function shrink(read, size, opt = {}, onProgress = () => {}) {
   }
   const dim = mn.map((a, i) => mx[i] - a), big = Math.max(...dim); if (!(big > 0) || !isFinite(big)) throw new Error('That model has no size.');
   const cell = big / (opt.grid || 150), N = dim.map(d => Math.floor(d / cell) + 1), NN = N[0] * N[1] * N[2], parts = [];
+  const whole = opt.pieces ? await solids(src, count, mn, big, CH) : null;   // which separate solid each triangle belongs to
   const color = a => { let r, g, b; if (colored) { if (a & 0x8000) return -1; r = a & 31; g = a >> 5 & 31; b = a >> 10 & 31; } else { if (!(a & 0x8000)) return -1; b = a & 31; g = a >> 5 & 31; r = a >> 10 & 31; } return r << 10 | g << 5 | b; };
   const P = i => parts[i] || (parts[i] = { id: new Int32Array(NN), nv: 0, sx: [], sy: [], sz: [], w: [], tri: [], col: [], seen: new Set() });
   for (let i = 0; i < count; i += CH) {
@@ -35,7 +36,7 @@ async function shrink(read, size, opt = {}, onProgress = () => {}) {
       if (K[0] === K[1] || K[1] === K[2] || K[0] === K[2]) continue;
       for (let j = 0; j < 3; j++) { let q = p.id[K[j]]; if (!q) { q = p.id[K[j]] = ++p.nv; p.sx.push(0); p.sy.push(0); p.sz.push(0); p.w.push(0); } q--; p.sx[q] += v[j * 3]; p.sy[q] += v[j * 3 + 1]; p.sz[q] += v[j * 3 + 2]; p.w[q]++; id[j] = q; }
       const a = Math.min(id[0], id[1], id[2]), z = Math.max(id[0], id[1], id[2]), key = (a * 2097152 + (id[0] + id[1] + id[2] - a - z)) * 1048576 + z; if (p.seen.has(key)) continue; p.seen.add(key);
-      p.tri.push(id[0], id[1], id[2]); p.col.push(c);
+      p.tri.push(id[0], id[1], id[2]); p.col.push(whole ? whole[i + t] * 65536 + c + 1 : c);
     }
     onProgress(0.3 + 0.4 * i / count); await tick();
   }
@@ -43,7 +44,35 @@ async function shrink(read, size, opt = {}, onProgress = () => {}) {
   cull(M, mn, mx, cell); onProgress(0.75); await tick();
   const tot = M.reduce((s, m) => s + (m ? m.col.length : 0), 0), target = opt.target || 40000;
   for (let i = 0; i < M.length; i++) if (M[i]) { await simplify(M[i], Math.max(80, Math.round(target * M[i].col.length / tot))); onProgress(0.75 + 0.25 * (i + 1) / M.length); await tick(); }
+  if (whole) for (const m of M) if (m) { m.pc = Array.from(m.col, v => v >>> 16); m.col = Array.from(m.col, v => (v & 65535) - 1); }
   return { parts: M, mn, mx, count };
+}
+// Pieces of a CAD file: triangles that share corners belong to the same solid. Numbered from 1, biggest first; 0 is the crumbs past the last number.
+const find = (up, i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+async function solids(src, count, mn, big, CH) {
+  if (count > 12e6) return null;
+  let cap = 1 << 16, tab = new Int32Array(cap), n = 0, X = new Int32Array(cap >> 1), Y = new Int32Array(cap >> 1), Z = new Int32Array(cap >> 1), up = new Int32Array(cap >> 1);
+  const q = 2e6 / big, one = new Int32Array(count), spot = (x, y, z) => { let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); return (h ^ h >>> 13) & (cap - 1); };
+  const grow = a => { const b = new Int32Array(cap >> 1); b.set(a); return b; };
+  const vert = (x, y, z) => {
+    let h = spot(x, y, z), v; while ((v = tab[h])) { v--; if (X[v] === x && Y[v] === y && Z[v] === z) return v; h = (h + 1) & (cap - 1); }
+    if (n + 1 > cap >> 1) { cap *= 2; X = grow(X); Y = grow(Y); Z = grow(Z); up = grow(up); tab = new Int32Array(cap); for (let i = 0; i < n; i++) { let k = spot(X[i], Y[i], Z[i]); while (tab[k]) k = (k + 1) & (cap - 1); tab[k] = i + 1; } h = spot(x, y, z); while (tab[h]) h = (h + 1) & (cap - 1); }
+    X[n] = x; Y[n] = y; Z[n] = z; up[n] = n; tab[h] = ++n; return n - 1;
+  };
+  for (let i = 0; i < count; i += CH) {
+    const { d, m } = await src(i, Math.min(CH, count - i)), v = [0, 0, 0];
+    for (let t = 0; t < m; t++) { for (let j = 0; j < 3; j++) { const o = t * 50 + 12 + j * 12; v[j] = vert(Math.round((d.getFloat32(o, true) - mn[0]) * q), Math.round((d.getFloat32(o + 4, true) - mn[1]) * q), Math.round((d.getFloat32(o + 8, true) - mn[2]) * q)); } const a = find(up, v[0]); up[find(up, v[1])] = a; up[find(up, v[2])] = a; one[i + t] = v[0]; }
+    await tick();
+  }
+  const size = new Int32Array(n); for (let i = 0; i < count; i++) size[one[i] = find(up, one[i])]++;
+  const L = []; for (let i = 0; i < n; i++) if (size[i]) L.push(i); L.sort((a, b) => size[b] - size[a]); const no = new Int32Array(n); L.slice(0, 32000).forEach((v, i) => { no[v] = i + 1; });
+  for (let i = 0; i < count; i++) one[i] = no[one[i]]; return one;
+}
+// The same for a model that is already packed. Older uploads did not keep their piece numbers.
+function pieces(m) {
+  const n = m.tri.length / 3; if (m.pc && m.pc.length === n) return m.pc; const up = Int32Array.from({ length: m.pos.length / 3 }, (_, i) => i);
+  for (let t = 0; t < n; t++) { const a = find(up, m.tri[t * 3]); up[find(up, m.tri[t * 3 + 1])] = a; up[find(up, m.tri[t * 3 + 2])] = a; }
+  const no = new Map(); return Uint16Array.from({ length: n }, (_, t) => { const a = find(up, m.tri[t * 3]); if (!no.has(a)) no.set(a, Math.min(65535, no.size + 1)); return no.get(a); });
 }
 function cull(M, mn, mx, cell) { // keep what can be seen from outside
   const dirs = []; for (let i = 0; i < 40; i++) { const y = 1 - (i + 0.5) / 20, r = Math.sqrt(1 - y * y), a = i * 2.39996; dirs.push([r * Math.cos(a), y, r * Math.sin(a)]); }
@@ -95,10 +124,10 @@ function pack(res, xf, names) {
   for (const { m, name } of parts) {
     const n = m.pos.length / 3, q = new Int16Array(n * 3); for (let i = 0; i < n; i++) xf(m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]).forEach((v, k) => { q[i * 3 + k] = Math.max(-32767, Math.min(32767, Math.round(v * 800))); });
     const pal = [...new Set(m.col)], wide = n > 65535, ix = wide ? new Uint32Array(m.tri) : new Uint16Array(m.tri), c = new Uint8Array(m.col.map(x => Math.min(255, pal.indexOf(x))));
-    out.push({ name, pal: pal.slice(0, 256), wide, p: b64(new Uint8Array(q.buffer)), i: b64(new Uint8Array(ix.buffer)), c: b64(c) });
+    out.push({ name, pal: pal.slice(0, 256), wide, p: b64(new Uint8Array(q.buffer)), i: b64(new Uint8Array(ix.buffer)), c: b64(c), ...(m.pc ? { s: b64(new Uint8Array(new Uint16Array(m.pc).buffer)) } : {}) });
   }
   return out;
 }
-function unpack(p) { const a = un64(p.p), b = un64(p.i); return { name: String(p.name), pos: Float32Array.from(new Int16Array(a.buffer), v => v / 800), tri: p.wide ? new Uint32Array(b.buffer) : new Uint16Array(b.buffer), col: un64(p.c), pal: p.pal.map(Number) }; }
-const api = { shrink, pack, unpack }; if (typeof module !== 'undefined') module.exports = api; else root.CAD = api;
+function unpack(p) { const a = un64(p.p), b = un64(p.i); return { name: String(p.name), pos: Float32Array.from(new Int16Array(a.buffer), v => v / 800), tri: p.wide ? new Uint32Array(b.buffer) : new Uint16Array(b.buffer), col: un64(p.c), pal: p.pal.map(Number), pc: p.s ? new Uint16Array(un64(p.s).buffer) : null, lab: p.l ? un64(p.l) : null }; }   // pc: piece number of each triangle, lab: what the player says it is
+const api = { shrink, pack, unpack, pieces, b64 }; if (typeof module !== 'undefined') module.exports = api; else root.CAD = api;
 })(this);

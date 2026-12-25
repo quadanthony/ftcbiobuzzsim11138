@@ -68,26 +68,42 @@ const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width =
     ln(5, 118, 126, 106, 158, 126, 158, 134, 160, 142, 155); // nose
     ln(9, 74, 184, 128, 216, 184, 176); ln(6, 178, 168, 190, 172, 190, 184); ln(5, 108, 218, 128, 226, 148, 217); ln(5, 128, 236, 131, 242, 128, 250); // smirk and chin
   });
+  const face2 = tex(256, 256, (g, w) => { // the women's face: thin arched brows, big eyes with lashes, a smile
+    g.clearRect(0, 0, w, w); g.lineCap = g.lineJoin = 'round'; const ln = (c, width, ...p) => { g.strokeStyle = c; g.lineWidth = width; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 4) g.quadraticCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3]); g.stroke(); }, K = '#17120f';
+    for (const k of [0, 1]) {
+      g.save(); if (k) { g.translate(w, 0); g.scale(-1, 1); }
+      ln(K, 6, 46, 76, 74, 54, 108, 72); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(80, 114, 23, 19, 0, 0, 7); g.fill();
+      g.fillStyle = '#5a3a1e'; g.beginPath(); g.arc(83, 115, 14, 0, 7); g.fill(); g.fillStyle = K; g.beginPath(); g.arc(83, 115, 8, 0, 7); g.fill(); ln(K, 8, 53, 112, 76, 86, 105, 108); ln(K, 3, 60, 126, 80, 140, 100, 127);
+      for (const [x, y, a, b] of [[54, 110, 42, 101], [60, 102, 50, 90], [69, 96, 62, 84]]) ln(K, 5, x, y, (x + a) / 2 - 1, (y + b) / 2 + 2, a, b); g.restore();
+    }
+    g.fillStyle = '#fff'; for (const x of [87, 177]) { g.beginPath(); g.arc(x, 109, 4.5, 0, 7); g.fill(); }
+    ln(K, 4, 120, 158, 128, 165, 136, 158); g.fillStyle = '#a8323e'; g.beginPath(); g.moveTo(92, 190); g.quadraticCurveTo(114, 186, 128, 191); g.quadraticCurveTo(142, 186, 164, 190); g.quadraticCurveTo(128, 232, 92, 190); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(104, 194); g.quadraticCurveTo(128, 199, 152, 194); g.quadraticCurveTo(128, 212, 104, 194); g.fill();
+  });
   const join = L => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const v = []; for (const g of L) v.push(...g.toNonIndexed().attributes[k].array); o.setAttribute(k, new T.Float32BufferAttribute(v, k === 'uv' ? 2 : 3)); } return o; };
   const bx = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z), turn = (y, ...p) => new T.LatheGeometry(p.map(q => new T.Vector2(...q)), 16).translate(0, y, 0);
+  const dome = () => turn(0, [0.66, 0], [0.7, 0.12], [0.67, 0.3], [0.5, 0.42], [0, 0.45]).rotateX(-0.12).translate(0, 4.95, -0.04), ball = (r, x, y, z) => new T.SphereGeometry(r, 12, 9).translate(x, y, z);
+  const drop = (lo, R) => join([new T.LatheGeometry([[0.6, 5.05], [0.62, lo], [R, lo], [R + 0.02, lo + 0.15], [0.71, 4.7], [0.7, 5.05]].map(q => new T.Vector2(...q)), 14, 1.05, Math.PI * 2 - 2.1), ...[-1, 1].map(s => new T.CylinderGeometry(0.08, 0.1, 5.05 - lo, 8).translate(s * 0.6, (5.05 + lo) / 2, 0.33))]);   // hair hanging around the back and sides of the head
+  const tail = () => [ball(0.2, 0, 4.95, -0.74), new T.CylinderGeometry(0.21, 0.08, 1.15, 10).rotateX(0.16).translate(0, 4.4, -0.92), drop(4.5, 0.72)];
   const P = {
+    long: join([dome(), drop(3.55, 0.8)]), bob: join([dome(), drop(4.15, 0.78)]), tail: join([dome(), ...tail()]), bun: join([dome(), ball(0.34, 0, 5.42, -0.42), drop(4.5, 0.72)]), under: join(tail()),   // under: the ponytail below a cap
+    torso2: (() => { const q = new T.CylinderGeometry(1.4, 1.14, 2, 4, 1).toNonIndexed().rotateY(Math.PI / 4).scale(1, 1, 0.5).translate(0, 3, 0); q.computeVertexNormals(); return q; })(), face2: new T.CylinderGeometry(0.64, 0.64, 1.1, 14, 1, true, -0.86, 1.72).translate(0, 4.6, 0),
     legs: join([bx(0.97, 2, 0.98, -0.5, 1, 0), bx(0.97, 2, 0.98, 0.5, 1, 0)]), torso: bx(2, 2, 1, 0, 3, 0), arm: bx(0.97, 2, 0.98, 0, -0.5, 0), // the arm turns at the shoulder
     head: turn(4, [0, 0], [0.45, 0], [0.58, 0.05], [0.63, 0.18], [0.63, 1.02], [0.58, 1.15], [0.45, 1.2], [0, 1.2]), face: new T.CylinderGeometry(0.64, 0.64, 1.1, 14, 1, true, -0.86, 1.72).translate(0, 4.6, 0),
     hair: join([turn(0, [0.66, 0], [0.7, 0.12], [0.67, 0.3], [0.5, 0.42], [0, 0.45]).rotateX(-0.12).translate(0, 4.95, -0.04), bx(1.12, 0.75, 0.3, 0, 4.72, -0.52)]),
     cap: join([turn(4.98, [0.67, 0], [0.67, 0.16], [0.5, 0.36], [0, 0.42]), bx(0.95, 0.07, 0.6, 0, 5.02, 0.82)]),
   };
-  const faceM = mat(0xffffff, { map: face, transparent: true, depthWrite: false, roughness: 0.6 }), sk = [0xf5cd30, 0xe0b18e, 0xa9714b, 0x6b452d, 0xf0c9a6], hr = [0x1d1814, 0x4a2c17, 0x8a5a2b, 0xd0a24a];
+  const faceM = mat(0xffffff, { map: face, transparent: true, depthWrite: false, roughness: 0.6 }), faceW = mat(0xffffff, { map: face2, transparent: true, depthWrite: false, roughness: 0.6 }), sk = [0xf5cd30, 0xe0b18e, 0xa9714b, 0x6b452d, 0xf0c9a6], hr = [0x1d1814, 0x4a2c17, 0x8a5a2b, 0xd0a24a];
   const cl = [0x0d69ac, 0xc4281c, 0x26282e, 0x4b974b, 0xf2f3f3, 0xda8541, 0x6b327c, 0x3b5a7a], pt = [0xa4bd47, 0x26282e, 0x1f3a5f, 0x635f62, 0x5a4632];
   // crowd, referees, far wall
   {
-    const N = 200, white = mat(0x9a9aa8, { roughness: 0.9 }), dimFace = mat(0x9a9aa8, { map: face, transparent: true, depthWrite: false }), I = {}, m4 = new T.Matrix4(), m = new T.Matrix4(), c = new T.Color(), none = new T.Matrix4().makeScale(0, 0, 0), o = new T.Object3D(), rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, pick = (a, v) => a[v * a.length | 0];
-    for (const k in P) { I[k] = new T.InstancedMesh(P[k], k === 'face' ? dimFace : white, k === 'arm' ? N * 2 : N); I[k].frustumCulled = false; scene.add(I[k]); }
+    const N = 200, white = mat(0x9a9aa8, { roughness: 0.9 }), dimFace = mat(0x9a9aa8, { map: face, transparent: true, depthWrite: false }), dimW = mat(0x9a9aa8, { map: face2, transparent: true, depthWrite: false }), I = {}, m4 = new T.Matrix4(), m = new T.Matrix4(), c = new T.Color(), none = new T.Matrix4().makeScale(0, 0, 0), o = new T.Object3D(), rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, pick = (a, v) => a[v * a.length | 0];
+    for (const k in P) { I[k] = new T.InstancedMesh(P[k], k === 'face' ? dimFace : k === 'face2' ? dimW : white, k === 'arm' ? N * 2 : N); I[k].frustumCulled = false; scene.add(I[k]); }
     const put = (k, i, mx, col) => { I[k].setMatrixAt(i, mx); if (col !== undefined) I[k].setColorAt(i, c.setHex(col).convertSRGBToLinear()); };
     for (let i = 0; i < N; i++) {
-      const s = i % 2 ? -1 : 1, row = (i >> 1) % 5, k = (i / 10 | 0) - 9.5, skin = pick(sk, rnd(i, 1)), shirt = pick(cl, rnd(i, 2)), hat = rnd(i, 3), up = rnd(i, 4);
+      const s = i % 2 ? -1 : 1, row = (i >> 1) % 5, k = (i / 10 | 0) - 9.5, skin = pick(sk, rnd(i, 1)), shirt = pick(cl, rnd(i, 2)), hat = rnd(i, 3), her = rnd(i, 12) < 0.5, style = ['long', 'bob', 'tail', 'bun'][rnd(i, 13) * 4 | 0], up = rnd(i, 4);
       o.position.set(k * 25.5 + (row % 2 ? 5 : -5) + rnd(i, 5) * 3, row * 13 - 1.5, s * (190 + row * 24)); o.rotation.set(0, Math.atan2(-o.position.x * 0.5, -o.position.z), 0); o.scale.setScalar(5.7 + rnd(i, 6) * 0.5); o.updateMatrix(); m4.copy(o.matrix);
-      put('legs', i, m4, pick(pt, rnd(i, 7))); put('torso', i, m4, shirt); put('head', i, m4, skin); put('face', i, m4);
-      put('hair', i, hat < 0.55 ? m4 : none, pick(hr, rnd(i, 8))); put('cap', i, hat > 0.7 ? m4 : none, pick(cl, rnd(i, 9)));
+      put('legs', i, m4, pick(pt, rnd(i, 7))); put('torso', i, her ? none : m4, shirt); put('torso2', i, her ? m4 : none, shirt); put('head', i, m4, skin); put('face', i, her ? none : m4); put('face2', i, her ? m4 : none);
+      put('hair', i, !her && hat < 0.55 ? m4 : none, pick(hr, rnd(i, 8))); for (const k of ['long', 'bob', 'tail', 'bun', 'under']) put(k, i, her && k === (hat > 0.7 ? 'under' : style) ? m4 : none, pick(hr, rnd(i, 8))); put('cap', i, hat > 0.7 ? m4 : none, pick(cl, rnd(i, 9)));
       for (const h of [0, 1]) { const lift = up > 0.8 || (up > 0.6 && h) ? Math.PI - 0.25 : (rnd(i, 10 + h) - 0.5) * 0.5; m.makeRotationX(-lift).setPosition(h ? 1.5 : -1.5, 3.5, 0).premultiply(m4); put('arm', i * 2 + h, m, skin); }
     }
   }
@@ -119,15 +135,15 @@ const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width =
     const v = []; for (let i = 0; i < 70; i++) { const R = i * 7 % 5, q = Math.sin(i * 91.7) * 4375.85; v.push(((q - Math.floor(q)) - 0.5) * 500, R * 13 + 27, (i % 2 ? -1 : 1) * (184 + R * 24)); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); scene.add(new T.Points(g, new T.PointsMaterial({ color: 0xdfe8ff, size: 2.2, map: tex(32, 32, (g, w) => { const q = g.createRadialGradient(16, 16, 0, 16, 16, 16); q.addColorStop(0, '#fff'); q.addColorStop(0.3, '#fffc'); q.addColorStop(1, '#fff0'); g.fillStyle = q; g.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })));
   }
-  const person = (x, z, shirt, i, pad) => {
+  const person = (x, z, shirt, i, pad, her) => { // her: which hair a woman has
     const g = new T.Group(), skin = mat(sk[i % 5]), add = (k, m) => mesh(P[k], m, 0, 0, 0, g); g.position.set(x, 0, z); g.rotation.y = pad ? (x < 0 ? 1 : -1) * Math.PI / 2 : 0; g.scale.setScalar(10.5); scene.add(g);
-    add('legs', M.dark); add('torso', mat(shirt)); add('head', skin); add('face', faceM).castShadow = false; add(i % 2 ? 'hair' : 'cap', mat(i % 2 ? hr[i % 4] : pad ? shirt : 0x1b1b1d));
+    add('legs', M.dark); add(her ? 'torso2' : 'torso', mat(shirt)); add('head', skin); add(her ? 'face2' : 'face', her ? faceW : faceM).castShadow = false; if (her) add(her, mat(hr[(i + 1) % 4])); if (!her || her === 'under') add(i % 2 ? 'hair' : 'cap', mat(i % 2 ? hr[i % 4] : pad ? shirt : 0x1b1b1d));
     for (const s of [-1, 1]) { const a = mesh(P.arm, skin, s * 1.5, 3.5, 0, g); if (pad) a.rotation.set(-1.25, -s * 0.5, 0, 'YXZ'); }
     if (pad) { box(1.4, 0.3, 0.7, M.black, 0, 3.2, 1.7, g); for (const s of [-1, 1]) mesh(new T.CylinderGeometry(0.13, 0.13, 0.2, 10), M.wheel, s * 0.35, 3.43, 1.7, g); } // drivers hold a gamepad
     return g;
   };
-  window.crew = { red: [person(-98, -34, RED, 0, 1), person(-100, 36, RED, 1, 1)], blue: [person(98, -36, BLUE, 2, 1), person(100, 34, BLUE, 3, 1)] };
-  person(-40, -96, 0xf2f2f2, 4); person(52, -98, 0xf2f2f2, 5);
+  window.crew = { red: [person(-98, -34, RED, 0, 1), person(-100, 36, RED, 1, 1, 'long')], blue: [person(98, -36, BLUE, 2, 1, 'under'), person(100, 34, BLUE, 3, 1)] };
+  person(-40, -96, 0xf2f2f2, 4); person(52, -98, 0xf2f2f2, 5, 0, 'tail');
 }
 
 // ---- moving parts ----
@@ -343,7 +359,7 @@ const cadParts = parts => { // packed parts -> geometries, built once per model
   G = parts.map(p => { const m = CAD.unpack(p), n = m.tri.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new T.Color(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     const pal = m.pal.map(v => { if (v < 0) c.setHex(0x9da1a6); else c.setRGB((v >> 10 & 31) / 31, (v >> 5 & 31) / 31, (v & 31) / 31); c.convertSRGBToLinear(); return [c.r, c.g, c.b]; });
     for (let i = 0; i < n; i++) { const v = m.tri[i] * 3, q = pal[m.col[i / 3 | 0]] || [0.3, 0.3, 0.3]; for (let k = 0; k < 3; k++) { const x = m.pos[v + k]; pos[i * 3 + k] = x; col[i * 3 + k] = q[k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('normal', new T.BufferAttribute(creased(pos, m.tri), 3)); return { name: m.name, g, lo, hi }; });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('normal', new T.BufferAttribute(creased(pos, m.tri), 3)); return { name: m.name, g, lo, hi, m }; });
   cadGeo.set(parts, G); return G;
 };
 const cadMat = shiny(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.18, side: T.DoubleSide }), 0.3);
@@ -384,13 +400,70 @@ function makeMonster(r) {
   addArm(g, u); if (r.me) marks(g); if (!r.s.fixed) addTurrets(r, g, u, Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); g.userData = u; return g;
 }
 const turned = (m, [f, u, r]) => { for (let i = 0; i < m.tip; i++) [f, u] = [-u, f]; for (let i = 0; i < m.yaw; i++) [f, r] = [-r, f]; return [f, u, r]; };
-const cadBox = m => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const p of cadParts(m.parts)) for (const a of [p.lo, p.hi]) for (const b of [p.lo, p.hi]) for (const c of [p.lo, p.hi]) turned(m, [a[0], b[1], c[2]]).forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); }); return { lo, hi, size: hi.map((v, k) => v - lo[k]) }; };
+// What a player can say each part of an uploaded robot is. The order is saved in robot files, so only add to the end.
+const LABELS = [['frame', 'Frame', 'Stays still', 'b9bdc2'], ['turret', 'Turret', 'Turns to aim', 'f26a0d'], ['hood', 'Hood', 'Tilts to aim', 'ffd000'], ['fly', 'Flywheel', 'Spins to launch', 'e01e5a'], ['intake', 'Intake', 'Rollers spin', '2f9e44'], ['wheels', 'Wheels', 'Roll', '1c7ed6'], ['arm', 'Flower mech', 'Swings down', 'f48fc0'], ['lift', 'Flower lift', 'Slides up', '7a4de8'], ['wall', 'Ball blocker', 'Rises up', '12b5b0'], ['hide', 'Hide it', 'Not drawn', '3a3a3a']];
+const okJoin = j => { const n = (v, a) => Number.isFinite(+v) ? clamp(+v, -a, a) : 0; j = j && typeof j === 'object' ? j : {}; return { x: n(j.x, 8), z: n(j.z, 8), face: n(j.face, 1e3) & 3, arm: j.arm === 'down' ? 'down' : 'up' }; };   // where the turret turns, which way it faces in the CAD, and how the flower mech is drawn
+const cut = new WeakMap();
+const flat = m => { // every triangle of an uploaded robot, in robot inches: forward, up, right
+  let F = cut.get(m); if (F) return F; const G = cadParts(m.parts), n = G.reduce((s, p) => s + p.m.tri.length / 3, 0), ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => turned(m, v));
+  F = { n, pos: new Float32Array(n * 9), nor: new Float32Array(n * 9), col: new Float32Array(n * 9), lab: new Uint8Array(n), pc: new Int32Array(n), pcs: 0 }; let t = 0;
+  for (const p of G) {
+    const k = p.m.tri.length / 3, P = p.g.attributes.position.array, N = p.g.attributes.normal.array, pc = CAD.pieces(p.m), no = new Map();
+    for (let i = 0; i < k * 3; i++) for (let a = 0; a < 3; a++) { F.pos[(t * 3 + i) * 3 + a] = P[i * 3] * ax[0][a] + P[i * 3 + 1] * ax[1][a] + P[i * 3 + 2] * ax[2][a]; F.nor[(t * 3 + i) * 3 + a] = N[i * 3] * ax[0][a] + N[i * 3 + 1] * ax[1][a] + N[i * 3 + 2] * ax[2][a]; }
+    F.col.set(p.g.attributes.color.array, t * 9); if (p.m.lab) F.lab.set(p.m.lab, t); for (let i = 0; i < k; i++) { let q = no.get(pc[i]); if (q === undefined) no.set(pc[i], q = F.pcs++); F.pc[t + i] = q; } t += k;
+  }
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], all = F.lab.every(l => l === 9); for (let i = 0; i < n * 9; i++) { if (!all && F.lab[i / 9 | 0] === 9) continue; const v = F.pos[i], a = i % 3; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; }
+  const o = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]; for (let i = 0; i < n * 9; i++) F.pos[i] -= o[i % 3]; F.size = hi.map((v, a) => v - lo[a]); cut.set(m, F); return F;
+};
+const cadBox = m => ({ size: flat(m).size });
+const extent = (P, L) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const t of L) for (let i = 0; i < 9; i++) { const v = P[t * 9 + i], a = i % 3; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; } return { lo, hi, mid: lo.map((v, a) => (v + hi[a]) / 2) }; };
+const round = (P, L, only) => { // is this a wheel or a roller? -> its axis, middle and radius, or null
+  const { lo, hi, mid } = extent(P, L); let best = null;
+  for (const a of only === undefined ? [2, 0, 1] : [only]) { const b = (a + 1) % 3, c = (a + 2) % 3, h = Math.min(hi[b] - lo[b], hi[c] - lo[c]) / 2; if (h < 0.1) continue; let R = 0; for (const t of L) for (let i = 0; i < 9; i += 3) R = Math.max(R, Math.hypot(P[t * 9 + i + b] - mid[b], P[t * 9 + i + c] - mid[c])); const e = R / h; if (e < 1.2 && (!best || e < best.e - 0.04)) best = { e, a, mid, R, lo: lo[a], hi: hi[a] }; }
+  return best;
+};
+const by = (L, f) => { const m = new Map(); for (const t of L) { const k = f(t); if (m.has(k)) m.get(k).push(t); else m.set(k, [t]); } return [...m.values()]; };
+function spinners(P, pc, L, only) { // sorts triangles into things that spin and things that do not
+  const cell = new Map(), up = [], root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, S = 0.45, key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512, at = [];
+  for (const t of L) { let f = -1; for (let i = 0; i < 9; i += 3) { const x = Math.floor(P[t * 9 + i] / S), y = Math.floor(P[t * 9 + i + 1] / S), z = Math.floor(P[t * 9 + i + 2] / S), k = key(x, y, z); let c = cell.get(k); if (c === undefined) { cell.set(k, c = up.length); up.push(c); at.push([x, y, z]); } if (f < 0) f = c; else up[root(c)] = root(f); } }
+  at.forEach(([x, y, z], i) => { for (let a = 0; a < 27; a++) { const c = cell.get(key(x + a % 3 - 1, y + (a / 3 | 0) % 3 - 1, z + (a / 9 | 0) - 1)); if (c !== undefined) up[root(c)] = root(i); } });
+  const spin = [], rest = [], add = (q, l) => { const s = spin.find(s => s.a === q.a && Math.hypot(...[1, 2].map(k => s.mid[(q.a + k) % 3] - q.mid[(q.a + k) % 3])) < 0.3); if (s && only === undefined) { s.L.push(...l); s.R = Math.max(s.R, q.R); s.lo = Math.min(s.lo, q.lo); s.hi = Math.max(s.hi, q.hi); } else spin.push({ ...q, L: l.slice() }); };
+  for (const blob of by(L, t => root(cell.get(key(...[0, 1, 2].map(i => Math.floor(P[t * 9 + i] / S))))))) {
+    const q = round(P, blob, only); if (q) { add(q, blob); continue; } const odd = [];   // several things touching each other: look at them one at a time
+    for (const p of by(blob, t => pc[t])) { const q = round(P, p, only); if (q && q.R > 0.3) add(q, p); else odd.push(p); }
+    for (const p of odd) { const s = spin.find(s => { const b = (s.a + 1) % 3, c = (s.a + 2) % 3; for (const t of p) for (let i = 0; i < 9; i += 3) if (P[t * 9 + i + s.a] < s.lo - 0.8 || P[t * 9 + i + s.a] > s.hi + 0.8 || Math.hypot(P[t * 9 + i + b] - s.mid[b], P[t * 9 + i + c] - s.mid[c]) > s.R * 1.08 + 0.05) return false; return true; }); if (s) s.L.push(...p); else rest.push(...p); }
+  }
+  return { spin, rest };
+}
+const joints = new WeakMap();
+const dissect = m => { // an uploaded robot cut into its moving parts, worked out once
+  let D = joints.get(m); if (D) return D; const F = flat(m), J = okJoin(m.j), P = F.pos.slice(), N = F.nor.slice(), L = LABELS.map(() => []); for (let t = 0; t < F.n; t++) L[F.lab[t]].push(t); D = { J, has: L.map(l => l.length > 0) };
+  const geo = (l, o) => { const p = new Float32Array(l.length * 9), n = new Float32Array(l.length * 9), c = new Float32Array(l.length * 9); l.forEach((t, k) => { for (let i = 0; i < 9; i++) { p[k * 9 + i] = P[t * 9 + i] - o[i % 3]; n[k * 9 + i] = N[t * 9 + i]; c[k * 9 + i] = F.col[t * 9 + i]; } }); const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); return g; };
+  const O = [0, 0, 0], piece = (l, o = O) => l.length ? { g: geo(l, o), at: o } : null, turn = (l, only) => { const { spin, rest } = spinners(P, F.pc, l, only); return { spin: spin.map(s => ({ ...piece(s.L, s.mid), ax: 'xyz'[s.a] })), rest: piece(rest) }; };
+  D.frame = piece(L[0]); D.wheels = turn(L[5], 2); D.intake = turn(L[4]);
+  if (L[1].length) { // the turret turns about the middle of its lowest part, which is its bearing; it is turned here so it faces the front
+    const e = extent(P, L[1]), low = e.lo[1] + (e.hi[1] - e.lo[1]) * 0.2, lo = [1e9, 1e9], hi = [-1e9, -1e9]; for (const t of L[1]) for (let i = 0; i < 9; i += 3) if (P[t * 9 + i + 1] <= low) [0, 2].forEach((a, k) => { const v = P[t * 9 + i + a]; lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); });
+    const o = D.pivot = [(lo[0] + hi[0]) / 2 + J.x, e.lo[1], (lo[1] + hi[1]) / 2 + J.z], c = [1, 0, -1, 0][J.face], s = [0, 1, 0, -1][J.face];
+    for (const l of [L[1], L[2], L[3]]) for (const t of l) for (let i = 0; i < 9; i += 3) for (const [A, x, z] of [[P, o[0], o[2]], [N, 0, 0]]) { const k = t * 9 + i, u = A[k] - x, v = A[k + 2] - z; A[k] = u * c + v * s; A[k + 2] = v * c - u * s; if (A === P) A[k + 1] -= o[1]; }
+    D.turret = piece(L[1]);
+  }
+  D.fly = turn(L[3]);
+  if (L[2].length) { const e = extent(P, L[2]), f = D.fly.spin[0]; D.hood = piece(L[2], f ? f.at : [e.lo[0], e.lo[1], e.mid[2]]); }
+  if (L[6].length) { const e = extent(P, L[6]), s = e.mid[0] < 0 ? -1 : 1; D.arm = piece(L[6], J.arm === 'up' ? [e.mid[0], e.lo[1], e.mid[2]] : [s > 0 ? e.lo[0] : e.hi[0], e.mid[1], e.mid[2]]); D.side = s; }
+  D.lift = piece(L[7]); D.wall = piece(L[8]); joints.set(m, D); return D;
+};
 function makeCad(r, model) {
-  const g = new T.Group(), u = { wheels: [], spin: [], cad: true }, B = cadBox(model), q = new T.Group(), m4 = new T.Matrix4(); dyn.add(g);
-  const X = turned(model, [1, 0, 0]), Y = turned(model, [0, 1, 0]), Z = turned(model, [0, 0, 1]); m4.set(X[0], Y[0], Z[0], -(B.lo[0] + B.hi[0]) / 2, X[1], Y[1], Z[1], -B.lo[1], X[2], Y[2], Z[2], -(B.lo[2] + B.hi[2]) / 2, 0, 0, 0, 1);
-  q.matrixAutoUpdate = false; q.matrix.copy(m4); g.add(q); for (const p of cadParts(model.parts)) mesh(p.g, cadMat, 0, 0, 0, q); q.scale.set(1, 1, 1);
-  if (r.s.p.extra === 'hide') { u.drop = new T.Group(); g.add(u.drop); if (r.me) marks(g); u.bare = true; g.userData = u; u.size = B.size; return g; }   // only the CAD: the robot still plays the same
-  const f = new T.Group(); f.scale.set(B.size[0] / 17.5, 1, B.size[2] / 17.5); g.add(f); addArm(f, u); if (r.me) marks(g); extras(r, g, u); g.userData = u; u.size = B.size; return g;
+  const g = new T.Group(), u = { wheels: [], spin: [], cad: true }, D = dissect(model), only = r.s.p.extra === 'hide', size = cadBox(model).size; dyn.add(g); u.size = size;
+  const put = (q, p) => { if (!q) return null; const h = new T.Group(); h.position.set(...q.at); p.add(h); mesh(q.g, cadMat, 0, 0, 0, h); return h; };
+  put(D.frame, g); for (const w of D.wheels.spin) u.wheels.push(put(w, g)); put(D.wheels.rest, g);
+  if (D.has[4]) { u.rolls = D.intake.spin.map(q => [put(q, g), q.ax, q.ax === 'z' ? -1 : 1]); put(D.intake.rest, g); }
+  let top = g; if (D.turret) { top = u.tur = new T.Group(); top.position.set(...D.pivot); g.add(top); put(D.turret, top); u.own1 = true; top.rotation.y = -D.J.face * Math.PI / 2; }
+  if (D.fly.spin.length) u.flys = D.fly.spin.map(q => [put(q, top), q.ax]); u.shooter = put(D.fly.rest, top); if (D.hood) u.tilt = put(D.hood, top);
+  if (D.arm) { u.drop = put(D.arm, g); u.swing = [D.side, D.J.arm === 'up' ? 0 : 1]; } if (D.lift) { u.lift = put(D.lift, g); u.slide = true; } if (D.wall) { u.wall = put(D.wall, g); u.board = true; }
+  if (r.me) marks(g); if (only) u.bare = true;   // only the CAD: the robot still plays the same
+  if (!u.drop) if (only) { u.drop = new T.Group(); g.add(u.drop); } else { const f = new T.Group(); f.scale.set(size[0] / 17.5, 1, size[2] / 17.5); g.add(f); addArm(f, u); }
+  if (!only) { if (r.s.dual && !D.has[4]) u.intake2 = addRollers(g, -1); if (!r.s.fixed && !D.turret) addTurrets(r, g, u, Math.max(8, r.s.ly - 4.1)); if (r.s.lift && !D.lift) addLift(g, u); }
+  u.noSides = D.has[4]; g.userData = u; return g;
 }
 const clear = mat(0xe8f4ff, { transparent: true, opacity: 0.38, roughness: 0.15, depthWrite: false });
 // ---- robot colours ---- every mesh belongs to one part; a part with no colour picked keeps its original look
@@ -401,7 +474,7 @@ const STOCK = { turret: '141414' };   // robots that come in one colour: every p
 const stock = (base, col) => { const L = (col || '').split(','); return STOCK[base] ? NET.PARTS.map((_, i) => L[i] || STOCK[base]).join(',') : col; };
 function paint(g, col, rest) { // returns the parts this robot has, with the colour each one shows now
   const u = g.userData, root = new Map(), list = {}, has = {}, pick = {}, mats = new Map(); NET.PARTS.forEach((k, i) => { const v = (col || '').split(',')[i]; if (v) pick[k] = v; }); u.own = [];
-  const put = (k, ...L) => { for (const o of L) if (o) root.set(o, k); }; put('wheels', ...u.wheels || []); put('intake', ...(u.feed || []).map(q => q.h), ...u.ribs || [], u.intake, u.intake2, ...u.sides || [], ...u.spin || [], ...u.side || [], ...(u.rolls || []).map(q => q[0]), ...(u.ends || []).map(e => e.h)); put('shooter', u.tur, u.fly, u.tur2, u.fly2, u.shooter); put('arm', u.drop); put('lift', u.lift); put('wall', u.wall);
+  const put = (k, ...L) => { for (const o of L) if (o) root.set(o, k); }; put('wheels', ...u.wheels || []); put('intake', ...(u.feed || []).map(q => q.h), ...u.ribs || [], u.intake, u.intake2, ...u.sides || [], ...u.spin || [], ...u.side || [], ...(u.rolls || []).map(q => q[0]), ...(u.ends || []).map(e => e.h)); put('shooter', u.tur, u.fly, u.tur2, u.fly2, u.shooter, u.tilt, ...(u.flys || []).map(q => q[0])); put('arm', u.drop); put('lift', u.lift); put('wall', u.wall);
   const walk = (o, k) => { k = root.get(o) || k; if (o.isMesh) (list[k] = list[k] || []).push(o); for (const c of o.children) walk(c, k); }; walk(g, 'body');
   const tint = (o, k) => { const c0 = o.material; if (!has[k]) has[k] = c0.map ? 'b9bdc2' : c0.color.clone().convertLinearToSRGB().getHexString(); if (!pick[k]) return; const id = c0.uuid + k; let m = mats.get(id); if (!m) { m = c0.clone(); m.color.copy(lin(parseInt(pick[k], 16))); m.metalness = Math.min(m.metalness, 0.35); mats.set(id, m); u.own.push(m); } o.material = m; };
   const cad = (o, of) => { // CAD: recolour point by point and keep the light and dark parts of the original
@@ -422,13 +495,13 @@ const unpaint = g => { for (const q of (g.userData && g.userData.own) || []) q.d
 const makeRobot = (r, model, col) => {
   const b = r.s.base, g = b === 'star' ? makeStar(r) : b === 'v1' ? makeV1(r) : b === 'monster' && window.BOT3954 ? makeMonster(r) : b === 'cad' && model ? makeCad(r, model) : makeBot(r), d = BB.BASES[b].p, z = g.userData.size || [d.len, 0, d.wid];
   g.scale.set(r.s.p.len / z[0], 1, r.s.p.wid / z[2]);
-  if (r.s.quad && !g.userData.own4 && !g.userData.bare) g.userData.sides = [-1, 1].map(s => { const q = new T.Group(); q.rotation.y = -s * Math.PI / 2; q.scale.set(z[2] / 17.5, 1, z[0] / 17.5); g.add(q); return addRollers(q, 1); });   // left and right intakes
-  if (r.s.block) { // ball blocker: clear board in a coloured frame, on two rails
+  if (r.s.quad && !g.userData.own4 && !g.userData.bare && !g.userData.noSides) g.userData.sides = [-1, 1].map(s => { const q = new T.Group(); q.rotation.y = -s * Math.PI / 2; q.scale.set(z[2] / 17.5, 1, z[0] / 17.5); g.add(q); return addRollers(q, 1); });   // left and right intakes
+  if (r.s.block && !g.userData.board) { // ball blocker: clear board in a coloured frame, on two rails
     const W = BB.WALL, w = new T.Group(), k = g.userData.wall = new T.Group(), hw = r.s.hw, c = teamMat(r.a); w.scale.set(1 / g.scale.x, 1, 1 / g.scale.z); w.position.x = (r.s.hl - W.back) / g.scale.x; g.add(w); w.add(k);
     for (const s of [-1, 1]) { box(0.4, W.tall, 0.7, M.alu, -0.45, W.lo + W.tall / 2, s * (hw - 0.4), w); box(0.5, W.tall, 0.7, c, 0, W.tall / 2, s * (hw - 0.35), k); box(W.out + 0.4, 0.6, 0.5, M.alu, -W.out / 2 - 0.2, 1.5, s * (hw - 0.4), k); }
     for (const y of [0.35, W.tall - 0.35]) box(0.5, 0.7, hw * 2 - 1.4, c, 0, y, 0, k); box(0.2, W.tall - 1.4, hw * 2 - 1.4, clear, 0, W.tall / 2, 0, k, false); k.position.y = W.lo;
   }
-  if (!r.s.mech && g.userData.drop) g.userData.drop.visible = false; g.userData.has = paint(g, col, col && STOCK[r.s.base]); bake(g); return g;
+  if (!r.s.mech && g.userData.drop && !g.userData.swing) g.userData.drop.visible = false; g.userData.has = paint(g, col, col && STOCK[r.s.base]); bake(g); return g;
 };
 function pose(g, r, dt) { // moving parts of one robot
   const u = g.userData, c = Math.cos(r.h), s = Math.sin(r.h), f = r.vx * c + r.vz * s, l = -r.vx * s + r.vz * c;
@@ -439,10 +512,12 @@ function pose(g, r, dt) { // moving parts of one robot
   if (u.ends) for (const e of u.ends) { // folded up when the intake is off, and pushed up by a wall
     const reach = e.s * 11.2, over = Math.max(Math.abs(r.x + c * reach), Math.abs(r.z + s * reach)) - BB.HALF, t = r.intake ? 1 - clamp(over / 2.2, 0, 1) * 0.5 : 0; e.d += (t - e.d) * (1 - Math.exp(-9 * dt)); e.h.rotation.z = (1 - e.d) * -2.35; }
   if (u.fly) { if (u.cad && r.s.fixed) u.fly.rotation.z -= r.spin * 45 * dt; else if (u.fly.rotation.x) u.fly.rotation.y += r.spin * 45 * dt; }
-  const a = r.arm * r.arm * (3 - 2 * r.arm), w = Math.sin(r.pull * Math.PI) * -0.18; u.drop.visible = r.s.mech; u.drop.rotation.z = u.ownArm ? a * -1.85 + w : 1.75 - a * 2.4 + w;
+  const a = r.arm * r.arm * (3 - 2 * r.arm), w = Math.sin(r.pull * Math.PI) * -0.18; u.drop.visible = r.s.mech || !!u.swing; u.drop.rotation.z = u.swing ? u.swing[0] * (u.swing[1] - a) * 1.55 + w : u.ownArm ? a * -1.85 + w : 1.75 - a * 2.4 + w;
   if (u.side) u.side.forEach((k, i) => { k.rotation.y += r.intake * dt * (i ? 14 : -14); });
-  if (u.wall) u.wall.position.set(BB.WALL.out * (r.wall || 0), BB.WALL.lo + BB.WALL.up * (r.wall || 0), 0);
-  if (u.tur) { u.tur.rotation.y = -r.tur; u.hood.rotation.z = r.hood || 1; } if (u.tur2) { u.tur2.rotation.y = -(r.tur2 || 0); u.hood2.rotation.z = r.hood2 || r.hood || 1; u.fly2.rotation.y += r.spin * 45 * dt; } if (u.arm) { u.arm.position.y = 11 + r.lift * 13.4; u.mid.position.y = r.lift * 6.7; u.chute.rotation.z = -0.35 * r.lift; }
+  if (u.flys) for (const [q, ax] of u.flys) q.rotation[ax] -= r.spin * 45 * dt;
+  if (u.tilt) u.tilt.rotation.z = clamp((r.hood || 1.1) - 1.1, -0.45, 0.45); if (u.slide) u.lift.position.y = (r.lift || 0) * 13.4;
+  if (u.board) u.wall.position.set(BB.WALL.out * (r.wall || 0), BB.WALL.up * (r.wall || 0), 0); else if (u.wall) u.wall.position.set(BB.WALL.out * (r.wall || 0), BB.WALL.lo + BB.WALL.up * (r.wall || 0), 0);
+  if (u.own1) { if (!r.s.fixed) u.tur.rotation.y = -r.tur; } else if (u.tur) { u.tur.rotation.y = -r.tur; u.hood.rotation.z = r.hood || 1; } if (u.tur2) { u.tur2.rotation.y = -(r.tur2 || 0); u.hood2.rotation.z = r.hood2 || r.hood || 1; u.fly2.rotation.y += r.spin * 45 * dt; } if (u.arm) { u.arm.position.y = 11 + r.lift * 13.4; u.mid.position.y = r.lift * 6.7; u.chute.rotation.z = -0.35 * r.lift; }
 }
 // where the balls sit inside each robot: forward, sideways, up
 const SLOTS = { star: [[-2.4, 0, 3.6], [0.4, -1.6, 3.6], [0.4, 1.6, 3.6], [3.2, 0, 3.6]], turret: [[-4.4, -1.8, 8], [-4.4, 1.8, 8], [-0.6, -1.8, 8], [-0.6, 1.8, 8]], v1: [[-2, 0, 6.04], [0.5, 0, 4.75], [2.85, 0, 3.36], [5.3, 0, 2.26]], monster: [[0, 0, 10.4], [-1.2, 0, 7.6], [0, 0, 4.6], [3, 0, 2.8]], cad: [[-4, -1.8, 6], [-4, 1.8, 6], [0, -1.8, 6], [0, 1.8, 6]] };
@@ -636,8 +711,8 @@ const ABOUT = { star: 'goBILDA’s 2026–27 build guide robot.', v1: 'Team 1113
 const cleanName = (n, d) => (typeof n === 'string' ? n.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) : '') || d;
 const okModel = m => { // uploaded files are checked before anything is drawn
   if (!m || typeof m !== 'object' || !Array.isArray(m.parts) || !m.parts.length || m.parts.length > 40) return null; let n = 0; const parts = [];
-  for (const p of m.parts) { if (!p || !Array.isArray(p.pal) || typeof p.p !== 'string' || typeof p.i !== 'string' || typeof p.c !== 'string') return null; const q = { name: cleanName(p.name, 'part'), pal: p.pal.slice(0, 256).map(v => v | 0), wide: !!p.wide, p: p.p, i: p.i, c: p.c }; let u; try { u = CAD.unpack(q); } catch (e) { return null; } const nv = u.pos.length / 3; n += u.tri.length / 3; if (n > 400000 || u.tri.length % 3 || u.pos.length % 3 || u.col.length !== u.tri.length / 3) return null; for (const t of u.tri) if (t >= nv) return null; if (u.tri.length) parts.push(q); }
-  return parts.length ? { parts, tip: (m.tip | 0) & 3, yaw: (m.yaw | 0) & 3 } : null;
+  for (const p of m.parts) { if (!p || !Array.isArray(p.pal) || typeof p.p !== 'string' || typeof p.i !== 'string' || typeof p.c !== 'string') return null; const q = { name: cleanName(p.name, 'part'), pal: p.pal.slice(0, 256).map(v => v | 0), wide: !!p.wide, p: p.p, i: p.i, c: p.c, ...(typeof p.s === 'string' ? { s: p.s } : {}), ...(typeof p.l === 'string' ? { l: p.l } : {}) }; let u; try { u = CAD.unpack(q); } catch (e) { return null; } const nv = u.pos.length / 3; n += u.tri.length / 3; if (n > 400000 || u.tri.length % 3 || u.pos.length % 3 || u.col.length !== u.tri.length / 3) return null; for (const t of u.tri) if (t >= nv) return null; if (u.pc && u.pc.length !== u.col.length) delete q.s; if (u.lab && (u.lab.length !== u.col.length || u.lab.some(l => l >= LABELS.length))) delete q.l; if (u.tri.length) parts.push(q); }
+  return parts.length ? { parts, tip: (m.tip | 0) & 3, yaw: (m.yaw | 0) & 3, ...(m.j ? { j: okJoin(m.j) } : {}) } : null;
 };
 const fitBox = m => { const z = cadBox(m).size; return { len: clamp(z[0], ...BB.LIMITS.len), wid: clamp(z[2], ...BB.LIMITS.wid) }; };
 let mine = []; try { mine = JSON.parse(localStorage.getItem(SHELF) || '[]').map(r => fromFile(r)).filter(Boolean); } catch (e) {}
@@ -684,12 +759,12 @@ function syncKnobs() {
 function showRobots() {
   const box = $('bots'), cur = robot(); cfg.bot = cur.id; box.textContent = '';
   for (const r of shelf()) { const l = document.createElement('label'), i = document.createElement('input'), t = document.createElement('span'); i.type = 'radio'; i.name = 'bot'; i.id = 'bot-' + r.id; i.checked = r === cur; i.onchange = () => { cfg.bot = r.id; save(); stale(); showRobots(); $('bot-' + r.id).focus(); }; t.textContent = nameOf(r); l.append(i, t); box.append(l); }
-  $('rname').value = nameOf(cur); $('bdel').hidden = !!cur.built; $('turnrow').hidden = !cur.model; $('breset').hidden = !cur.built && !cur.model; syncKnobs(); buildPreview();
+  $('rname').value = nameOf(cur); $('bdel').hidden = !!cur.built; $('turnrow').hidden = $('blabel').hidden = !cur.model; $('breset').hidden = !cur.built && !cur.model; syncKnobs(); buildPreview();
 }
 const addRobot = r => { if (mine.some(q => q.id === r.id)) r.id += (Math.random() * 1296 | 0).toString(36); mine.push(r); cfg.bot = r.id; save(); const kept = saveShelf(); stale(); showRobots(); return kept ? '' : ' It is too big for this browser to remember, so export it to keep it.'; };
 $('breset').onclick = () => { const r = robot(); if (r.built) { delete cfg.mods[r.id]; save(); } else { r.p = BB.cleanParams(r.base, fitBox(r.model)); r.c = ''; saveShelf(); } stale(); showRobots(); };
 $('bdel').onclick = () => { const r = robot(), b = $('bdel'); if (b.dataset.sure !== r.id) { b.dataset.sure = r.id; b.textContent = 'Tap again to remove'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Remove robot'; }, 3000); return; } mine = mine.filter(q => q !== r); b.dataset.sure = ''; b.textContent = 'Remove robot'; cfg.bot = 'v1'; save(); saveShelf(); stale(); showRobots(); };
-const spinModel = k => { const r = robot(); if (!r.model) return; r.model = { ...r.model, [k]: (r.model[k] + 1) & 3 }; Object.assign(r.p, fitBox(r.model)); r.p = BB.cleanParams(r.base, r.p); saveShelf(); stale(); syncKnobs(); buildPreview(); };
+const spinModel = k => { const r = robot(); if (!r.model) return; r.model = { ...r.model, [k]: (r.model[k] + 1) & 3 }; if (k === 'yaw' && r.model.j) { const j = r.model.j; r.model.j = { ...j, x: -j.z, z: j.x, face: (j.face + 1) & 3 }; } Object.assign(r.p, fitBox(r.model)); r.p = BB.cleanParams(r.base, r.p); saveShelf(); stale(); syncKnobs(); buildPreview(); };
 $('team').value = cfg.team; $('team').oninput = e => { const v = e.target.value.replace(/\D/g, '').slice(0, 5); if (v !== e.target.value) e.target.value = v; cfg.team = v || '11138'; save(); later(buildPreview, 60); }; $('team').onchange = e => { e.target.value = cfg.team; }; $('team').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
 $('byaw').onclick = () => spinModel('yaw'); $('btip').onclick = () => spinModel('tip');
 // ---- export and upload ----
@@ -711,11 +786,11 @@ async function take(f) {
       if (f.size > 4e7) throw new Error('That file is too big to be a robot file.'); let d; try { d = JSON.parse(await f.text()); } catch (e) { throw new Error('That file is damaged or is not a robot file.'); }
       const r = d && d.format === 'biobuzz-robot' ? fromFile({ ...d, id: '' }) : null; if (!r) throw new Error('That is not a robot file exported from this simulator.'); say(`Added ${r.name}.` + addRobot(r));
     } else if (/\.stl$/i.test(f.name)) {
-      const res = await CAD.shrink((o, l) => f.slice(o, o + l).arrayBuffer(), f.size, { grid: 130, target: 26000 }, p => { say(`Reading the CAD, ${Math.round(p * 100)}%`); });
+      const res = await CAD.shrink((o, l) => f.slice(o, o + l).arrayBuffer(), f.size, { grid: 130, target: 26000, pieces: true }, p => { say(`Reading the CAD, ${Math.round(p * 100)}%`); });
       const big = Math.max(...res.mx.map((v, i) => v - res.mn[i])); let k = big >= 60 ? 1 / 25.4 : big > 30 ? 1 / 2.54 : big < 1 ? 39.37 : 1; if (big * k > 36) k = 18 / big; // mm, cm, m or inches, judged by size
       const c = res.mn.map((v, i) => (v + res.mx[i]) / 2), model = okModel({ parts: CAD.pack(res, (x, y, z) => [-(y - c[1]) * k, (z - c[2]) * k, -(x - c[0]) * k]), tip: 0, yaw: 0 }); if (!model) throw new Error('That model could not be read.');
       const z = cadBox(model).size, r = fromFile({ base: 'cad', name: f.name.replace(/\.stl$/i, ''), params: fitBox(model), model }), over = Math.max(z[0], z[2]) > 18.05;
-      say(`Added ${r.name}, ${z[0].toFixed(1)} × ${z[2].toFixed(1)} in and ${z[1].toFixed(1)} in tall.${over ? ' That is over the 18 in limit, so it is drawn smaller.' : ''} The yellow arrow is the front: turn the model if it points the wrong way, then set its intake and shooter below.` + addRobot(r)); $('tune').open = true;
+      say(`Added ${r.name}, ${z[0].toFixed(1)} × ${z[2].toFixed(1)} in and ${z[1].toFixed(1)} in tall.${over ? ' That is over the 18 in limit, so it is drawn smaller.' : ''} The yellow arrow is the front: turn the model if it points the wrong way, then tap Label the parts to say what is the turret, the intake and so on.` + addRobot(r)); $('tune').open = true;
     } else throw new Error('Upload a robot file (.json) or an STL.');
   } catch (e) { say(e && e.message ? e.message : 'That file could not be read.'); }
   $('bup').disabled = false;
@@ -728,10 +803,81 @@ function buildPreview() {
   if (prevG) { stage.remove(prevG); unpaint(prevG); } prevG = makeRobot(prevR, r.model, stock(r.base, colOf(r))); syncCols(prevG.userData.has); prevG.traverse(o => { o.castShadow = o.receiveShadow = false; }); stage.add(prevG); drawStart();
 }
 function drawPreview(dt) {
+  if (pick.on) { pick.draw(dt); return; }
   const c = $('prev'); if (playing || !prevG || !c.offsetWidth) return; prevT += dt; const a = reduce ? 0.7 : prevT * 0.45 + 0.7, R = 56, h = prevR.s.p.ly;
-  prevR.arm = clamp(Math.sin(prevT * 0.8) * 2 - 0.5, 0, 1); pose(prevG, prevR, dt); stageCam.position.set(Math.cos(a) * R, 27, Math.sin(a) * R); stageCam.lookAt(0, 6.5, 0);
+  prevR.arm = clamp(Math.sin(prevT * 0.8) * 2 - 0.5, 0, 1); if (prevG.userData.own1 && !prevR.s.fixed) prevR.tur = Math.sin(prevT * 0.7) * 1.2; pose(prevG, prevR, dt); stageCam.position.set(Math.cos(a) * R, 27, Math.sin(a) * R); stageCam.lookAt(0, 6.5, 0);
   const pr = gl.getPixelRatio(), W = Math.min(innerWidth, 420), H = Math.round(W * 11 / 21); gl.shadowMap.enabled = false; gl.setViewport(0, 0, W, H); gl.setScissor(0, 0, W, H); gl.setScissorTest(true); gl.render(stage, stageCam); gl.setScissorTest(false); gl.setViewport(0, 0, innerWidth, innerHeight); gl.shadowMap.enabled = true;
   c.getContext('2d').drawImage(gl.domElement, 0, gl.domElement.height - H * pr, W * pr, H * pr, 0, 0, c.width, c.height);
+}
+// ---- part labels ---- a full-screen page where the player says what each piece of an uploaded robot is
+const pick = {
+  on: false, tool: 'tap', now: 1, az: 0.7, el: 0.5, zoom: 1, px: 0, py: 0, t: 0,
+  open() {
+    const r = robot(), $p = $('pick'); if (!r.model) return; const F = this.F = flat(r.model); Object.assign(this, { on: true, r, was: F.lab, lab: F.lab.slice(), j: okJoin(r.model.j), past: [], hot: -1, now: 1, zoom: 1, px: 0, py: 0, az: 0.7, el: 0.5, bot: null, dirty: false, R: Math.hypot(...F.size) / 2, box: null });
+    const B = this.B = Array.from({ length: F.pcs }, () => ({ L: [] })); for (let t = 0; t < F.n; t++) B[F.pc[t]].L.push(t); for (const b of B) Object.assign(b, extent(F.pos, b.L)), b.d = Math.hypot(...b.hi.map((v, a) => v - b.lo[a]));
+    this.scene = new T.Scene(); this.scene.background = new T.Color(0xe9e2d2).convertSRGBToLinear(); this.scene.add(new T.HemisphereLight(0xffffff, 0x8a8272, 0.95)); const l = new T.DirectionalLight(0xffffff, 0.9); l.position.set(30, 60, 40); this.scene.add(l); this.cam = this.cam || new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
+    const g = this.geo = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(F.pos, 3)); g.setAttribute('normal', new T.BufferAttribute(F.nor, 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(F.n * 9), 3)); this.mesh = new T.Mesh(g, cadMat); this.mesh.frustumCulled = false; this.all = new T.Group(); this.all.add(this.mesh); marks(this.all); this.scene.add(this.all);
+    $('p-only').checked = false; $('p-whole').checked = true; $p.hidden = false; $('menu').inert = true; this.setTool('tap'); this.setLabel(1); $('p-tap').focus();
+    this.tell(B.length < 4 ? 'This STL is all one lump, so tapping picks everything. Use Draw a box, with “Only what is in the box”.' : 'Pick a label, then tap the pieces it belongs to. Drag to turn the robot.');
+  },
+  close() { this.on = false; this.drop(); this.geo.dispose(); this.scene = this.mesh = this.all = this.F = this.B = this.past = null; $('pick').hidden = true; $('menu').inert = false; $('blabel').focus(); },
+  drop() { if (this.bot) { this.scene.remove(this.bot); unpaint(this.bot); this.bot = null; } },
+  tell(t) { $('p-say').textContent = t; },
+  model() { let t = 0; const parts = this.r.model.parts.map(p => { const n = CAD.unpack(p).col.length, l = this.lab.slice(t, t += n), { l: old, ...q } = p; return l.some(Boolean) ? { ...q, l: CAD.b64(l) } : q; }); return { ...this.r.model, parts, j: { ...this.j } }; },
+  setLabel(i) { this.now = i; $('p-l' + i).checked = true; },
+  setTool(t) {
+    this.tool = t; $('p-' + t).checked = true; this.box = null; this.hot = -1; $('p-rect').hidden = true; this.drop(); const mv = t === 'move'; $('p-labels').hidden = mv; $('p-boxrule').hidden = t !== 'box'; $('p-joints').hidden = !mv; $('p-back').hidden = mv; this.all.visible = !mv; $('p-cv').style.cursor = t === 'box' ? 'crosshair' : 'grab';
+    if (mv) { const has = LABELS.map((_, i) => this.lab.includes(i)); $('p-jt').hidden = !has[1]; $('p-ja').hidden = !has[6]; $('p-jx').value = this.j.x; $('p-jz').value = this.j.z; $('p-f' + this.j.face).checked = true; $('p-a' + this.j.arm).checked = true; this.build(); this.tell(has.some((v, i) => v && i && i < 9) ? 'This is how it will move in a match.' : 'Nothing is labeled yet, so nothing of yours moves. Go back and label some parts.'); }
+    else { this.show(); if (t === 'box') this.tell('Drag a box around a part. It goes all the way through the robot, so pick a side first.'); }
+  },
+  build() { this.drop(); const m = this.model(), p = { ...allowed(this.r), extra: 'hide' }, has = i => this.lab.includes(i); if (has(1) && p.shooter === 'fixed') p.shooter = 'turret'; if (has(6)) p.mech = 'yes'; if (has(7)) p.lift = 'yes'; if (has(8)) p.blocker = 'yes'; const z = fitBox(m); p.len = z.len; p.wid = z.wid; const s = BB.makeSpec('cad', p); this.sim = { a: cfg.alliance, me: true, id: 0, s, h: 0, vx: 0, vz: 0, w: 0, intake: 1, spin: 0.15, arm: 0, pull: 0, tur: 0, hood: 1.1, lift: 0, wall: 0 };
+    this.bot = makeRobot(this.sim, m, colOf(this.r)); this.bot.traverse(o => { o.castShadow = o.receiveShadow = false; }); this.scene.add(this.bot); },
+  show() { // colours, the hidden parts and the counts
+    const F = this.F, a = this.geo.attributes.color, C = this.C = this.C || LABELS.map(l => lin(parseInt(l[3], 16))), only = $('p-only').checked, I = [];
+    for (let t = 0; t < F.n; t++) { const l = this.lab[t], c = C[l], k = l ? 0.78 : 0, hot = F.pc[t] === this.hot ? 0.45 : 0; for (let i = 0; i < 9; i++) { let v = F.col[t * 9 + i] * (1 - k) + [c.r, c.g, c.b][i % 3] * k; a.array[t * 9 + i] = v + (1 - v) * hot; } if (!only || !l) I.push(t * 3, t * 3 + 1, t * 3 + 2); }
+    a.needsUpdate = true; this.geo.setIndex(I); const n = LABELS.map(() => new Set()); for (let t = 0; t < F.n; t++) n[this.lab[t]].add(F.pc[t]); LABELS.forEach((_, i) => { $('p-n' + i).textContent = n[i].size || ''; }); $('p-undo').disabled = !this.past.length; $('p-clear').disabled = !this.lab.some(Boolean);
+  },
+  mark(L, what) { if (!L.some(t => this.lab[t] !== this.now)) { this.tell(L.length ? `That is already ${LABELS[this.now][1]}.` : 'There was nothing there.'); return; } this.past.push(this.lab.slice()); if (this.past.length > 40) this.past.shift(); for (const t of L) this.lab[t] = this.now; this.dirty = true; this.show(); this.tell(`${what} set to ${LABELS[this.now][1]}.`); },
+  tap(x, y) { const p = this.hit(x, y); if (p < 0) { this.tell('Tap right on the robot.'); return; } const b = this.B[p], was = this.lab[b.L[0]], L = b.L.slice(); let n = 0;
+    if (b.d > 1.5) for (const q of this.B) if (q !== b && q.d < 1.5 && this.lab[q.L[0]] === was && q.mid.every((v, a) => v > b.lo[a] - 0.35 && v < b.hi[a] + 0.35)) { L.push(...q.L); n++; }   // its screws come along
+    this.mark(L, n ? `That piece and ${n} small one${n > 1 ? 's' : ''} on it` : 'That piece'); },
+  hit(x, y) { const c = $('p-cv'), r = this.ray = this.ray || new T.Raycaster(); r.setFromCamera({ x: x / c.clientWidth * 2 - 1, y: 1 - y / c.clientHeight * 2 }, this.cam); const h = r.intersectObject(this.mesh)[0]; return h ? this.F.pc[h.face.a / 3 | 0] : -1; },
+  take({ x0, y0, x1, y1 }) { // whole pieces count when most of what you see of them is inside the box
+    const c = $('p-cv'), W = c.clientWidth, H = c.clientHeight, F = this.F, P = F.pos, v = new T.Vector3(), only = $('p-only').checked, whole = $('p-whole').checked, inn = [], rows = [], S = new Map(), see = i => { v.set(P[i], P[i + 1], P[i + 2]).project(this.cam); return [(v.x + 1) * W / 2, (1 - v.y) * H / 2]; };
+    for (let t = 0; t < F.n; t++) { if (only && this.lab[t]) continue; let X = 0, Y = 0, s = S.get(F.pc[t]); if (!s) S.set(F.pc[t], s = [1e9, 1e9, -1e9, -1e9]); for (let i = 0; i < 9; i += 3) { const [x, y] = see(t * 9 + i); X += x / 3; Y += y / 3; s[0] = Math.min(s[0], x); s[1] = Math.min(s[1], y); s[2] = Math.max(s[2], x); s[3] = Math.max(s[3], y); } rows.push(t); if (X > x0 && X < x1 && Y > y0 && Y < y1) inn.push(t); }
+    const part = (a, b, lo, hi) => Math.max(0, Math.min(b, hi) - Math.max(a, lo)) / (b - a), ok = new Set(); for (const [p, s] of S) if (part(s[0] - 0.5, s[2] + 0.5, x0, x1) * part(s[1] - 0.5, s[3] + 0.5, y0, y1) > 0.6) ok.add(p);
+    const L = whole ? rows.filter(t => ok.has(F.pc[t])) : inn; this.mark(L, whole ? `${ok.size} piece${ok.size === 1 ? '' : 's'}` : 'Everything in the box'); },
+  draw(dt) {
+    const c = $('p-cv'), W = Math.min(innerWidth, Math.round(c.clientWidth)), H = Math.min(innerHeight, Math.round(c.clientHeight)); if (!W || !H) return; const pr = gl.getPixelRatio(), w = Math.round(W * pr), h = Math.round(H * pr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    this.t += dt; if (this.bot) { const r = this.sim, t = this.t; r.tur = Math.sin(t * 0.8) * 1.4; r.hood = 1.1 + Math.sin(t * 1.7) * 0.4; r.arm = clamp(Math.sin(t * 0.9) * 2 + 0.5, 0, 1); r.lift = clamp(Math.sin(t * 0.7) * 1.5, 0, 1); r.wall = clamp(Math.sin(t * 0.6 + 2) * 1.5, 0, 1); r.vx = 12; pose(this.bot, r, dt); }
+    const s = this.R * 1.12 * Math.max(1, H / W) / this.zoom, y = this.F.size[1] / 2, k = this.cam; k.left = -s * W / H + this.px; k.right = s * W / H + this.px; k.top = s + this.py; k.bottom = -s + this.py; k.updateProjectionMatrix(); const e = clamp(this.el, -1.5707, 1.5707); k.up.set(...(Math.abs(e) > 1.57 ? [-Math.cos(this.az) * Math.sign(e), 0, -Math.sin(this.az) * Math.sign(e)] : [0, 1, 0])); k.position.set(Math.cos(e) * Math.cos(this.az) * 150, y + Math.sin(e) * 150, Math.cos(e) * Math.sin(this.az) * 150); k.lookAt(0, y, 0); k.updateMatrixWorld();
+    if (this.look) { const [x, z] = this.look; this.look = null; const p = this.hit(x, z); if (p !== this.hot) { this.hot = p; this.show(); } }
+    gl.shadowMap.enabled = false; gl.setViewport(0, 0, W, H); gl.setScissor(0, 0, W, H); gl.setScissorTest(true); gl.render(this.scene, k); gl.setScissorTest(false); gl.setViewport(0, 0, innerWidth, innerHeight); gl.shadowMap.enabled = true; c.getContext('2d').drawImage(gl.domElement, 0, gl.domElement.height - h, w, h, 0, 0, w, h);
+  },
+  done() {
+    const r = this.r, lab = this.lab, was = this.was, m = this.model(), old = cadBox(r.model).size, p = { ...params(r) }, on = [], neu = i => lab.includes(i) && !was.includes(i); if (!lab.some(Boolean)) delete m.j;
+    for (const [i, k, v, t] of [[1, 'shooter', 'turret', 'turret'], [6, 'mech', 'yes', 'flower mech'], [7, 'lift', 'yes', 'flower lift'], [8, 'blocker', 'yes', 'ball blocker']]) if (neu(i) && p[k] !== v && !(i === 1 && p[k] === 'dual')) { p[k] = v; on.push(t); }
+    const now = cadBox(m).size; if (now.some((v, a) => Math.abs(v - old[a]) > 0.05)) Object.assign(p, fitBox(m)); r.model = m; r.p = BB.cleanParams(r.base, p); const kept = saveShelf(); stale(); this.close(); showRobots(); $('tune').open = true;
+    say(lab.some(Boolean) ? `Saved your labels.${on.length ? ` The ${on.join(' and ')} setting is now on.` : ''}${kept ? '' : ' It is too big for this browser to remember, so export it to keep it.'}` : 'Saved. No parts are labeled.');
+  }
+};
+{
+  $('p-labels').querySelector('div').innerHTML = LABELS.map((l, i) => `<label><input type="radio" name="p-label" id="p-l${i}"><span><i style="background:#${l[3]}"></i><b>${l[1]}</b><small>${l[2]}</small><em id="p-n${i}"></em></span></label>`).join(''); LABELS.forEach((_, i) => { $('p-l' + i).onchange = () => pick.setLabel(i); });
+  $('blabel').onclick = () => pick.open(); for (const t of ['tap', 'box', 'move']) $('p-' + t).onchange = () => pick.setTool(t); $('p-only').onchange = () => pick.show();
+  for (const [k, a, e] of [['front', 0, 0], ['side', Math.PI / 2, 0], ['back', Math.PI, 0], ['top', Math.PI, 1.5707]]) $('p-v' + k).onclick = () => Object.assign(pick, { az: a, el: e, px: 0, py: 0, zoom: 1 });
+  $('p-undo').onclick = () => { const l = pick.past.pop(); if (l) { pick.lab = l; pick.show(); pick.tell('Undone.'); } }; $('p-clear').onclick = () => { pick.past.push(pick.lab.slice()); pick.lab.fill(0); pick.dirty = true; pick.show(); pick.tell('All labels removed. Undo brings them back.'); };
+  $('p-done').onclick = () => pick.done(); $('p-no').onclick = () => { const b = $('p-no'); if (pick.dirty && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to lose changes'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Cancel'; }, 3000); return; } b.dataset.sure = ''; b.textContent = 'Cancel'; pick.close(); };
+  const join = (k, v) => { pick.j = okJoin({ ...pick.j, [k]: v }); pick.dirty = true; later(rebuild, 60); }, rebuild = () => { if (pick.on && pick.tool === 'move') pick.build(); }; for (const k of ['x', 'z']) $('p-j' + k).oninput = e => join(k, +e.target.value); for (let i = 0; i < 4; i++) $('p-f' + i).onchange = () => join('face', i); for (const k of ['up', 'down']) $('p-a' + k).onchange = () => join('arm', k);
+  const c = $('p-cv'), rect = $('p-rect'), P = new Map(), at = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }; let from = null, moved = false, slid = false;
+  const unit = () => (pick.cam.top - pick.cam.bottom) / c.clientHeight, boxOf = (a, b) => ({ x0: Math.min(a[0], b[0]), y0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), y1: Math.max(a[1], b[1]) });
+  const zoom = (k, x, y) => { const z = clamp(pick.zoom * k, 0.6, 12), q = unit(), f = 1 - pick.zoom / z; pick.px += (x - c.clientWidth / 2) * q * f; pick.py -= (y - c.clientHeight / 2) * q * f; pick.zoom = z; };
+  c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); P.set(e.pointerId, at(e)); if (P.size === 1) { from = at(e); moved = false; slid = e.button === 2 || e.shiftKey; } else { moved = true; from = null; rect.hidden = true; } };
+  c.onpointermove = e => { const q = at(e), o = P.get(e.pointerId); if (!o) { if (e.pointerType === 'mouse' && pick.tool === 'tap') pick.look = q; return; }
+    if (P.size === 2) { const n = [...P.keys()].find(k => k !== e.pointerId), b = P.get(n), d0 = Math.hypot(o[0] - b[0], o[1] - b[1]) || 1, d1 = Math.hypot(q[0] - b[0], q[1] - b[1]) || 1, u = unit(); pick.px -= (q[0] - o[0]) / 2 * u; pick.py += (q[1] - o[1]) / 2 * u; zoom(d1 / d0, (q[0] + b[0]) / 2, (q[1] + b[1]) / 2); P.set(e.pointerId, q); return; }
+    P.set(e.pointerId, q); if (!from) return; if (!moved && Math.hypot(q[0] - from[0], q[1] - from[1]) < 5) return; moved = true;
+    if (slid) { const u = unit(); pick.px -= (q[0] - o[0]) * u; pick.py += (q[1] - o[1]) * u; } else if (pick.tool === 'box') { const b = boxOf(from, q); rect.hidden = false; Object.assign(rect.style, { left: b.x0 + 'px', top: b.y0 + 'px', width: b.x1 - b.x0 + 'px', height: b.y1 - b.y0 + 'px' }); } else { pick.az += (q[0] - o[0]) * 0.01; pick.el = clamp(pick.el + (q[1] - o[1]) * 0.01, -1.5, 1.5); } };
+  const up = e => { if (!P.delete(e.pointerId)) return; const a = from; if (!P.size) from = null; rect.hidden = true; if (!a || P.size || slid || e.type === 'pointercancel' || !pick.on) return; const q = at(e); if (pick.tool === 'box') { if (moved) pick.take(boxOf(a, q)); else pick.tell('Drag to draw a box around the part.'); } else if (pick.tool === 'tap' && !moved) pick.tap(...q); };
+  c.onpointerup = c.onpointercancel = up; c.onpointerleave = () => { if (pick.on && pick.hot >= 0) { pick.hot = -1; pick.show(); } }; c.oncontextmenu = e => e.preventDefault(); c.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0022), ...at(e)); }, { passive: false });
 }
 // ---- starting spot ---- the map is your half seen from your drivers: up is toward the other alliance, right is toward the audience
 if (!cfg.slow) { cfg.slow = 1; const m = cfg.mods.star; if (m && m.p && m.p.rate === 3.7) m.p.rate = 1.9; save(); }   // the StarterBot's normal launch rate used to be 3.7; do this once
