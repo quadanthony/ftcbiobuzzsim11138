@@ -8,8 +8,10 @@ const PIVOT_Y = 43.95, HIVE_X = 12.75, WALL_H = 12.3;
 const CELL = { in: 9.42, out: 21.46, lo: -1.36, eave: 6.25, top: 12.64, w: 10 };
 const R = { pollen: 1.4, nectar: 1.8 };
 const LOAD = { pollen: 24.95, nectar: 41.28 };   // grams, AndyMark ball masses
-const TIP = { slow: 0.3, per: 0.5 };   // tipping speed in rad/s at the bare minimum, and the share each extra pollen's weight adds
 const TIP_LOAD = 197;   // about 200 g tips a hive: 8 pollen (199.6 g) or 3 pollen + 3 nectar (198.7 g)
+// The hive as a real seesaw. Its own weight sits above the pivot, so it leans on one side (bi-stable, manual 9.6.2) until the balls outweigh it, and that same weight pulls it down faster once it is past level.
+// lever: inches from the pivot to where the balls' weight pushes, the same for every ball. mass: grams of the turning part, and gyr how far from the pivot that weight is spread. These two and the drag are estimates: FIRST gives no numbers. least: grams the push never drops below, so a tip always finishes
+const TIP = { lever: 12.6, mass: 2700, gyr: 14, drag: 0.7, least: 12 };
 const ROBOT = { half: 8.75, h: 14.5, vf: 64, vs: 52, w: 5, acc: 170, alpha: 34, launchY: 16.5, max: 4 };
 // goBILDA publishes the StarterBot's size but no launch angle or exit speed, so its 72 degrees and 40 in range are estimates.
 const RING_MID = 4.0, RING_TOP = 21.5;
@@ -101,6 +103,7 @@ const cleanParams = (base, c = {}) => {
 // Online matches: only what the manual allows. At most 4 balls on board (G407), no opponent nectar (G408), exactly 4 pollen at the start (G304.G). Every player also gets the same shooter accuracy, so it is fair.
 const ONLINE = { hop: 4, speed: 12, rate: 20, mspd: 1 };   // the most an online match allows
 const legal = p => ({ ...p, speed: Math.min(p.speed, ONLINE.speed), rate: Math.min(p.rate, ONLINE.rate), mspd: Math.min(p.mspd, ONLINE.mspd), opp: 'no', zone: 'real', hold: 'set', hop: Math.min(p.hop, ONLINE.hop), pp: 4, pn: 0, acc: 100, accm: 100 });
+const TIPX = [0.1, 10];   // slowest and fastest hive tips with any settings; legal and online matches are always 1
 const EARLY = 0.35;   // seconds before a tipping hive lands that a player's robot may already launch
 const ROLL = 5;   // in/s: at least this fast is a shot on the move, with its own accuracy
 const DUAL = [-3.35, 3.1];   // a dual turret robot: how far to the side its pollen turret and its nectar turret sit
@@ -147,7 +150,8 @@ const CPUS = ['turret', 'star', 'v1', 'monster'], cpuBot = (o, n) => CPUS.includ
 const SEAT = { bot: 'turret', params: {}, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, enough: false, startAt: null, plan: null, rush: 0, flowerAt: 42 };
 class Sim {
   constructor(o = {}) {
-    this.o = Object.assign({ mode: 'match', alliance: 'red', level: 1, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, enough: false, seed: 1, allAI: false, bot: 'turret', solo: false, perfect: false, flowerAt: 42, rush: 0, startAt: null, seats: null, mine: 0, stock: false }, o);
+    this.o = Object.assign({ mode: 'match', alliance: 'red', level: 1, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, enough: false, seed: 1, allAI: false, bot: 'turret', solo: false, perfect: false, flowerAt: 42, rush: 0, startAt: null, seats: null, mine: 0, stock: false, tipx: 1 }, o);
+    this.tipx = this.o.legal ? 1 : clamp(+this.o.tipx || 1, TIPX[0], TIPX[1]);   // how many times faster than real the hives tip
     this.seed = this.o.seed || 1; this.t = 0; this.events = []; this.balls = []; this.robots = []; this.log = []; this.pins = {};
     this.hives = ['red', 'blue'].map(a => ({ a, x: sideOf(a) * HIVE_X, th: (a === 'red' ? 1 : -1) * Math.PI / 6, w: 0, go: 0, dir: 0, stable: a === 'red' ? 1 : -1, load: [0, 0] }));
     this.flowers = FLOWERS.map(f => ({ ...f, stack: [] }));
@@ -276,7 +280,7 @@ class Sim {
     } else if (this.phase === 'trans') { this.phase = 'teleop'; this.clock = T_TELE; this.ev('teleop'); }
     else if (this.phase === 'teleop') { this.phase = 'settle'; this.clock = 4; this.ev('end'); }
     else if (this.phase === 'settle') {
-      if (this.clock > -LATE && this.moving()) return;   // manual 10.5: tips keep counting until everything has come to rest
+      if (this.clock > -LATE / Math.min(1, this.tipx) && this.moving()) return;   // manual 10.5: tips keep counting until everything has come to rest
       for (const r of this.robots) { r.parked = this.inZone(r); if (r.parked) this.score[r.a].park += PTS.park; }
       this.phase = 'done'; this.clock = 0; this.tally(); this.rank(); this.ev('done');
     }
@@ -369,14 +373,14 @@ class Sim {
       if (b.sure && c && c.h === h && c.s === h.stable && !h.go && c.p < CELL.top - 1.5) { const k = Math.exp(-14 * dt); b.vx *= k; b.vz *= k; if (b.vy > 0) b.vy = 0; } }   // a 100% shot settles instead of bouncing back out
     const up = l * h.stable;   // grams in the raised cell, less anything in the lowered one
     if (!h.go && up >= TIP_LOAD) { h.go = up; h.dir = -h.stable; for (const b of this.balls) b.sure = b.fly = false; }
-    if (h.go) { // tipping: barely enough weight rolls it over slowly, every extra ball speeds it up, and it gathers pace past level
-      h.go = Math.max(h.go, up); const past = clamp(0.5 + h.th * h.dir / (Math.PI / 3), 0, 1), want = h.dir * TIP.slow * (1 + (h.go - TIP_LOAD) / LOAD.pollen * TIP.per) * (0.75 + 0.6 * past);
-      h.w += (want - h.w) * Math.min(1, 5 * dt);
+    if (h.go) { // tipping: only the total weight counts, not where the balls sit, so the same grams always take the same time
+      h.go = Math.max(h.go, up); const push = Math.max(h.go + TIP_LOAD * 2 * Math.sin(h.th) * h.dir, TIP.least) * TIP.lever;
+      h.w += (h.dir * push * G / ((TIP.mass + h.go) * TIP.gyr * TIP.gyr) * this.tipx * this.tipx - TIP.drag * this.tipx * h.w) * dt;
     } else h.w += (30 * Math.sign(h.th) - 1.3 * h.w) * dt;   // resting on its stop
     h.th += h.w * dt;
     const m = Math.PI / 6;
     if (Math.abs(h.th) >= m) {
-      const s = Math.sign(h.th); h.th = s * m; if (h.w * s > 0) h.w *= -0.12;
+      const s = Math.sign(h.th); h.th = s * m; if (h.w * s > 0) h.w = clamp(h.w * -0.12, -0.45, 0.45);
       if (Math.abs(h.w) < 0.3) h.w = 0;
       if (h.go && s === h.dir) h.go = 0;
       if (s !== h.stable) {
@@ -439,7 +443,7 @@ class Sim {
     if (b.thru && b.vy < 0) { const c = b.y > 28 ? this.cellOf(b) : null; if (c && c.s === c.h.stable && c.p < CELL.top - 3 || b.y < PIVOT_Y + 8) b.thru = false; }   // a shoot-from-anywhere ball is solid again once it is in the cell, or has missed it
     if (!b.thru && b.y > 22 && Math.abs(b.z) < 26 && Math.abs(b.x) < 28) for (const h of this.hives) {
       const dx = b.x - h.x; if (Math.abs(dx) > CELL.w + b.r) continue;
-      const c = Math.cos(h.th), s = Math.sin(h.th); let dy = b.y - PIVOT_Y;
+      const c = Math.cos(h.th), s = Math.sin(h.th), hw = clamp(h.w, -4, 4); let dy = b.y - PIVOT_Y;   // hw: a 10x tip must not bat the balls out of the building
       let L = [dx, -b.z * s + dy * c, b.z * c + dy * s];
       if (Math.abs(L[2]) > CELL.out + b.r || Math.abs(L[2]) < CELL.in - b.r) continue;
       for (const q of PAN) {
@@ -449,7 +453,7 @@ class Sim {
         const e0 = d0 - q.u[0] * u - q.v[0] * v, e1 = d1 - q.u[1] * u - q.v[1] * v, e2 = d2 - q.u[2] * u - q.v[2] * v, d = Math.hypot(e0, e1, e2);
         if (d >= b.r || d < 1e-5) continue;
         const nx = e0 / d, np = e1 / d, na = e2 / d, ny = np * c + na * s, nz = -np * s + na * c;
-        this.hit(b, nx, ny, nz, b.r - d, 0.3, 0.25, 0, h.w * b.z, -h.w * (b.y - PIVOT_Y));
+        this.hit(b, nx, ny, nz, b.r - d, 0.3, 0.25, 0, hw * b.z, -hw * (b.y - PIVOT_Y));
         dy = b.y - PIVOT_Y; L = [b.x - h.x, -b.z * s + dy * c, b.z * c + dy * s];
       }
     }
@@ -930,8 +934,8 @@ const bestRun = (bot, params, alliance, plan) => {
 };
 // The same for a whole alliance: team is [robot 1, robot 2], false for an empty spot. Both get a perfect driver and nobody plays against them.
 const teamRuns = team => { const L = team.map(q => q ? planRuns(cleanParams(q.bot, q.params)) : null), n = Math.max(...L.map(l => l ? l.length : 0)); return Array.from({ length: n }, (_, k) => L.map((l, i) => l && l[(k + i * 3) % l.length])); };
-const teamRun = (team, alliance, plans, stock) => {
-  const two = team.map((q, i) => q ? { bot: q.bot, params: q.params, startAt: q.startAt || null, ...(plans[i] || {}) } : false), none = [false, false], s = new Sim({ mode: 'match', seats: alliance === 'red' ? [...two, ...none] : [...none, ...two], mine: (alliance === 'red' ? 0 : 2) + (two[0] ? 0 : 1), alliance, perfect: true, allAI: true, level: 2, stock, seed: 101 });
+const teamRun = (team, alliance, plans, stock, tipx) => {
+  const two = team.map((q, i) => q ? { bot: q.bot, params: q.params, startAt: q.startAt || null, ...(plans[i] || {}) } : false), none = [false, false], s = new Sim({ mode: 'match', seats: alliance === 'red' ? [...two, ...none] : [...none, ...two], mine: (alliance === 'red' ? 0 : 2) + (two[0] ? 0 : 1), alliance, perfect: true, allAI: true, level: 2, stock, tipx, seed: 101 });
   s.start(); let n = 0; while (s.phase !== 'done' && n++ < 25000) { s.step({}); s.events.length = 0; } const c = s.score[alliance]; return c.total - c.fouls;
 };
 // Grade: points without fouls as a share of the alliance's perfect score.
@@ -939,7 +943,7 @@ const grade = (pts, perfect) => { const p = perfect > 0 ? pts / perfect * 100 : 
 // Before a match the player's robot rehearses its autonomous period with a few different plans; the match is repeatable, so the best one plays out the same.
 const autoPlans = params => { const o = []; for (const side of [0, 25]) for (const noPark of [false, true]) for (const rush of params && params.move === 'no' ? [0] : [0, 0.6]) o.push({ rush, plan: { side, noPark } }); return o; };
 const tryAuto = o => { const s = new Sim(o), a = o.alliance; s.start(); let n = 0; while ((s.phase === 'auto' || s.phase === 'trans') && n++ < 6000) { s.step({}); s.events.length = 0; } const q = s.score[a], f = s.score[other(a)].fouls; return { value: q.total - f + s.me.shots * 0.01, tips: q.autoTips, total: q.total }; };
-const api = { ONLINE, MTI, CPU, BOSS, BOSS_PLAN, cpuParams, CPUS, teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
+const api = { TIPX, ONLINE, MTI, CPU, BOSS, BOSS_PLAN, cpuParams, CPUS, teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
 if (typeof module !== 'undefined') module.exports = api; else root.BB = api;
-if (typeof importScripts === 'function') root.onmessage = e => { if (e.data.team) { root.postMessage({ total: teamRun(e.data.team, e.data.alliance, e.data.plans, e.data.stock) }); return; } if (e.data.auto) { root.postMessage(tryAuto(e.data.auto)); return; } const { bot, params, alliance, plan } = e.data; root.postMessage(bestRun(bot, params, alliance, plan)); };
+if (typeof importScripts === 'function') root.onmessage = e => { if (e.data.team) { root.postMessage({ total: teamRun(e.data.team, e.data.alliance, e.data.plans, e.data.stock, e.data.tipx) }); return; } if (e.data.auto) { root.postMessage(tryAuto(e.data.auto)); return; } const { bot, params, alliance, plan } = e.data; root.postMessage(bestRun(bot, params, alliance, plan)); };
 })(typeof self !== 'undefined' ? self : this);

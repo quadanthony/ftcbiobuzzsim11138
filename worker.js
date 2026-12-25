@@ -6,7 +6,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 const SHORTEST = 155000;          // a full match lasts about 162 seconds, so a score that comes sooner is not real
 const LONGEST = 2 * 3600 * 1000;  // tickets stop working after two hours
-const LISTS = { same: { name: 'solo-1', most: 1500 }, any: { name: 'any-1', most: 6000 } };   // most: far above what a perfect driver can score. A new name starts an empty list
+const LISTS = { same: { name: 'solo-1', most: 1500 }, any: { name: 'any-1', most: 30000 } };   // most: far above what a perfect driver can score. A new name starts an empty list
 const ID = /^[\w-]{16,64}$/;
 // Nicknames are public: letters, numbers and a few signs only, and the worst words are turned away. It can't catch everything.
 const BAD = /f+u+c+k|s+h+i+t|b+i+t+c+h|n+i+g+g|f+a+g+g?o?t|c+u+n+t|r+a+p+e|p+o+r+n|h+i+t+l+e+r|n+a+z+i|p+e+n+i+s|v+a+g+i+n|w+h+o+r+e|s+l+u+t|r+e+t+a+r+d/;
