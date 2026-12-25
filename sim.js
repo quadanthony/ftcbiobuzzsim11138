@@ -84,7 +84,7 @@ const LIMITS = { speed: [2, 9], turn: [60, 720], rate: [0.5, 20], acc: [10, 100]
 const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'dual', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two', 'four'], move: ['yes', 'no'], zone: ['real', 'any'], hood: ['set', 'auto'], extra: ['show', 'hide'] };   // extra: whether an uploaded robot is drawn with the parts the game adds. Looks only
 const BASES = {
   star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', zone: 'real', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 1.9, acc: 75, accm: 60, hop: 4, pp: 4, pn: 0, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
-  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', zone: 'real', hood: 'auto', hold: 'set', intakes: 'four', speed: 7, turn: 330, rate: 3.7, acc: 90, accm: 80, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
+  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', zone: 'real', hood: 'auto', hold: 'set', intakes: 'four', speed: 7, turn: 330, rate: 16, acc: 90, accm: 80, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
   // Measured from the team CAD: size, exit angle (77 degrees, out of the back), exit height, room for 4 pollen on the ramp. Speeds, range and rate are not in a CAD.
   v1: { name: '11138 V1', back: 5.9, p: { takes: 'pollen', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', zone: 'real', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, acc: 80, accm: 70, hop: 4, pp: 4, pn: 0, len: 16.1, wid: 13.4, iw: 9.3, angle: 77, range: 38, ly: 9 } },
   // Measured from its CAD: size with the intakes folded, barrel 67.4 degrees and 15.7 in up over the middle, 2.96 in bore (pollen fits, nectar does not). Speeds, range and rate are guesses.
@@ -138,6 +138,7 @@ const STOCK = { yellow: 60, red: 14, blue: 14 }, MOST = 180;
 // How the computer drives, by level: share of top speed, launch spread, launch rate (times the robot's own), seconds to line up. 3 is the perfect driver; MTI uses its game plan with small human errors.
 const DRIVE = [[0.21, 0.062, 0.4, 1.6], [0.42, 0.042, 0.75, 1], [0.66, 0.022, 1.15, 0.4], [1, 0, 1, 0]], MTI = [0.72, 0.018, 1.6, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];
 const CPU = { speed: 5.3, acc: 100, accm: 100 };   // computer robots drive at a normal pace and miss by their level
+const cpuParams = bot => ({ ...CPU, rate: Math.min(BASES[bot].p.rate, 3.7) });   // their launch rate goes up with their level, from 3.7 at most
 const CPUS = ['turret', 'star', 'v1', 'monster'], cpuBot = (o, n) => CPUS.includes(o.cpu) ? o.cpu : o.cpu === 'mix' ? CPUS[(n * 3 + (o.seed >>> 0)) % 4] : 'turret';   // mix: a different robot in every spot
 const SEAT = { bot: 'turret', params: {}, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, enough: false, startAt: null, plan: null, rush: 0, flowerAt: 42 };
 class Sim {
@@ -176,7 +177,7 @@ class Sim {
       if ((this.o.mode === 'practice' || this.o.solo) && (a !== this.o.alliance || i)) { if (this.o.mode !== 'practice') gone.push(a); continue; }
       // seats: an online match has up to four drivers, in the order red 1, red 2, blue 1, blue 2. Each brings a robot and settings; null is a computer robot, false is left empty.
       const n = (a === 'red' ? 0 : 2) + i, seat = this.o.seats ? this.o.seats[n] : null; if (seat === false) { gone.push(a); continue; }
-      const me = this.o.seats ? n === this.o.mine : a === this.o.alliance && i === 0, hum = this.o.seats ? !!seat : me, own = seat ? { ...SEAT, ...seat } : this.o, s = makeSpec(hum ? own.bot : cpuBot(this.o, n), hum ? own.params : CPU), away = s.fixed && s.face < 0;
+      const me = this.o.seats ? n === this.o.mine : a === this.o.alliance && i === 0, hum = this.o.seats ? !!seat : me, own = seat ? { ...SEAT, ...seat } : this.o, kind = hum ? own.bot : cpuBot(this.o, n), s = makeSpec(kind, hum ? own.params : cpuParams(kind)), away = s.fixed && s.face < 0;
       const r = { id: this.robots.length, s, arm: 0, wall: 0, a, i, me, hum, seat: n, o: own, pulled: 0, ai: !hum || this.o.allAI || this.o.perfect, x: i ? sideOf(a) * (HALF - s.hl - 0.05) : x, z: i ? z : -sideOf(a) * (HALF - s.hl - 0.05), h: away ? wrap(h + Math.PI) : h, vx: 0, vz: 0, w: 0, held: [], intake: 1, lift: 0, tur: 0, spin: 0, cool: 0, grab: 0, put: 0,
         power: 205, status: '', sol: null, own: hum && !this.o.allAI, skill: hum && this.o.perfect ? 3 : me || a === this.o.alliance ? Math.max(1, this.o.level) : this.o.level, mti: !hum && this.o.level === 3, mem: { bl: {}, stuck: 0, esc: 0 }, cmd: {}, shots: 0, made: 0 };
       if (hum && own.startAt) Object.assign(r, startPose(s, a, own.startAt, !!this.o.seats));
@@ -736,7 +737,7 @@ class Sim {
     const nibF = !spec.mech && spec.takes !== 'nectar' && it > 0 && !place && r.held.length < spec.hop ? this.flowers.find(f => { const b = f.stack[0], L = this.flowerLocal(r, f), q = intakeAt(spec, L.f, L.l); return b && !mine(f) && b.kind === 'pollen' && b.y - b.ty < 1.5 && q.d > q.H && q.d < q.H + NIB.reach && Math.abs(q.w) < Math.min(NIB.side, q.iw); }) : null;
     r.nib = nibF ? (r.nib || 0) + dt : Math.max(0, (r.nib || 0) - dt * 2);
     if (nibF) { if (!r.status) r.status = 'Intake pulling pollen, slow without a flower mech'; if (r.nib >= NIB.time) { const b = nibF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(nibF); r.nib = 0; r.grab = 0.14; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); } }
-    r.arm = clamp(r.arm + (armF ? 5.6 : -5.6) * dt, 0, 1); r.pull = Math.max(0, (r.pull || 0) - 6.1 * dt);
+    r.arm = clamp(r.arm + (armF ? 7.3 : -7.3) * dt, 0, 1); r.pull = Math.max(0, (r.pull || 0) - 7.9 * dt);
     if (armF && !r.status) { const L = this.flowerLocal(r, armF); r.status = L.f < spec.hl + ARM.reach && Math.abs(L.l) < ARM.side ? 'Flower arm pulling pollen' : 'Flower arm down, drive into the flower'; }
     if (it > 0 && !place && r.held.length < spec.hop && r.grab <= 0) {
       for (const b of this.balls) {
@@ -746,7 +747,7 @@ class Sim {
       }
       if (r.grab <= 0 && armF && r.arm >= 1) { // the arm is hooked behind the bottom pollen: drag it into the intake
         const L = this.flowerLocal(r, armF), b = armF.stack[0];
-        if (b && r.held.length < spec.hop && b.y - b.ty < 1.5 && L.f > spec.hl - 0.75 && L.f < spec.hl + ARM.reach && Math.abs(L.l) < ARM.side) { armF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(armF); r.grab = 0.195; r.pull = 1; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); }
+        if (b && r.held.length < spec.hop && b.y - b.ty < 1.5 && L.f > spec.hl - 0.75 && L.f < spec.hl + ARM.reach && Math.abs(L.l) < ARM.side) { armF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(armF); r.grab = 0.15; r.pull = 1; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); }
       }
     } else if (it < 0 && r.held.length && r.grab <= 0) {
       const b = r.held.pop(), k = spec.hl + b.r + 0.6; r.grab = 0.22;
@@ -912,7 +913,7 @@ const grade = (pts, perfect) => { const p = perfect > 0 ? pts / perfect * 100 : 
 // Before a match the player's robot rehearses its autonomous period with a few different plans; the match is repeatable, so the best one plays out the same.
 const autoPlans = params => { const o = []; for (const side of [0, 25]) for (const noPark of [false, true]) for (const rush of params && params.move === 'no' ? [0] : [0, 0.6]) o.push({ rush, plan: { side, noPark } }); return o; };
 const tryAuto = o => { const s = new Sim(o), a = o.alliance; s.start(); let n = 0; while ((s.phase === 'auto' || s.phase === 'trans') && n++ < 6000) { s.step({}); s.events.length = 0; } const q = s.score[a], f = s.score[other(a)].fouls; return { value: q.total - f + s.me.shots * 0.01, tips: q.autoTips, total: q.total }; };
-const api = { MTI, CPU, CPUS, teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
+const api = { MTI, CPU, cpuParams, CPUS, teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
 if (typeof module !== 'undefined') module.exports = api; else root.BB = api;
 if (typeof importScripts === 'function') root.onmessage = e => { if (e.data.team) { root.postMessage({ total: teamRun(e.data.team, e.data.alliance, e.data.plans, e.data.stock) }); return; } if (e.data.auto) { root.postMessage(tryAuto(e.data.auto)); return; } const { bot, params, alliance, plan } = e.data; root.postMessage(bestRun(bot, params, alliance, plan)); };
 })(typeof self !== 'undefined' ? self : this);

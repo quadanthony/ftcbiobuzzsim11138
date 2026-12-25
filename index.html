@@ -163,10 +163,11 @@ fieldset:disabled .seg{opacity:.45}
  <button type="button" class="go big" id="hmulti"><b>Multiplayer</b><span>Play a match online with friends</span></button>
  <button type="button" class="go big" id="htour"><b>Tournament</b><span>Up to 40 teams online: qualifications, a leaderboard, alliance picking and playoffs</span></button>
  <!-- change this time with every update; it is shown in each player's own time zone -->
- <p id="ver">Last updated <time datetime="2026-12-25T02:25Z">Dec 24, 2026, 6:25 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-25T02:39Z">Dec 24, 2026, 6:39 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-24T18:39-08:00", "Faster Turret bot, auto launch on phones", "The Turret bot now launches 16 balls per second by default. The flower mech is another 30% quicker. On phones and tablets the autoscorer starts turned on, and you can still turn it off."],
 ["2026-12-24T18:25-08:00", "Better on phones, faster flower mech", "On phones the scorebug is much smaller, the buttons no longer cover each other, and more of the field shows, both upright and sideways. The flower mech is 1.75 times faster."],
 ["2026-12-24T18:20-08:00", "Launch rate up to 20", "You can now set the launch rate as high as 20 balls per second. It used to stop at 8."],
 ["2026-12-24T18:10-08:00", "Computers shoot faster", "Computer robots now launch balls faster the harder the level is: Rookie is the slowest and MTI is the fastest."],
@@ -354,5 +355,5 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=35"></script><script src="net.js?v=35"></script><script src="tour.js?v=35"></script><script src="online.js?v=35"></script><script src="cad.js?v=35"></script><script src="bot11138.js?v=35"></script><script src="bot3954.js?v=35"></script><script src="teams.js?v=35"></script><script src="view.js?v=35"></script>
+<script src="sim.js?v=36"></script><script src="net.js?v=36"></script><script src="tour.js?v=36"></script><script src="online.js?v=36"></script><script src="cad.js?v=36"></script><script src="bot11138.js?v=36"></script><script src="bot3954.js?v=36"></script><script src="teams.js?v=36"></script><script src="view.js?v=36"></script>
 </body></html>

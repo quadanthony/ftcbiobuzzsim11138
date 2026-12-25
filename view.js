@@ -723,6 +723,8 @@ function drawPreview(dt) {
 }
 // ---- starting spot ---- the map is your half seen from your drivers: up is toward the other alliance, right is toward the audience
 if (!cfg.slow) { cfg.slow = 1; const m = cfg.mods.star; if (m && m.p && m.p.rate === 3.7) m.p.rate = 1.9; save(); }   // the StarterBot's normal launch rate used to be 3.7; do this once
+if (!cfg.fast) { cfg.fast = 1; const m = cfg.mods.turret; if (m && m.p && m.p.rate === 3.7) m.p.rate = 16; save(); }   // the same for the Turret bot, now 16
+if (touch && !cfg.touchFire) { cfg.touchFire = 1; if (cfg.fire === 'off') cfg.fire = 'on'; save(); }   // phones and tablets start with the autoscorer on; turning it off after that sticks
 if (!cfg.fast) { cfg.fast = 1; const m = cfg.mods.turret; if (m && m.p && m.p.speed === 5.3) m.p.speed = 7; save(); }   // the turret bot's normal speed used to be 5.3; do this once
 if (!cfg.quad) { cfg.quad = 1; const m = cfg.mods.turret; if (m && m.p && m.p.intakes === 'two') m.p.intakes = 'four'; save(); }   // the turret bot's intake used to be front and back; do this once
 if (cfg.start && !(Number.isFinite(cfg.start.at) && Number.isFinite(cfg.start.h))) cfg.start = null;
@@ -767,7 +769,7 @@ $('bsim').onclick = async () => {
 };
 $('f-shooter').before($('fire'));   // the autoscorer sits with the shooter settings
 let playing = false, paused = false, ended = false, watching = false;
-const fireRow = () => { $('fire').disabled = cfg.aim === 'manual'; $('firenote').textContent = cfg.aim === 'manual' ? 'Needs AprilTag auto-aim.' : cfg.fire === 'enough' ? 'Shoots by itself, and stops once the hive has enough balls to tip, counting the ones in the air. Space still shoots.' : 'Shoots by itself whenever the ball will go in. You just drive and collect.'; };
+const fireRow = () => { $('fire').disabled = cfg.aim === 'manual'; $('firenote').textContent = cfg.aim === 'manual' ? 'Needs AprilTag auto-aim.' : cfg.fire === 'enough' ? 'Shoots by itself, and stops once the hive has enough balls to tip, counting the ones in the air. ' + (touch ? 'Launch' : 'Space') + ' still shoots.' : 'Shoots by itself whenever the ball will go in. You just drive and collect.'; };
 for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset.n; d.innerHTML = d.dataset.o.split('|').map(o => { const [v, t] = o.split(':'); return `<label><input type="radio" id="${n}-${v}" name="${n}" value="${v}"${String(cfg[n]) === v ? ' checked' : ''}><span>${t}</span></label>`; }).join(''); d.onchange = e => { cfg[n] = e.target.value; save(); fireRow(); if (n === 'mlevel' || n === 'mfill' || n === 'mpub' || n === 'mpcpu' || n === 'tcpu') mp.publish(); if (n === 'mode') bestLine(); if (n === 'stock') { stale(); bestLine(); } if (n === 'alliance') { stale(); buildPreview(); } }; }
 fireRow();
 showRobots(); const bestKey = (solo, stock) => 'best' + (solo ? 't' : '') + (stock ? 'u' : ''), bestLine = () => { const u = cfg.stock === 'on', t = cfg.mode === 'timed', v = cfg[bestKey(t, u)]; $('best').textContent = v ? `Your best ${t ? 'timed practice' : 'alliance'} score${u ? ' with unlimited balls' : ''}: ${v}` : ''; };
@@ -869,7 +871,7 @@ function results(high) { // laid out like the results screen shown at FTC events
 }
 // ---- grades ---- each alliance's points, without fouls, against the best its two robots could do together with perfect drivers. That best is worked out
 // in the background during the match and remembered.
-const PERFECT = 'biobuzz-perfect-6', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: r.s.base, params: BB.CPU, startAt: null }; });
+const PERFECT = 'biobuzz-perfect-7', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: r.s.base, params: BB.cpuParams(r.s.base), startAt: null }; });
 let par = { key: '', ws: [], red: null, blue: null };
 function gradeStart() {
   const stock = !!sim.o.stock, jobs = ['red', 'blue'].map(a => ({ a, team: squad(a) })).filter(j => j.team.some(Boolean)); for (const j of jobs) j.key = SIMJS + JSON.stringify([j.a, j.team, stock]); const key = jobs.map(j => j.key).join('|'); if (par.key === key) return;
