@@ -102,7 +102,7 @@ const cleanParams = (base, c = {}) => {
 };
 // Online matches: only what the manual allows. At most 4 balls on board (G407), no opponent nectar (G408), exactly 4 pollen at the start (G304.G). Every player also gets the same shooter accuracy, so it is fair.
 const ONLINE = { hop: 4, speed: 12, rate: 20, mspd: 1 };   // the most an online match allows
-const legal = p => ({ ...p, speed: Math.min(p.speed, ONLINE.speed), rate: Math.min(p.rate, ONLINE.rate), mspd: Math.min(p.mspd, ONLINE.mspd), opp: 'no', zone: 'real', hold: 'set', hop: Math.min(p.hop, ONLINE.hop), pp: 4, pn: 0, acc: 100, accm: 100 });
+const legal = (p, own) => ({ ...p, speed: Math.min(p.speed, ONLINE.speed), rate: Math.min(p.rate, ONLINE.rate), mspd: Math.min(p.mspd, ONLINE.mspd), opp: 'no', zone: 'real', hold: 'set', hop: Math.min(p.hop, ONLINE.hop), pp: 4, pn: 0, ...(own ? {} : { acc: 100, accm: 100 }) });   // own: playing alone, so the player's shooter accuracy stays
 const TIPX = [0.1, 10];   // slowest and fastest hive tips with any settings; legal and online matches are always 1
 const EARLY = 0.35;   // seconds before a tipping hive lands that a player's robot may already launch
 const ROLL = 5;   // in/s: at least this fast is a shot on the move, with its own accuracy

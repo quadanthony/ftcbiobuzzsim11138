@@ -327,7 +327,7 @@ function makeStar(r) {
     chan(16, 1.9, 1.7, -0.7, 2.6, s * 5.9, g); bolts([-7.5, -4.5, -1.5, 1.5, 6].map(x => [x, 3.2, s * 6.82]), g);
     for (const x of [-6, 4.4]) { u.wheels.push(mecanum(x, 2.05, s * 7.9, g, M.gb, x * s > 0 ? 1 : -1)); motor(x, 2.6, s * 5, s, g); }
     cyl(0.75, 2.4, M.gb, -7, 4.9, s * 5.6, g, 'y', 18); cyl(0.78, 0.3, M.steel, -7, 6.2, s * 5.6, g, 'y', 18); cyl(0.72, 2, M.black, -7, 7.4, s * 5.6, g, 'y', 18); tube([[-7, 8.4, s * 5.6], [-6.6, 9.2, s * 4.8], [-5.4, 8.4, s * 4.2], [-3.4, 5, s * 4.4]], 0.12, s > 0 ? M.wireR : M.wireB, g);
-    chan(1.7, 9.6, 0.5, -4, 7.3, s * 3.4, g); chan(1.7, 9.6, 0.5, -4, 7.3, s * 2, g); chan(9.5, 1.7, 0.4, -0.6, 8, s * 3.7, g); bolts([[-4.4, 11.4, s * 3.72], [-3.6, 10.6, s * 3.72], [-4.4, 5, s * 3.72], [3.6, 8.4, s * 3.96], [2.8, 7.6, s * 3.96]], g);
+    if (r.s.fixed) { chan(1.7, 9.6, 0.5, -4, 7.3, s * 3.4, g); chan(1.7, 9.6, 0.5, -4, 7.3, s * 2, g); } else for (const x of [-6.6, 3]) chan(1.2, 5.8, 1.2, x, 6.4, s * 4.1, g);   // posts under the turret deck chan(9.5, 1.7, 0.4, -0.6, 8, s * 3.7, g); bolts([...(r.s.fixed ? [[-4.4, 11.4, s * 3.72], [-3.6, 10.6, s * 3.72]] : []), [-4.4, 5, s * 3.72], [3.6, 8.4, s * 3.96], [2.8, 7.6, s * 3.96]], g);
     chan(3.4, 2.6, 0.5, 6.2, 4.6, s * 5.2, g); box(1.7, 1.5, 0.9, M.black, 7.2, 3.6, s * 6.6, g); box(1.74, 0.5, 0.94, M.gb, 7.2, 3.9, s * 6.6, g);
     const k = new T.Group(); k.position.set(7.5, 1.7, s * 6.9); g.add(k); cyl(1.15, 1.1, M.rubber, 0, 0, 0, k, 'y', 18); cyl(0.55, 1.3, M.gb, 0, 0, 0, k, 'y', 12); for (let i = 0; i < 10; i++) { const f = box(0.42, 1.05, 0.22, M.rubber, Math.cos(i * 0.628) * 1.25, 0, Math.sin(i * 0.628) * 1.25, k); f.rotation.y = -i * 0.628 + 0.5; } u.side.push(k);
     plate(6, 3.2, 0.2, M.black, 0, 6.2, s * 6.15, g, [], 0.35); const p = mesh(new T.PlaneGeometry(5.6, 2.8), num, 0, 6.2, s * 6.29, g, false); if (s < 0) p.rotation.y = Math.PI; box(6, 0.18, 0.2, lit, 0, 4.45, s * 6.2, g, false); for (const x of [-2.4, 2.4]) cyl(0.18, 2.4, M.steel, x, 7.2, s * 4.95, g, 'z', 6);
@@ -336,15 +336,17 @@ function makeStar(r) {
   const h = hubBox(-8.1, 5.6, 0, g, -Math.PI / 2); h.scale.set(0.9, 0.9, 0.7); box(3.6, 1.6, 2, M.black, -0.6, 4.3, -4.7, g); box(2.4, 1.64, 2.04, M.label, -0.6, 4.3, -4.7, g);
   u.intake = new T.Group(); u.intake.position.set(7, 4, 0); g.add(u.intake); cyl(0.25, 10.6, M.steel, 0, 0, 0, u.intake, 'z', 6);
   for (let i = 0; i < 8; i++) { const z = (i - 3.5) * 1.25; cyl(1.08, 0.7, M.rubber, 0, 0, z, u.intake, 'z', 18); cyl(0.5, 0.8, M.gb, 0, 0, z, u.intake, 'z', 10); for (let k = 0; k < 6; k++) { const p = new T.Group(); p.rotation.z = k * 1.0472 + i * 0.26; u.intake.add(p); box(0.24, 0.35, 0.66, M.rubber, 0, 1.2, z, p); } }
+  if (r.s.fixed) {
   u.fly = cyl(1.9, 1.1, M.rubber, -2.1, 8.1, 0, g, 'z', 28); cyl(1.1, 1.16, M.gb, 0, 0, 0, u.fly, 'y', 18); cyl(0.22, 6.6, M.steel, 0, 0, 0, u.fly, 'y', 6); for (let i = 0; i < 4; i++) cyl(0.2, 1.22, M.steel, Math.cos(i * 1.571) * 0.75, 0, Math.sin(i * 1.571) * 0.75, u.fly, 'y', 6);
   const sheet = tex(256, 256, (x, w) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, w); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { x.beginPath(); x.arc(8 + i * 16, 8 + j * 16, 4.5, 0, 7); x.fill(); } });
   const roof = mesh(new T.PlaneGeometry(9.2, 7.6), shiny(new T.MeshStandardMaterial({ map: sheet, transparent: true, opacity: 0.8, side: T.DoubleSide, metalness: 0.3, roughness: 0.35 })), 0.6, 9.6, 0, g, false); roof.rotation.set(-Math.PI / 2, 0, 0); roof.rotation.order = 'ZXY'; roof.rotation.z = -0.55;
   const back = box(0.3, 4.2, 4, M.glass, -5.5, 9.6, 0, g, false); back.rotation.z = 0.3;
-  if (r.me) marks(g); extras(r, g, u);
+  }
+  if (r.me) marks(g); fitRollers(r, g, u); if (!r.s.fixed) addDeck(r, g, u, { b: [-7.9, 4.3, -5.4, 5.4] }); extras(r, g, u, !r.s.fixed);
   addArm(g, u); g.userData = u; return g;
 }
 const marks = g => { const q = new T.MeshBasicMaterial({ color: 0xffc425 }); mesh(new T.RingGeometry(13.4, 14.4, 48), q, 0, 0.12, 0, g, false).rotation.x = -Math.PI / 2; mesh(new T.CircleGeometry(2.4, 3), q, 17, 0.12, 0, g, false).rotation.x = -Math.PI / 2; };
-const extras = (r, g, u) => { if (r.s.dual) u.intake2 = addRollers(g, -1); if (!r.s.fixed) addTurrets(r, g, u, Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); };
+const extras = (r, g, u, done) => { if (r.s.dual && !u.noSides) u.intake2 = addRollers(g, -1); if (!r.s.fixed && !done) addTurrets(r, g, u, Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); };
 // ---- robots drawn from CAD ----
 const cadGeo = new WeakMap();
 const creased = (pos, tri) => { // round parts look round, edges sharper than about 35 degrees stay sharp
@@ -367,14 +369,38 @@ const cadMat = shiny(new T.MeshStandardMaterial({ vertexColors: true, roughness:
 const V1J = { arm: [5.6, 4.59, 0], fly: [-3.21, 9.66, 0], r0: [1.8, 6.44, 0], r1: [4.27, 5, 0], r2: [6.81, 3.77, 0] };
 const cleanWheel = (g, lo, hi, m) => { const [x, y, z] = lo.map((a, k) => (a + hi[k]) / 2), k = (hi[1] - lo[1]) / 4.1, w = mecanum(x, y, z, g, m, x * z > 0 ? 1 : -1); w.scale.set(k, k, Math.min(1.2, (hi[2] - lo[2]) / 2)); return w; };   // the packed CAD wheels are rough, so draw a clean one the same size
 M.soft = shiny(mat(0xdfe2e6, { roughness: 0.5 }), 0.35); M.soft.userData.key = 1;
-const cleanRoll = (p, lo, hi, m, long) => { // the same for intake rollers: soft wheels on a shaft, as long and as round as the CAD part
+const cleanRoll = (p, lo, hi, m, long, hub = M.black) => { // the same for intake rollers: soft wheels on a shaft, as long and as round as the CAD part
   const R = Math.max(hi[1] - lo[1], 0.5) / 2, a = long === 'x' ? 0 : 2, len = hi[a] - lo[a], mid = (hi[a] + lo[a]) / 2, n = Math.max(3, Math.round(len / 1.3)), step = len / n, q = new T.Group(); if (long === 'x') q.rotation.y = Math.PI / 2; q.position[long] = mid; p.add(q); cyl(0.2, len, M.steel, 0, 0, 0, q, 'z', 6);
-  for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * step; cyl(R * 0.8, step * 0.62, m, 0, 0, z, q, 'z', 20); cyl(R * 0.42, step * 0.8, M.black, 0, 0, z, q, 'z', 10); for (let k = 0; k < 8; k++) { const f = new T.Group(); f.rotation.z = k * 0.785 + i * 0.35; q.add(f); box(R * 0.2, R * 0.3, step * 0.58, m, 0, R * 0.84, z, f); } }
+  for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * step; cyl(R * 0.8, step * 0.62, m, 0, 0, z, q, 'z', 20); cyl(R * 0.42, step * 0.8, hub, 0, 0, z, q, 'z', 10); for (let k = 0; k < 8; k++) { const f = new T.Group(); f.rotation.z = k * 0.785 + i * 0.35; q.add(f); box(R * 0.2, R * 0.3, step * 0.58, m, 0, R * 0.84, z, f); } }
 };
+// Extra intakes sized for one robot: in its own style, and between its wheels. L: [forward, sideways, facing in quarter turns, length]
+const FIT = { star: { y: 2.75, R: 1.15, reach: 1.6, back: [-9.2, 0, 2, 10.6], side: [-0.8, 8.1, 1, 5] }, v1: { y: 2.9, R: 1.1, reach: 2, back: [-8.9, 0, 2, 7.6], side: [-0.35, 6.3, 1, 2.7] } };
+const fitRollers = (r, g, u) => {
+  const F = FIT[r.s.base], star = r.s.base === 'star', arm = star ? M.perf : M.dark; if (!r.s.dual) return; u.sides = []; u.noSides = true;
+  for (const [x, z, q, len] of [F.back, ...(r.s.quad ? [F.side, [F.side[0], -F.side[1], 3, F.side[3]]] : [])]) {
+    const h = new T.Group(), k = new T.Group(); h.position.set(x, F.y, z); h.rotation.y = -q * Math.PI / 2; g.add(h); h.add(k); cleanRoll(k, [-F.R, -F.R, -len / 2], [F.R, F.R, len / 2], star ? M.rubber : M.soft, 'z', star ? M.gb : M.black); u.sides.push(k);
+    for (const s of [-1, 1]) { plate(F.reach + 1.1, 1.1, 0.26, arm, -F.reach / 2, 0.1, s * (len / 2 + 0.2), h, [], 0.5); cyl(0.32, 0.2, star ? M.gb : M.steel, 0, 0, s * (len / 2 + 0.4), h, 'z', 14); bolts([[-F.reach, 0.1, s * (len / 2 + 0.36)]], h); }
+  }
+};
+// These were drawn with a fixed shooter. With a turret, their top is cut off level and a deck goes over it, so the turret stands on the robot and not inside it
+const DECK = { star: { y: 9.3, x: -1.8 }, v1: { y: 8.6, x: -2.2 }, monster: { y: 12.5, x: 0.6 } }, cuts = new WeakMap();
+const cutTop = (geo, Y) => { // the part of a CAD piece below a height, and how far it reaches there
+  let C = cuts.get(geo); if (C && C.Y === Y) return C; const A = ['position', 'normal', 'color'].map(k => geo.attributes[k].array), out = [[], [], []], b = [1e9, -1e9, 1e9, -1e9];
+  for (let t = 0; t < A[0].length; t += 9) {
+    const v = [0, 3, 6].map(i => A.map(a => [a[t + i], a[t + i + 1], a[t + i + 2]])), p = [];
+    for (let i = 0; i < 3; i++) { const q = v[i], w = v[(i + 1) % 3], a = q[0][1] - Y, c = w[0][1] - Y; if (a <= 0) p.push(q); if (a * c < 0) { const f = a / (a - c), m = q.map((e, k) => e.map((n, j) => n + (w[k][j] - n) * f)); p.push(m); b[0] = Math.min(b[0], m[0][0]); b[1] = Math.max(b[1], m[0][0]); b[2] = Math.min(b[2], m[0][2]); b[3] = Math.max(b[3], m[0][2]); } }
+    for (let i = 1; i + 1 < p.length; i++) for (const q of [p[0], p[i], p[i + 1]]) q.forEach((e, k) => out[k].push(...e));
+  }
+  const g = new T.BufferGeometry(); ['position', 'normal', 'color'].forEach((k, i) => g.setAttribute(k, new T.Float32BufferAttribute(out[i], 3))); cuts.set(geo, C = { Y, g, b }); return C;
+};
+const addDeck = (r, g, u, c) => { const { x, y } = DECK[r.s.base], [x0, x1, z0, z1] = c.b, w = x1 - x0 + 0.5, d = z1 - z0 + 0.5, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, q = plate(w, d, 0.4, M.dark, mx, y + 0.15, mz, g, [], 0.9); q.rotation.x = Math.PI / 2;
+  bolts([-1, 1].flatMap(i => [-1, 1].map(j => [mx + i * (w / 2 - 0.7), y + 0.4, mz + j * (d / 2 - 0.7)])), g, 'y'); addTurrets(r, g, u, y + 0.35); u.tur.position.x = x; if (u.tur2) u.tur2.position.x = x; };
 function makeV1(r) {
+  let top = null;
   const g = new T.Group(), u = { wheels: [], spin: [], cad: true }; dyn.add(g);
   for (const { name, g: geo, lo, hi } of cadParts(BOT11138)) {
     if (name[0] === 'w') { u.wheels.push(cleanWheel(g, lo, hi, M.gb)); continue; }
+    if (!r.s.fixed) { if (/^(shooter|fly|r0)$/.test(name)) continue; if (name === 'body') { top = cutTop(geo, DECK.v1.y); mesh(top.g, cadMat, 0, 0, 0, g); continue; } }
     const j = V1J[name]; if (!j) { const o = mesh(geo, cadMat, 0, 0, 0, g); if (name === 'shooter') u.shooter = o; continue; }
     const q = new T.Group(); q.position.set(...j); g.add(q); if (/^r\d/.test(name)) cleanRoll(q, lo, hi, M.soft, 'z'); else mesh(geo, cadMat, -j[0], -j[1], -j[2], q);
     if (name === 'arm') { u.drop = q; u.ownArm = true; } else if (name === 'fly') u.fly = q; else u.spin.push(q);
@@ -383,21 +409,21 @@ function makeV1(r) {
     const sign = numTex(r);
     for (const k of [-1, 1]) { const p = mesh(new T.PlaneGeometry(6.6, 3.3), new T.MeshStandardMaterial({ map: sign }), -0.6, 6.6, k * 6.85, g, false); if (k < 0) p.rotation.y = Math.PI; }
   }
-  if (r.me) marks(g); extras(r, g, u); g.userData = u; return g;
+  if (r.me) marks(g); fitRollers(r, g, u); if (top) addDeck(r, g, u, top); extras(r, g, u, !!top); g.userData = u; return g;
 }
 // Intake Monster: the front and back intakes hang on hinges and swing down, the side ones stay down. The CAD is not in every copy of the game.
 const MJ = { hinge: [-7.2, 6.01], roll: [-9.45, 3.92], side: 6.48 };
 function makeMonster(r) {
   const g = new T.Group(), u = { wheels: [], spin: [], ends: [], rolls: [], own4: true, cad: true }, P = {}; dyn.add(g); for (const p of cadParts(window.BOT3954)) { P[p.name] = p; if (/^w\d/.test(p.name)) u.wheels.push(cleanWheel(g, p.lo, p.hi, M.wheel)); }
-  mesh(P.body.g, cadMat, 0, 0, 0, g);
-  for (const s of [1, -1]) { const q = new T.Group(); q.position.set(0, MJ.roll[1], s * MJ.side); g.add(q); { const k = P[s > 0 ? 'sroll0' : 'sroll1']; cleanRoll(q, k.lo, k.hi, M.roll, 'x'); } u.rolls.push([q, 'x', s]); }
-  for (const s of [1, -1]) { // 1 front, -1 back; the CAD part is the back one
+  const top = r.s.fixed ? null : cutTop(P.body.g, DECK.monster.y); mesh(top ? top.g : P.body.g, cadMat, 0, 0, 0, g);
+  if (r.s.quad) for (const s of [1, -1]) { const q = new T.Group(); q.position.set(0, MJ.roll[1], s * MJ.side); g.add(q); { const k = P[s > 0 ? 'sroll0' : 'sroll1']; cleanRoll(q, k.lo, k.hi, M.roll, 'x'); } u.rolls.push([q, 'x', s]); }
+  for (const s of r.s.dual ? [1, -1] : [1]) { // 1 front, -1 back; the CAD part is the back one
     const t = new T.Group(), h = new T.Group(), q = new T.Group(), [x, y] = MJ.hinge, dx = MJ.roll[0] - x, dy = MJ.roll[1] - y; if (s > 0) t.rotation.y = Math.PI; g.add(t); h.position.set(x, y, 0); t.add(h); mesh(P.earm.g, cadMat, -x, -y, 0, h);
     q.position.set(dx, dy, 0); h.add(q); cleanRoll(q, P.eroll.lo, P.eroll.hi, M.roll, 'z'); u.ends.push({ h, s, d: 1 }); u.rolls.push([q, 'z', 1]);
   }
   const sign = numTex(r);
   for (const k of [-1, 1]) { const p = mesh(new T.PlaneGeometry(7.7, 3.8), new T.MeshStandardMaterial({ map: sign }), 0.43, 10.49, k * 6.95, g, false); if (k < 0) p.rotation.y = Math.PI; }   // over the number plates
-  addArm(g, u); if (r.me) marks(g); if (!r.s.fixed) addTurrets(r, g, u, Math.max(8, r.s.ly - 4.1)); if (r.s.lift) addLift(g, u); g.userData = u; return g;
+  addArm(g, u); if (r.me) marks(g); if (top) addDeck(r, g, u, top); if (r.s.lift) addLift(g, u); g.userData = u; return g;
 }
 const turned = (m, [f, u, r]) => { for (let i = 0; i < m.tip; i++) [f, u] = [-u, f]; for (let i = 0; i < m.yaw; i++) [f, r] = [-r, f]; return [f, u, r]; };
 // What a player can say each part of an uploaded robot is. The order is saved in robot files, so only add to the end.
@@ -726,7 +752,7 @@ const shelf = () => [...BUILT, ...mine], robot = () => shelf().find(r => r.id ==
 const nameOf = r => r.built ? (cfg.mods[r.id] && cleanName(cfg.mods[r.id].name, '')) || BB.BASES[r.base].name : r.name;
 const colOf = r => NET.cleanCol(r.built ? cfg.mods[r.id] && cfg.mods[r.id].c : r.c);
 // legal settings: always online, and in singleplayer when the player picks them. The player's own choices are kept and only held back
-const legalNow = () => { const c = $('menu').classList; return c.contains('forMp') || !c.contains('forRec') && !rec && cfg.srule === 'legal'; }, allowed = r => legalNow() ? BB.legal(params(r)) : params(r), stockNow = () => cfg.stock === 'on' && !legalNow(), tipNow = () => legalNow() || rec && !anyRec() ? 1 : cfg.tipx;
+const legalNow = () => { const c = $('menu').classList; return c.contains('forMp') || !c.contains('forRec') && !rec && cfg.srule === 'legal'; }, allowed = r => legalNow() ? BB.legal(params(r), !$('menu').classList.contains('forMp')) : params(r), stockNow = () => cfg.stock === 'on' && !legalNow(), tipNow = () => legalNow() || rec && !anyRec() ? 1 : cfg.tipx;
 const params = r => BB.cleanParams(r.base, r.built ? cfg.mods[r.id] && cfg.mods[r.id].p : r.p);
 const saveShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(mine.map(r => ({ ...toFile(r), id: r.id })))); return true; } catch (e) { return false; } };
 const setParam = (k, v) => { const r = robot(), p = { ...params(r), [k]: v }, o = k === 'pp' ? 'pn' : k === 'pn' ? 'pp' : ''; if (o && p.hold !== 'all') p[o] = Math.min(p[o], Math.max(0, p.hop - v));   // starting pollen and nectar share the hopper
@@ -751,7 +777,7 @@ const KNOBS = [['extra', 'Parts the game adds: turret, flower mech, intakes', { 
 function syncKnobs() {
   const r = robot(), mpOn = $('menu').classList.contains('forMp'), on = legalNow(), p = allowed(r), s = BB.makeSpec(r.base, p); for (const k in BB.ONLINE) $('k-' + k).max = on ? BB.ONLINE[k] : BB.LIMITS[k][1];   // online: legal settings only, single-player choices are kept
   for (const [k, , a, f] of KNOBS) if (k !== 'h') { if (typeof a === 'object') $(`k-${k}-${p[k]}`).checked = true; else { if (document.activeElement !== $('k-' + k)) $('k-' + k).value = p[k]; $('v-' + k).textContent = f(p[k]); } }
-  for (const k of ['face', 'range', 'angle', 'align', 'hood']) $('f-' + k).hidden = k === 'hood' ? false : k === 'angle' ? p.hood === 'auto' : !s.fixed; $('f-hop').hidden = p.hold === 'all'; $('f-mspd').hidden = p.mech === 'no'; $('f-acc').hidden = on; $('f-accm').hidden = on || p.move === 'no'; $('f-extra').hidden = r.base !== 'cad'; for (const k of ['opp', 'zone', 'hold', 'pp', 'pn']) $('f-' + k).hidden = on; $('legalnote').hidden = !on; $('legalwho').textContent = mpOn ? 'Online matches only allow legal robots' : 'Legal settings, the same limits as online'; $('legalwhy').textContent = mpOn ? 'Your single-player settings are kept.' : 'The field has the normal number of balls, and hives tip at 1x. Your other choices are kept for when you switch back.'; $('stockbox').hidden = $('tipbox').hidden = on; $('autop-' + cfg.autop).checked = true;
+  for (const k of ['face', 'range', 'angle', 'align', 'hood']) $('f-' + k).hidden = k === 'hood' ? false : k === 'angle' ? p.hood === 'auto' : !s.fixed; $('f-hop').hidden = p.hold === 'all'; $('f-mspd').hidden = p.mech === 'no'; $('f-acc').hidden = mpOn; $('legalacc').hidden = !mpOn; $('f-accm').hidden = mpOn || p.move === 'no'; $('f-extra').hidden = r.base !== 'cad'; for (const k of ['opp', 'zone', 'hold', 'pp', 'pn']) $('f-' + k).hidden = on; $('legalnote').hidden = !on; $('legalwho').textContent = mpOn ? 'Online matches only allow legal robots' : 'Legal settings, the same limits as online'; $('legalwhy').textContent = mpOn ? 'Your single-player settings are kept.' : 'The field has the normal number of balls, and hives tip at 1x. Your other choices are kept for when you switch back.'; $('stockbox').hidden = $('tipbox').hidden = on; $('autop-' + cfg.autop).checked = true;
   const load = p.pp + p.pn; $('v-pn').textContent = p.pn ? 'Your color' : '';
   $('loadnote').textContent = load > s.hop ? `Only ${s.hop} fit${s.hop === 1 ? 's' : ''}. Raise “Balls it can hold” to start with more.` : load > 4 ? 'Over the legal limit of 4 balls, just for fun.' : ''; $('loadnote').hidden = on || !$('loadnote').textContent;  $('cant').hidden = s.can || s.any && !on;
   $('about').textContent = ABOUT[r.base] + ' ' + (s.takes === 'both' ? 'Picks up pollen and nectar.' : s.takes === 'pollen' ? 'Its floor intake takes pollen only.' : 'Its floor intake takes nectar only.') + (s.two ? ' Dual turret: the left one launches pollen, the right one launches nectar.' + (s.takes === 'both' ? '' : ' Set the floor intake to Both to use the two of them.') : '') + (s.quad ? ' Quad intake: collects from all four sides.' : '') + (s.opp ? ' Also grabs the other alliance’s nectar.' : '') + (s.mech ? ' Its flower mech pulls pollen out of flowers.' : s.takes === 'nectar' ? ' No flower mech.' : ' No flower mech, so it pulls pollen out of flowers slowly: push its intake against one.') + (s.block ? ' Has a ball blocker (B) that rises to 28.9 in, inside the 18 × 24 × 29 in FTC limit.' : '') + (s.lift ? ' Can put balls in flowers: F for pollen, G for nectar.' + (s.takes === 'pollen' ? ' Owning a flower takes nectar, so set the intake to Both to score there.' : '') : ' Cannot put balls in flowers.') + (s.fixed && s.can ? ` Its fixed shooter launches out of the ${s.face < 0 ? 'back' : 'front'} and scores from ${s.near} to ${s.far} in away${p.hood === 'auto' ? ', changing its launch angle to suit' : ''}.` : '') + (s.can ? '' : ' Its shooter cannot reach the hive as set up now.');
@@ -786,7 +812,7 @@ async function take(f) {
       if (f.size > 4e7) throw new Error('That file is too big to be a robot file.'); let d; try { d = JSON.parse(await f.text()); } catch (e) { throw new Error('That file is damaged or is not a robot file.'); }
       const r = d && d.format === 'biobuzz-robot' ? fromFile({ ...d, id: '' }) : null; if (!r) throw new Error('That is not a robot file exported from this simulator.'); say(`Added ${r.name}.` + addRobot(r));
     } else if (/\.stl$/i.test(f.name)) {
-      const res = await CAD.shrink((o, l) => f.slice(o, o + l).arrayBuffer(), f.size, { grid: 130, target: 26000, pieces: true }, p => { say(`Reading the CAD, ${Math.round(p * 100)}%`); });
+      const res = await CAD.shrink((o, l) => f.slice(o, o + l).arrayBuffer(), f.size, { grid: 180, target: 50000, pieces: true }, p => { say(`Reading the CAD, ${Math.round(p * 100)}%`); });
       const big = Math.max(...res.mx.map((v, i) => v - res.mn[i])); let k = big >= 60 ? 1 / 25.4 : big > 30 ? 1 / 2.54 : big < 1 ? 39.37 : 1; if (big * k > 36) k = 18 / big; // mm, cm, m or inches, judged by size
       const c = res.mn.map((v, i) => (v + res.mx[i]) / 2), model = okModel({ parts: CAD.pack(res, (x, y, z) => [-(y - c[1]) * k, (z - c[2]) * k, -(x - c[0]) * k]), tip: 0, yaw: 0 }); if (!model) throw new Error('That model could not be read.');
       const z = cadBox(model).size, r = fromFile({ base: 'cad', name: f.name.replace(/\.stl$/i, ''), params: fitBox(model), model }), over = Math.max(z[0], z[2]) > 18.05;
@@ -814,11 +840,11 @@ const pick = {
   on: false, tool: 'tap', now: 1, az: 0.7, el: 0.5, zoom: 1, px: 0, py: 0, t: 0,
   open() {
     const r = robot(), $p = $('pick'); if (!r.model) return; const F = this.F = flat(r.model); Object.assign(this, { on: true, r, was: F.lab, lab: F.lab.slice(), j: okJoin(r.model.j), past: [], hot: -1, now: 1, zoom: 1, px: 0, py: 0, az: 0.7, el: 0.5, bot: null, dirty: false, R: Math.hypot(...F.size) / 2, box: null });
-    const B = this.B = Array.from({ length: F.pcs }, () => ({ L: [] })); for (let t = 0; t < F.n; t++) B[F.pc[t]].L.push(t); for (const b of B) Object.assign(b, extent(F.pos, b.L)), b.d = Math.hypot(...b.hi.map((v, a) => v - b.lo[a]));
+    const B = this.B = Array.from({ length: F.pcs }, () => ({ L: [] })); for (let t = 0; t < F.n; t++) B[F.pc[t]].L.push(t); for (const b of B) Object.assign(b, extent(F.pos, b.L)), b.d = Math.hypot(...b.hi.map((v, a) => v - b.lo[a])), b.glued = b.d > this.R * 1.5 && b.L.length > F.n * 0.3;   // many parts stuck together as one
     this.scene = new T.Scene(); this.scene.background = new T.Color(0xe9e2d2).convertSRGBToLinear(); this.scene.add(new T.HemisphereLight(0xffffff, 0x8a8272, 0.95)); const l = new T.DirectionalLight(0xffffff, 0.9); l.position.set(30, 60, 40); this.scene.add(l); this.cam = this.cam || new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
     const g = this.geo = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(F.pos, 3)); g.setAttribute('normal', new T.BufferAttribute(F.nor, 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(F.n * 9), 3)); this.mesh = new T.Mesh(g, cadMat); this.mesh.frustumCulled = false; this.all = new T.Group(); this.all.add(this.mesh); marks(this.all); this.scene.add(this.all);
     $('p-only').checked = false; $('p-whole').checked = true; $p.hidden = false; $('menu').inert = true; this.setTool('tap'); this.setLabel(1); $('p-tap').focus();
-    this.tell(B.length < 4 ? 'This STL is all one lump, so tapping picks everything. Use Draw a box, with “Only what is in the box”.' : 'Pick a label, then tap the pieces it belongs to. Drag to turn the robot.');
+    this.tell(B.length < 4 ? 'This STL is all one lump. Use Paint to color each part.' : B.some(b => b.glued) ? 'Some parts of this CAD are stuck together. Tap the loose pieces, and use Paint for the rest.' : 'Pick a label, then tap the pieces it belongs to. Drag to turn the robot.');
   },
   close() { this.on = false; this.drop(); this.geo.dispose(); this.scene = this.mesh = this.all = this.F = this.B = this.past = null; $('pick').hidden = true; $('menu').inert = false; $('blabel').focus(); },
   drop() { if (this.bot) { this.scene.remove(this.bot); unpaint(this.bot); this.bot = null; } },
@@ -826,27 +852,39 @@ const pick = {
   model() { let t = 0; const parts = this.r.model.parts.map(p => { const n = CAD.unpack(p).col.length, l = this.lab.slice(t, t += n), { l: old, ...q } = p; return l.some(Boolean) ? { ...q, l: CAD.b64(l) } : q; }); return { ...this.r.model, parts, j: { ...this.j } }; },
   setLabel(i) { this.now = i; $('p-l' + i).checked = true; },
   setTool(t) {
-    this.tool = t; $('p-' + t).checked = true; this.box = null; this.hot = -1; $('p-rect').hidden = true; this.drop(); const mv = t === 'move'; $('p-labels').hidden = mv; $('p-boxrule').hidden = t !== 'box'; $('p-joints').hidden = !mv; $('p-back').hidden = mv; this.all.visible = !mv; $('p-cv').style.cursor = t === 'box' ? 'crosshair' : 'grab';
-    if (mv) { const has = LABELS.map((_, i) => this.lab.includes(i)); $('p-jt').hidden = !has[1]; $('p-ja').hidden = !has[6]; $('p-jx').value = this.j.x; $('p-jz').value = this.j.z; $('p-f' + this.j.face).checked = true; $('p-a' + this.j.arm).checked = true; this.build(); this.tell(has.some((v, i) => v && i && i < 9) ? 'This is how it will move in a match.' : 'Nothing is labeled yet, so nothing of yours moves. Go back and label some parts.'); }
-    else { this.show(); if (t === 'box') this.tell('Drag a box around a part. It goes all the way through the robot, so pick a side first.'); }
+    this.tool = t; $('p-' + t).checked = true; this.box = null; this.hot = -1; $('p-rect').hidden = true; this.drop(); const mv = t === 'move'; $('p-labels').hidden = mv; $('p-boxrule').hidden = t !== 'box'; $('p-brush').hidden = t !== 'paint'; $('p-joints').hidden = !mv; $('p-back').hidden = mv; this.all.visible = !mv; $('p-cv').style.cursor = t === 'box' || t === 'paint' ? 'crosshair' : 'grab';
+    if (mv) { const has = LABELS.map((_, i) => this.lab.includes(i)); $('p-jt').hidden = !has[1]; $('p-ja').hidden = !has[6]; $('p-jx').value = this.j.x; $('p-jz').value = this.j.z; $('p-f' + this.j.face).checked = true; $('p-a' + this.j.arm).checked = true; this.build(); this.tell(has.some((v, i) => v && i && i < 9) ? this.moves(has) : 'Nothing is labeled yet, so nothing of yours moves. Go back and label some parts.'); }
+    else { this.show(); if (t === 'paint') this.tell('Pick a label, then drag over the part to paint it. Drag on the empty space to turn the robot. To erase, paint with Frame.'); if (t === 'box') this.tell('Drag a box around a part. It goes all the way through the robot, so pick a side first.'); }
   },
+  moves(has) { // says what will move, and what was labeled but has nothing round in it
+    const D = dissect(this.made), on = [], off = [], n = (i, k, t) => { if (has[i]) k ? on.push(k === 1 ? t : t + 's') : off.push(LABELS[i][1]); }; n(5, D.wheels.spin.length, 'wheel'); n(4, D.intake.spin.length, 'intake roller'); n(3, D.fly.spin.length, 'flywheel'); for (const i of [1, 2, 6, 7, 8]) if (has[i]) on.push(LABELS[i][1].toLowerCase());
+    return (on.length ? `Moving: ${on.join(', ')}.` : '') + (off.length ? ` Nothing round was found in ${off.join(' or ')}, so it stays still. Label the round pieces, not the frame around them.` : ''); },
   build() { this.drop(); const m = this.model(), p = { ...allowed(this.r), extra: 'hide' }, has = i => this.lab.includes(i); if (has(1) && p.shooter === 'fixed') p.shooter = 'turret'; if (has(6)) p.mech = 'yes'; if (has(7)) p.lift = 'yes'; if (has(8)) p.blocker = 'yes'; const z = fitBox(m); p.len = z.len; p.wid = z.wid; const s = BB.makeSpec('cad', p); this.sim = { a: cfg.alliance, me: true, id: 0, s, h: 0, vx: 0, vz: 0, w: 0, intake: 1, spin: 0.15, arm: 0, pull: 0, tur: 0, hood: 1.1, lift: 0, wall: 0 };
-    this.bot = makeRobot(this.sim, m, colOf(this.r)); this.bot.traverse(o => { o.castShadow = o.receiveShadow = false; }); this.scene.add(this.bot); },
+    this.bot = makeRobot(this.sim, m, colOf(this.r)); this.made = m; this.bot.traverse(o => { o.castShadow = o.receiveShadow = false; }); this.scene.add(this.bot); },
   show() { // colours, the hidden parts and the counts
     const F = this.F, a = this.geo.attributes.color, C = this.C = this.C || LABELS.map(l => lin(parseInt(l[3], 16))), only = $('p-only').checked, I = [];
     for (let t = 0; t < F.n; t++) { const l = this.lab[t], c = C[l], k = l ? 0.78 : 0, hot = F.pc[t] === this.hot ? 0.45 : 0; for (let i = 0; i < 9; i++) { let v = F.col[t * 9 + i] * (1 - k) + [c.r, c.g, c.b][i % 3] * k; a.array[t * 9 + i] = v + (1 - v) * hot; } if (!only || !l) I.push(t * 3, t * 3 + 1, t * 3 + 2); }
     a.needsUpdate = true; this.geo.setIndex(I); const n = LABELS.map(() => new Set()); for (let t = 0; t < F.n; t++) n[this.lab[t]].add(F.pc[t]); LABELS.forEach((_, i) => { $('p-n' + i).textContent = n[i].size || ''; }); $('p-undo').disabled = !this.past.length; $('p-clear').disabled = !this.lab.some(Boolean);
   },
   mark(L, what) { if (!L.some(t => this.lab[t] !== this.now)) { this.tell(L.length ? `That is already ${LABELS[this.now][1]}.` : 'There was nothing there.'); return; } this.past.push(this.lab.slice()); if (this.past.length > 40) this.past.shift(); for (const t of L) this.lab[t] = this.now; this.dirty = true; this.show(); this.tell(`${what} set to ${LABELS[this.now][1]}.`); },
-  tap(x, y) { const p = this.hit(x, y); if (p < 0) { this.tell('Tap right on the robot.'); return; } const b = this.B[p], was = this.lab[b.L[0]], L = b.L.slice(); let n = 0;
-    if (b.d > 1.5) for (const q of this.B) if (q !== b && q.d < 1.5 && this.lab[q.L[0]] === was && q.mid.every((v, a) => v > b.lo[a] - 0.35 && v < b.hi[a] + 0.35)) { L.push(...q.L); n++; }   // its screws come along
+  brush() { return [0.4, 0.9, 1.8][[0, 1, 2].find(i => $('p-b' + i).checked)]; },
+  ring(q) { const e = $('p-rect'), k = q ? this.brush() * $('p-cv').clientHeight / (this.cam.top - this.cam.bottom) : 0; e.classList.toggle('ring', !!q); e.hidden = !q; if (q) Object.assign(e.style, { left: q[0] - k + 'px', top: q[1] - k + 'px', width: k * 2 + 'px', height: k * 2 + 'px' }); },
+  paint(a, b) { // one stretch of a brush stroke, from a to b on the screen
+    const R = this.brush(), P = this.F.pos, gap = Math.max(4, R * 0.6 * $('p-cv').clientHeight / (this.cam.top - this.cam.bottom)), n = Math.min(30, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap)) || 1; let any = false;
+    for (let i = 1; i <= n; i++) { if (this.hit(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) < 0) continue; const { x, y, z } = this.at; for (let t = 0; t < this.F.n; t++) { if (this.lab[t] === this.now) continue; const k = t * 9; if (t === this.tr || ((P[k] + P[k + 3] + P[k + 6]) / 3 - x) ** 2 + ((P[k + 1] + P[k + 4] + P[k + 7]) / 3 - y) ** 2 + ((P[k + 2] + P[k + 5] + P[k + 8]) / 3 - z) ** 2 < R * R) { this.lab[t] = this.now; any = true; } } }
+    if (any) { this.dirty = true; this.show(); }
+  },
+  stroke(q) { if (this.hit(...q) < 0) return false; this.past.push(this.lab.slice()); if (this.past.length > 40) this.past.shift(); this.paint(q, q); this.tell(`Painting ${LABELS[this.now][1]}.`); return true; },
+  tap(x, y) { const p = this.hit(x, y); if (p < 0) { this.tell('Tap right on the robot.'); return; } const b = this.B[p]; if (b.glued && this.now) { this.setTool('paint'); this.tell('That is many parts stuck together, so a tap would take almost the whole robot. Drag over the part to paint it.'); return; } const was = this.lab[b.L[0]], L = b.L.slice(); let n = 0;
+    if (b.d > 1.5) { const F = this.F.pos, tri = new T.Triangle(), at = new T.Vector3(), c = new T.Vector3(); // screws and spacers that touch it come along
+      for (const q of this.B) if (q !== b && q.d < 1.2 && this.lab[q.L[0]] === was && q.mid.every((v, a) => v > b.lo[a] - 0.4 && v < b.hi[a] + 0.4)) { at.set(...q.mid); if (b.L.some(t => { tri.a.fromArray(F, t * 9); tri.b.fromArray(F, t * 9 + 3); tri.c.fromArray(F, t * 9 + 6); return tri.closestPointToPoint(at, c).distanceTo(at) < q.d / 2 + 0.05; })) { L.push(...q.L); n++; } } }
     this.mark(L, n ? `That piece and ${n} small one${n > 1 ? 's' : ''} on it` : 'That piece'); },
-  hit(x, y) { const c = $('p-cv'), r = this.ray = this.ray || new T.Raycaster(); r.setFromCamera({ x: x / c.clientWidth * 2 - 1, y: 1 - y / c.clientHeight * 2 }, this.cam); const h = r.intersectObject(this.mesh)[0]; return h ? this.F.pc[h.face.a / 3 | 0] : -1; },
+  hit(x, y) { const c = $('p-cv'), r = this.ray = this.ray || new T.Raycaster(); r.setFromCamera({ x: x / c.clientWidth * 2 - 1, y: 1 - y / c.clientHeight * 2 }, this.cam); const h = r.intersectObject(this.mesh)[0]; if (h) { this.at = h.point; this.tr = h.face.a / 3 | 0; } return h ? this.F.pc[this.tr] : -1; },
   take({ x0, y0, x1, y1 }) { // whole pieces count when most of what you see of them is inside the box
-    const c = $('p-cv'), W = c.clientWidth, H = c.clientHeight, F = this.F, P = F.pos, v = new T.Vector3(), only = $('p-only').checked, whole = $('p-whole').checked, inn = [], rows = [], S = new Map(), see = i => { v.set(P[i], P[i + 1], P[i + 2]).project(this.cam); return [(v.x + 1) * W / 2, (1 - v.y) * H / 2]; };
+    const c = $('p-cv'), W = c.clientWidth, H = c.clientHeight, F = this.F, P = F.pos, v = new T.Vector3(), only = $('p-only').checked, whole = $('p-whole').checked, inn = [], rows = [], S = new Map(), glued = t => this.B[F.pc[t]].glued, see = i => { v.set(P[i], P[i + 1], P[i + 2]).project(this.cam); return [(v.x + 1) * W / 2, (1 - v.y) * H / 2]; };
     for (let t = 0; t < F.n; t++) { if (only && this.lab[t]) continue; let X = 0, Y = 0, s = S.get(F.pc[t]); if (!s) S.set(F.pc[t], s = [1e9, 1e9, -1e9, -1e9]); for (let i = 0; i < 9; i += 3) { const [x, y] = see(t * 9 + i); X += x / 3; Y += y / 3; s[0] = Math.min(s[0], x); s[1] = Math.min(s[1], y); s[2] = Math.max(s[2], x); s[3] = Math.max(s[3], y); } rows.push(t); if (X > x0 && X < x1 && Y > y0 && Y < y1) inn.push(t); }
-    const part = (a, b, lo, hi) => Math.max(0, Math.min(b, hi) - Math.max(a, lo)) / (b - a), ok = new Set(); for (const [p, s] of S) if (part(s[0] - 0.5, s[2] + 0.5, x0, x1) * part(s[1] - 0.5, s[3] + 0.5, y0, y1) > 0.6) ok.add(p);
-    const L = whole ? rows.filter(t => ok.has(F.pc[t])) : inn; this.mark(L, whole ? `${ok.size} piece${ok.size === 1 ? '' : 's'}` : 'Everything in the box'); },
+    const part = (a, b, lo, hi) => Math.max(0, Math.min(b, hi) - Math.max(a, lo)) / (b - a), ok = new Set(); for (const [p, s] of S) if (part(s[0] - 0.5, s[2] + 0.5, x0, x1) * part(s[1] - 0.5, s[3] + 0.5, y0, y1) > 0.6) ok.add(p); let cutL = whole ? inn.filter(t => glued(t) && !ok.has(F.pc[t])) : []; if (cutL.length < inn.length / 2) cutL = [];   // of a stuck-together lump, only what is in the box, and only when it is most of what is there
+    const L = whole ? rows.filter(t => ok.has(F.pc[t])).concat(cutL) : inn; this.mark(L, whole && !cutL.length ? `${ok.size} piece${ok.size === 1 ? '' : 's'}` : 'Everything in the box'); },
   draw(dt) {
     const c = $('p-cv'), W = Math.min(innerWidth, Math.round(c.clientWidth)), H = Math.min(innerHeight, Math.round(c.clientHeight)); if (!W || !H) return; const pr = gl.getPixelRatio(), w = Math.round(W * pr), h = Math.round(H * pr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     this.t += dt; if (this.bot) { const r = this.sim, t = this.t; r.tur = Math.sin(t * 0.8) * 1.4; r.hood = 1.1 + Math.sin(t * 1.7) * 0.4; r.arm = clamp(Math.sin(t * 0.9) * 2 + 0.5, 0, 1); r.lift = clamp(Math.sin(t * 0.7) * 1.5, 0, 1); r.wall = clamp(Math.sin(t * 0.6 + 2) * 1.5, 0, 1); r.vx = 12; pose(this.bot, r, dt); }
@@ -863,21 +901,21 @@ const pick = {
 };
 {
   $('p-labels').querySelector('div').innerHTML = LABELS.map((l, i) => `<label><input type="radio" name="p-label" id="p-l${i}"><span><i style="background:#${l[3]}"></i><b>${l[1]}</b><small>${l[2]}</small><em id="p-n${i}"></em></span></label>`).join(''); LABELS.forEach((_, i) => { $('p-l' + i).onchange = () => pick.setLabel(i); });
-  $('blabel').onclick = () => pick.open(); for (const t of ['tap', 'box', 'move']) $('p-' + t).onchange = () => pick.setTool(t); $('p-only').onchange = () => pick.show();
+  $('blabel').onclick = () => pick.open(); for (const t of ['tap', 'paint', 'box', 'move']) $('p-' + t).onchange = () => pick.setTool(t); $('p-only').onchange = () => pick.show();
   for (const [k, a, e] of [['front', 0, 0], ['side', Math.PI / 2, 0], ['back', Math.PI, 0], ['top', Math.PI, 1.5707]]) $('p-v' + k).onclick = () => Object.assign(pick, { az: a, el: e, px: 0, py: 0, zoom: 1 });
   $('p-undo').onclick = () => { const l = pick.past.pop(); if (l) { pick.lab = l; pick.show(); pick.tell('Undone.'); } }; $('p-clear').onclick = () => { pick.past.push(pick.lab.slice()); pick.lab.fill(0); pick.dirty = true; pick.show(); pick.tell('All labels removed. Undo brings them back.'); };
   $('p-done').onclick = () => pick.done(); $('p-no').onclick = () => { const b = $('p-no'); if (pick.dirty && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to lose changes'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Cancel'; }, 3000); return; } b.dataset.sure = ''; b.textContent = 'Cancel'; pick.close(); };
   const join = (k, v) => { pick.j = okJoin({ ...pick.j, [k]: v }); pick.dirty = true; later(rebuild, 60); }, rebuild = () => { if (pick.on && pick.tool === 'move') pick.build(); }; for (const k of ['x', 'z']) $('p-j' + k).oninput = e => join(k, +e.target.value); for (let i = 0; i < 4; i++) $('p-f' + i).onchange = () => join('face', i); for (const k of ['up', 'down']) $('p-a' + k).onchange = () => join('arm', k);
-  const c = $('p-cv'), rect = $('p-rect'), P = new Map(), at = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }; let from = null, moved = false, slid = false;
+  const c = $('p-cv'), rect = $('p-rect'), P = new Map(), at = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }; let from = null, moved = false, slid = false, wet = false;
   const unit = () => (pick.cam.top - pick.cam.bottom) / c.clientHeight, boxOf = (a, b) => ({ x0: Math.min(a[0], b[0]), y0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), y1: Math.max(a[1], b[1]) });
   const zoom = (k, x, y) => { const z = clamp(pick.zoom * k, 0.6, 12), q = unit(), f = 1 - pick.zoom / z; pick.px += (x - c.clientWidth / 2) * q * f; pick.py -= (y - c.clientHeight / 2) * q * f; pick.zoom = z; };
-  c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); P.set(e.pointerId, at(e)); if (P.size === 1) { from = at(e); moved = false; slid = e.button === 2 || e.shiftKey; } else { moved = true; from = null; rect.hidden = true; } };
-  c.onpointermove = e => { const q = at(e), o = P.get(e.pointerId); if (!o) { if (e.pointerType === 'mouse' && pick.tool === 'tap') pick.look = q; return; }
+  c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); P.set(e.pointerId, at(e)); if (P.size === 1) { from = at(e); moved = false; slid = e.button === 2 || e.shiftKey; wet = pick.tool === 'paint' && !slid && pick.stroke(from); } else { if (wet) { wet = false; $('p-undo').onclick(); } moved = true; from = null; rect.hidden = true; } };
+  c.onpointermove = e => { const q = at(e), o = P.get(e.pointerId); if (!o) { if (e.pointerType === 'mouse') { if (pick.tool === 'tap') pick.look = q; else if (pick.tool === 'paint') pick.ring(q); } return; }
     if (P.size === 2) { const n = [...P.keys()].find(k => k !== e.pointerId), b = P.get(n), d0 = Math.hypot(o[0] - b[0], o[1] - b[1]) || 1, d1 = Math.hypot(q[0] - b[0], q[1] - b[1]) || 1, u = unit(); pick.px -= (q[0] - o[0]) / 2 * u; pick.py += (q[1] - o[1]) / 2 * u; zoom(d1 / d0, (q[0] + b[0]) / 2, (q[1] + b[1]) / 2); P.set(e.pointerId, q); return; }
-    P.set(e.pointerId, q); if (!from) return; if (!moved && Math.hypot(q[0] - from[0], q[1] - from[1]) < 5) return; moved = true;
-    if (slid) { const u = unit(); pick.px -= (q[0] - o[0]) * u; pick.py += (q[1] - o[1]) * u; } else if (pick.tool === 'box') { const b = boxOf(from, q); rect.hidden = false; Object.assign(rect.style, { left: b.x0 + 'px', top: b.y0 + 'px', width: b.x1 - b.x0 + 'px', height: b.y1 - b.y0 + 'px' }); } else { pick.az += (q[0] - o[0]) * 0.01; pick.el = clamp(pick.el + (q[1] - o[1]) * 0.01, -1.5, 1.5); } };
-  const up = e => { if (!P.delete(e.pointerId)) return; const a = from; if (!P.size) from = null; rect.hidden = true; if (!a || P.size || slid || e.type === 'pointercancel' || !pick.on) return; const q = at(e); if (pick.tool === 'box') { if (moved) pick.take(boxOf(a, q)); else pick.tell('Drag to draw a box around the part.'); } else if (pick.tool === 'tap' && !moved) pick.tap(...q); };
-  c.onpointerup = c.onpointercancel = up; c.onpointerleave = () => { if (pick.on && pick.hot >= 0) { pick.hot = -1; pick.show(); } }; c.oncontextmenu = e => e.preventDefault(); c.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0022), ...at(e)); }, { passive: false });
+    P.set(e.pointerId, q); if (!from) return; if (wet) { pick.paint(o, q); pick.ring(q); return; } if (!moved && Math.hypot(q[0] - from[0], q[1] - from[1]) < 5) return; moved = true;
+    if (slid) { const u = unit(); pick.px -= (q[0] - o[0]) * u; pick.py += (q[1] - o[1]) * u; } else if (pick.tool === 'box') { const b = boxOf(from, q); rect.classList.remove('ring'); rect.hidden = false; Object.assign(rect.style, { left: b.x0 + 'px', top: b.y0 + 'px', width: b.x1 - b.x0 + 'px', height: b.y1 - b.y0 + 'px' }); } else { pick.az += (q[0] - o[0]) * 0.01; pick.el = clamp(pick.el + (q[1] - o[1]) * 0.01, -1.5, 1.5); } };
+  const up = e => { if (!P.delete(e.pointerId)) return; const a = from, w = wet; if (!P.size) from = null; wet = false; if (w) { rect.hidden = true; pick.tell(`Painted ${LABELS[pick.now][1]}. Turn the robot to check the other side.`); return; } rect.hidden = true; if (!a || P.size || slid || e.type === 'pointercancel' || !pick.on) return; const q = at(e); if (pick.tool === 'box') { if (moved) pick.take(boxOf(a, q)); else pick.tell('Drag to draw a box around the part.'); } else if (pick.tool === 'tap' && !moved) pick.tap(...q); };
+  c.onpointerup = c.onpointercancel = up; c.onpointerleave = () => { if (pick.tool === 'paint') pick.ring(); if (pick.on && pick.hot >= 0) { pick.hot = -1; pick.show(); } }; c.oncontextmenu = e => e.preventDefault(); c.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0022), ...at(e)); }, { passive: false });
 }
 // ---- starting spot ---- the map is your half seen from your drivers: up is toward the other alliance, right is toward the audience
 if (!cfg.slow) { cfg.slow = 1; const m = cfg.mods.star; if (m && m.p && m.p.rate === 3.7) m.p.rate = 1.9; save(); }   // the StarterBot's normal launch rate used to be 3.7; do this once

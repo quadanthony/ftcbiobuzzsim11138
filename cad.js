@@ -3,6 +3,15 @@
 (function (root) {
 'use strict';
 const tick = () => new Promise(r => setTimeout(r, 0));
+const triples = () => { // numbers every different (x, y, z) of whole numbers from 0 up
+  let cap = 1 << 16, tab = new Int32Array(cap), X = new Int32Array(cap >> 1), Y = new Int32Array(cap >> 1), Z = new Int32Array(cap >> 1); const o = { n: 0, get X() { return X; }, get Y() { return Y; }, get Z() { return Z; } };
+  const spot = (x, y, z) => { let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); return (h ^ h >>> 13) & (cap - 1); }, grow = a => { const b = new Int32Array(cap >> 1); b.set(a); return b; };
+  o.add = (x, y, z) => {
+    let h = spot(x, y, z), v; while ((v = tab[h])) { v--; if (X[v] === x && Y[v] === y && Z[v] === z) return v; h = (h + 1) & (cap - 1); }
+    if (o.n + 1 > cap >> 1) { cap *= 2; X = grow(X); Y = grow(Y); Z = grow(Z); tab = new Int32Array(cap); for (let i = 0; i < o.n; i++) { let k = spot(X[i], Y[i], Z[i]); while (tab[k]) k = (k + 1) & (cap - 1); tab[k] = i + 1; } h = spot(x, y, z); while (tab[h]) h = (h + 1) & (cap - 1); }
+    X[o.n] = x; Y[o.n] = y; Z[o.n] = z; tab[h] = ++o.n; return o.n - 1;
+  }; return o;
+};
 // read(offset, length) -> ArrayBuffer. opt.part(cx, cy, cz, color) -> part index or -1 to drop.
 async function shrink(read, size, opt = {}, onProgress = () => {}) {
   const head = new Uint8Array(await read(0, Math.min(size, 84))), txt = String.fromCharCode(...head), dv = new DataView(head.buffer);
@@ -23,24 +32,25 @@ async function shrink(read, size, opt = {}, onProgress = () => {}) {
     onProgress(0.3 * i / count); await tick();
   }
   const dim = mn.map((a, i) => mx[i] - a), big = Math.max(...dim); if (!(big > 0) || !isFinite(big)) throw new Error('That model has no size.');
-  const cell = big / (opt.grid || 150), N = dim.map(d => Math.floor(d / cell) + 1), NN = N[0] * N[1] * N[2], parts = [];
+  const cell = big / (opt.grid || 150), N = dim.map(d => Math.floor(d / cell) + 1), parts = [];
   const whole = opt.pieces ? await solids(src, count, mn, big, CH) : null;   // which separate solid each triangle belongs to
   const color = a => { let r, g, b; if (colored) { if (a & 0x8000) return -1; r = a & 31; g = a >> 5 & 31; b = a >> 10 & 31; } else { if (!(a & 0x8000)) return -1; b = a & 31; g = a >> 5 & 31; r = a >> 10 & 31; } return r << 10 | g << 5 | b; };
-  const P = i => parts[i] || (parts[i] = { id: new Int32Array(NN), nv: 0, sx: [], sy: [], sz: [], w: [], tri: [], col: [], seen: new Set() });
+  const P = i => parts[i] || (parts[i] = { id: triples(), sx: [], sy: [], sz: [], w: [], tri: [], col: [], seen: triples() });
   for (let i = 0; i < count; i += CH) {
     const { d, m } = await src(i, Math.min(CH, count - i)), v = new Float64Array(9), id = [0, 0, 0];
     for (let t = 0; t < m; t++) {
       for (let k = 0; k < 9; k++) v[k] = d.getFloat32(t * 50 + 12 + k * 4, true);
       const c = color(d.getUint16(t * 50 + 48, true)), pi = opt.part ? opt.part((v[0] + v[3] + v[6]) / 3, (v[1] + v[4] + v[7]) / 3, (v[2] + v[5] + v[8]) / 3, c) : 0; if (pi < 0) continue;
+      const one = whole ? whole[i + t] : 0; if (one < 0) continue;   // too small to see
       const p = P(pi), K = [0, 1, 2].map(j => Math.floor((v[j * 3] - mn[0]) / cell) + N[0] * (Math.floor((v[j * 3 + 1] - mn[1]) / cell) + N[1] * Math.floor((v[j * 3 + 2] - mn[2]) / cell)));
       if (K[0] === K[1] || K[1] === K[2] || K[0] === K[2]) continue;
-      for (let j = 0; j < 3; j++) { let q = p.id[K[j]]; if (!q) { q = p.id[K[j]] = ++p.nv; p.sx.push(0); p.sy.push(0); p.sz.push(0); p.w.push(0); } q--; p.sx[q] += v[j * 3]; p.sy[q] += v[j * 3 + 1]; p.sz[q] += v[j * 3 + 2]; p.w[q]++; id[j] = q; }
-      const a = Math.min(id[0], id[1], id[2]), z = Math.max(id[0], id[1], id[2]), key = (a * 2097152 + (id[0] + id[1] + id[2] - a - z)) * 1048576 + z; if (p.seen.has(key)) continue; p.seen.add(key);
-      p.tri.push(id[0], id[1], id[2]); p.col.push(whole ? whole[i + t] * 65536 + c + 1 : c);
+      for (let j = 0; j < 3; j++) { const q = p.id.add(K[j], one, 0); if (q === p.w.length) { p.sx.push(0); p.sy.push(0); p.sz.push(0); p.w.push(0); } p.sx[q] += v[j * 3]; p.sy[q] += v[j * 3 + 1]; p.sz[q] += v[j * 3 + 2]; p.w[q]++; id[j] = q; }
+      const a = Math.min(id[0], id[1], id[2]), z = Math.max(id[0], id[1], id[2]), had = p.seen.n; if (p.seen.add(a, id[0] + id[1] + id[2] - a - z, z) < had) continue;
+      p.tri.push(id[0], id[1], id[2]); p.col.push(whole ? one * 65536 + c + 1 : c);
     }
     onProgress(0.3 + 0.4 * i / count); await tick();
   }
-  const M = parts.map(p => { if (!p) return null; const pos = new Float32Array(p.nv * 3); for (let i = 0; i < p.nv; i++) { pos[i * 3] = p.sx[i] / p.w[i]; pos[i * 3 + 1] = p.sy[i] / p.w[i]; pos[i * 3 + 2] = p.sz[i] / p.w[i]; } return { pos, tri: p.tri, col: p.col }; });
+  const M = parts.map(p => { if (!p) return null; const nv = p.w.length, pos = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { pos[i * 3] = p.sx[i] / p.w[i]; pos[i * 3 + 1] = p.sy[i] / p.w[i]; pos[i * 3 + 2] = p.sz[i] / p.w[i]; } return { pos, tri: p.tri, col: p.col }; });
   cull(M, mn, mx, cell); onProgress(0.75); await tick();
   const tot = M.reduce((s, m) => s + (m ? m.col.length : 0), 0), target = opt.target || 40000;
   for (let i = 0; i < M.length; i++) if (M[i]) { await simplify(M[i], Math.max(80, Math.round(target * M[i].col.length / tot))); onProgress(0.75 + 0.25 * (i + 1) / M.length); await tick(); }
@@ -49,23 +59,20 @@ async function shrink(read, size, opt = {}, onProgress = () => {}) {
 }
 // Pieces of a CAD file: triangles that share corners belong to the same solid. Numbered from 1, biggest first; 0 is the crumbs past the last number.
 const find = (up, i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
-async function solids(src, count, mn, big, CH) {
-  if (count > 12e6) return null;
-  let cap = 1 << 16, tab = new Int32Array(cap), n = 0, X = new Int32Array(cap >> 1), Y = new Int32Array(cap >> 1), Z = new Int32Array(cap >> 1), up = new Int32Array(cap >> 1);
-  const q = 2e6 / big, one = new Int32Array(count), spot = (x, y, z) => { let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); return (h ^ h >>> 13) & (cap - 1); };
-  const grow = a => { const b = new Int32Array(cap >> 1); b.set(a); return b; };
-  const vert = (x, y, z) => {
-    let h = spot(x, y, z), v; while ((v = tab[h])) { v--; if (X[v] === x && Y[v] === y && Z[v] === z) return v; h = (h + 1) & (cap - 1); }
-    if (n + 1 > cap >> 1) { cap *= 2; X = grow(X); Y = grow(Y); Z = grow(Z); up = grow(up); tab = new Int32Array(cap); for (let i = 0; i < n; i++) { let k = spot(X[i], Y[i], Z[i]); while (tab[k]) k = (k + 1) & (cap - 1); tab[k] = i + 1; } h = spot(x, y, z); while (tab[h]) h = (h + 1) & (cap - 1); }
-    X[n] = x; Y[n] = y; Z[n] = z; up[n] = n; tab[h] = ++n; return n - 1;
-  };
+async function solids(src, count, mn, big, CH) { // -1 is a piece too small to see, like a screw
+  if (count > 60e6) return null; const V = triples(), q = 2e6 / big, one = new Int32Array(count); let up = new Int32Array(1 << 16);
   for (let i = 0; i < count; i += CH) {
     const { d, m } = await src(i, Math.min(CH, count - i)), v = [0, 0, 0];
-    for (let t = 0; t < m; t++) { for (let j = 0; j < 3; j++) { const o = t * 50 + 12 + j * 12; v[j] = vert(Math.round((d.getFloat32(o, true) - mn[0]) * q), Math.round((d.getFloat32(o + 4, true) - mn[1]) * q), Math.round((d.getFloat32(o + 8, true) - mn[2]) * q)); } const a = find(up, v[0]); up[find(up, v[1])] = a; up[find(up, v[2])] = a; one[i + t] = v[0]; }
+    for (let t = 0; t < m; t++) {
+      for (let j = 0; j < 3; j++) { const o = t * 50 + 12 + j * 12, n = V.n, a = v[j] = V.add(Math.round((d.getFloat32(o, true) - mn[0]) * q), Math.round((d.getFloat32(o + 4, true) - mn[1]) * q), Math.round((d.getFloat32(o + 8, true) - mn[2]) * q)); if (a === n) { if (n >= up.length) { const u = new Int32Array(up.length * 2); u.set(up); up = u; } up[n] = n; } }
+      const a = find(up, v[0]); up[find(up, v[1])] = a; up[find(up, v[2])] = a; one[i + t] = v[0];
+    }
     await tick();
   }
-  const size = new Int32Array(n); for (let i = 0; i < count; i++) size[one[i] = find(up, one[i])]++;
-  const L = []; for (let i = 0; i < n; i++) if (size[i]) L.push(i); L.sort((a, b) => size[b] - size[a]); const no = new Int32Array(n); L.slice(0, 32000).forEach((v, i) => { no[v] = i + 1; });
+  const n = V.n, size = new Int32Array(n), lo = [0, 1, 2].map(() => new Int32Array(n).fill(2e9)), hi = [0, 1, 2].map(() => new Int32Array(n)), A = [V.X, V.Y, V.Z]; for (let i = 0; i < count; i++) size[one[i] = find(up, one[i])]++;
+  for (let i = 0; i < n; i++) { const w = find(up, i); for (let a = 0; a < 3; a++) { const x = A[a][i]; if (x < lo[a][w]) lo[a][w] = x; if (x > hi[a][w]) hi[a][w] = x; } }
+  const L = [], dia = i => Math.hypot(hi[0][i] - lo[0][i], hi[1][i] - lo[1][i], hi[2][i] - lo[2][i]); let sum = 0, tiny = 0; for (let i = 0; i < n; i++) if (size[i]) { const d = dia(i), a = d * d; sum += a; if (d < 2e6 * 0.02) tiny += a; L.push(i); }
+  const least = tiny < sum * 0.4 ? 2e6 * 0.02 : 0, no = new Int32Array(n), D = new Float64Array(n); for (const i of L) D[i] = dia(i); L.sort((a, b) => D[b] - D[a]).forEach((v, i) => { no[v] = D[v] < least ? -1 : i < 32000 ? i + 1 : 0; });
   for (let i = 0; i < count; i++) one[i] = no[one[i]]; return one;
 }
 // The same for a model that is already packed. Older uploads did not keep their piece numbers.
