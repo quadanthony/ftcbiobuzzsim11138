@@ -136,9 +136,11 @@ const startPose = (s, a, start, strict) => {   // strict: not in the loading zon
 // Unlimited balls: how many of each colour are kept loose on the tiles, and the most balls outside robots (an online match has to fit the field in one message)
 const STOCK = { yellow: 60, red: 14, blue: 14 }, MOST = 180;
 // How the computer drives, by level: share of top speed, launch spread, launch rate (times the robot's own), seconds to line up. 3 is the perfect driver; MTI uses its game plan with small human errors.
-const DRIVE = [[0.21, 0.062, 0.4, 1.6], [0.42, 0.042, 0.75, 1], [0.66, 0.022, 1.15, 0.4], [1, 0, 1, 0]], MTI = [0.72, 0.018, 1.6, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];
+const DRIVE = [[0.21, 0.062, 0.4, 1.6], [0.42, 0.042, 0.75, 1], [0.66, 0.022, 1.15, 0.4], [1, 0, 1, 0]], MTI = [0.72, 0.018, 1.6, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];   // the Final Boss (level 4) is the perfect driver on a robot turned up as far as a player's can go
 const CPU = { speed: 5.3, acc: 100, accm: 100 };   // computer robots drive at a normal pace and miss by their level
-const cpuParams = bot => ({ ...CPU, rate: Math.min(BASES[bot].p.rate, 3.7) });   // their launch rate goes up with their level, from 3.7 at most
+const BOSS = { speed: 9, turn: 720, rate: 20, acc: 100, accm: 100, mech: 'yes', lift: 'yes', intakes: 'four' };
+const BOSS_PLAN = { side: 25, need: 1, flowerAt: 24 };   // tried against many matches: this one scored most
+const cpuParams = (bot, boss) => boss ? BOSS : ({ ...CPU, rate: Math.min(BASES[bot].p.rate, 3.7) });   // their launch rate goes up with their level, from 3.7 at most
 const CPUS = ['turret', 'star', 'v1', 'monster'], cpuBot = (o, n) => CPUS.includes(o.cpu) ? o.cpu : o.cpu === 'mix' ? CPUS[(n * 3 + (o.seed >>> 0)) % 4] : 'turret';   // mix: a different robot in every spot
 const SEAT = { bot: 'turret', params: {}, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, enough: false, startAt: null, plan: null, rush: 0, flowerAt: 42 };
 class Sim {
@@ -177,9 +179,10 @@ class Sim {
       if ((this.o.mode === 'practice' || this.o.solo) && (a !== this.o.alliance || i)) { if (this.o.mode !== 'practice') gone.push(a); continue; }
       // seats: an online match has up to four drivers, in the order red 1, red 2, blue 1, blue 2. Each brings a robot and settings; null is a computer robot, false is left empty.
       const n = (a === 'red' ? 0 : 2) + i, seat = this.o.seats ? this.o.seats[n] : null; if (seat === false) { gone.push(a); continue; }
-      const me = this.o.seats ? n === this.o.mine : a === this.o.alliance && i === 0, hum = this.o.seats ? !!seat : me, own = seat ? { ...SEAT, ...seat } : this.o, kind = hum ? own.bot : cpuBot(this.o, n), s = makeSpec(kind, hum ? own.params : cpuParams(kind)), away = s.fixed && s.face < 0;
+      const me = this.o.seats ? n === this.o.mine : a === this.o.alliance && i === 0, hum = this.o.seats ? !!seat : me, own = seat ? { ...SEAT, ...seat } : this.o, kind = hum ? own.bot : cpuBot(this.o, n), boss = !hum && this.o.level > 3 && (!!this.o.seats || a !== this.o.alliance), s = makeSpec(kind, hum ? own.params : cpuParams(kind, boss)), away = s.fixed && s.face < 0;
       const r = { id: this.robots.length, s, arm: 0, wall: 0, a, i, me, hum, seat: n, o: own, pulled: 0, ai: !hum || this.o.allAI || this.o.perfect, x: i ? sideOf(a) * (HALF - s.hl - 0.05) : x, z: i ? z : -sideOf(a) * (HALF - s.hl - 0.05), h: away ? wrap(h + Math.PI) : h, vx: 0, vz: 0, w: 0, held: [], intake: 1, lift: 0, tur: 0, spin: 0, cool: 0, grab: 0, put: 0,
-        power: 205, status: '', sol: null, own: hum && !this.o.allAI, skill: hum && this.o.perfect ? 3 : me || a === this.o.alliance ? Math.max(1, this.o.level) : this.o.level, mti: !hum && this.o.level === 3, mem: { bl: {}, stuck: 0, esc: 0 }, cmd: {}, shots: 0, made: 0 };
+        power: 205, status: '', sol: null, own: hum && !this.o.allAI, skill: hum && this.o.perfect ? 3 : Math.min(3, me || a === this.o.alliance ? Math.max(1, this.o.level) : this.o.level), boss, mti: !hum && !boss && this.o.level >= 3,   // against the Final Boss your partner is an MTI driver
+        mem: { bl: {}, stuck: 0, esc: 0 }, cmd: {}, shots: 0, made: 0 };
       if (hum && own.startAt) Object.assign(r, startPose(s, a, own.startAt, !!this.o.seats));
       if (this.o.seats) { // two partners cannot start in the same place: the second one moves to a usual spot that is free
         const mate = this.robots.find(o => o.a === a), hit = p => mate && obb(mate.x, mate.z, mate.h, mate.s.hl + 1, mate.s.hw + 1, p.x, p.z, p.h, s.hl, s.hw);
@@ -589,7 +592,7 @@ class Sim {
     return { x, z, h: wrap(Math.atan2(tz - z, h.x - x) - (S.face < 0 ? Math.PI : 0)), moving: this.tipping(h) };
   }
   // ---- 100% accuracy: fly the ball in advance, and correct the launch until it lands in the cell
-  sureShot(r) { return r.hum && (Math.hypot(r.vx, r.vz) >= ROLL ? r.s.accm : r.s.acc) >= 1 && (this.selfRun(r) || !!r.o.autoAim); }
+  sureShot(r) { return r.boss || r.hum && (Math.hypot(r.vx, r.vz) >= ROLL ? r.s.accm : r.s.acc) >= 1 && (this.selfRun(r) || !!r.o.autoAim); }
   from(r, t = 0) { const k = r.s.fixed ? r.s.face * r.s.back : 0, l = r.s.off[t]; return [r.x + Math.cos(r.h) * k - Math.sin(r.h) * l, r.s.ly, r.z + Math.sin(r.h) * k + Math.cos(r.h) * l]; }
   lands(r, ball, dir, th, v, t, deep = 4) { // does this launch go cleanly into the raised cell?
     const p = this.from(r, t), b = { x: p[0], y: p[1], z: p[2], r: ball.r, kind: ball.kind, st: 'free' }, c = Math.cos(th) * v, dt = 1 / 240; let vx = Math.cos(dir) * c + r.vx, vy = Math.sin(th) * v, vz = Math.sin(dir) * c + r.vz;
@@ -840,7 +843,7 @@ class Sim {
       return out({ ...this.goTo(r, side * (r.i ? 54 : 56), side * (r.i ? 45 : 25.5), side > 0 ? 0 : Math.PI, Math.min(1, sp + 0.15)), shoot: r.skill === 3 && r.s.move && r.held.length ? 1 : 0 });
     }
     const nect = r.held.some(b => b.kind === 'nectar' && b.col === r.a), hive = this.hives.find(h => h.a === r.a);
-    if (!auto && this.endgame() && rem < (r.skill === 3 && r.hum ? r.o.flowerAt : 42) && nect && r.s.lift) { // claim a flower: pollen first, nectar on top
+    if (!auto && this.endgame() && rem < (r.boss ? BOSS_PLAN.flowerAt : r.skill === 3 && r.hum ? r.o.flowerAt : 42) && nect && r.s.lift) { // claim a flower: pollen first, nectar on top
       if (!m.fl || m.fl.owner === r.a || this.settle(m.fl) >= RING_TOP - 1) {
         m.fl = null; let bd = 1e9; const mate = this.robots.find(o => o.a === r.a && o !== r);
         for (const f of this.flowers) { if (f.owner === r.a || this.settle(f) >= RING_TOP - 1 || (mate && mate.ai && mate.mem.fl === f)) continue; const d = Math.hypot(f.x - r.x, f.z - r.z); if (d < bd) { bd = d; m.fl = f; } }
@@ -851,7 +854,7 @@ class Sim {
         return out(c);
       }
     } else m.fl = null;
-    const ace = r.skill === 3, K = Object.assign({ side: 25, need: 1 }, r.hum && r.o.plan), next = ace && hive.go ? -hive.stable : hive.stable;   // the cell that is up, or about to be
+    const ace = r.skill === 3, K = Object.assign({ side: 25, need: 1 }, r.boss ? BOSS_PLAN : r.hum && r.o.plan), next = ace && hive.go ? -hive.stable : hive.stable;   // the cell that is up, or about to be
     if (ace && m.firing && r.held.length < r.s.hop && (hive.go || m.fireSide !== hive.stable)) m.firing = false;   // do not haul leftovers to a hive that is already going over
     let flying = 0; if (ace) for (const b of this.balls) if (b.st === 'free' && b.last === r.a && b.vy && b.y > 12 && !this.cellOf(b)) flying += LOAD[b.kind];
     const load = ace && hive.go ? 0 : hive.load[hive.stable > 0 ? 0 : 1] + flying, heldLoad = r.held.reduce((s, b) => s + LOAD[b.kind], 0);
@@ -913,7 +916,7 @@ const grade = (pts, perfect) => { const p = perfect > 0 ? pts / perfect * 100 : 
 // Before a match the player's robot rehearses its autonomous period with a few different plans; the match is repeatable, so the best one plays out the same.
 const autoPlans = params => { const o = []; for (const side of [0, 25]) for (const noPark of [false, true]) for (const rush of params && params.move === 'no' ? [0] : [0, 0.6]) o.push({ rush, plan: { side, noPark } }); return o; };
 const tryAuto = o => { const s = new Sim(o), a = o.alliance; s.start(); let n = 0; while ((s.phase === 'auto' || s.phase === 'trans') && n++ < 6000) { s.step({}); s.events.length = 0; } const q = s.score[a], f = s.score[other(a)].fouls; return { value: q.total - f + s.me.shots * 0.01, tips: q.autoTips, total: q.total }; };
-const api = { MTI, CPU, cpuParams, CPUS, teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
+const api = { MTI, CPU, BOSS, BOSS_PLAN, cpuParams, CPUS, teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
 if (typeof module !== 'undefined') module.exports = api; else root.BB = api;
 if (typeof importScripts === 'function') root.onmessage = e => { if (e.data.team) { root.postMessage({ total: teamRun(e.data.team, e.data.alliance, e.data.plans, e.data.stock) }); return; } if (e.data.auto) { root.postMessage(tryAuto(e.data.auto)); return; } const { bot, params, alliance, plan } = e.data; root.postMessage(bestRun(bot, params, alliance, plan)); };
 })(typeof self !== 'undefined' ? self : this);

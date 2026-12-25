@@ -136,7 +136,7 @@ const holes = tex(256, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0
 const bMat = {}; for (const k in COL) bMat[k] = mat(COL[k], { map: holes, roughness: 0.5 });
 const bGeo = { pollen: new T.SphereGeometry(1.4, 20, 14), nectar: new T.SphereGeometry(1.8, 22, 16) };
 const WA = window.WATEAMS || [[11138, 'Robo Eclipse']];   // real Washington teams, see teams.js
-let botNo = {}; const teamOf = r => sim && sim.o.seats && r.hum ? r.o.team || '' : r.me && !(sim && sim.o.seats) ? rec ? cfg.rteam : cfg.team : botNo[r.id] || '';
+let botNo = {}; const teamOf = r => r.boss ? 'BOSS' : sim && sim.o.seats && r.hum ? r.o.team || '' : r.me && !(sim && sim.o.seats) ? rec ? cfg.rteam : cfg.team : botNo[r.id] || '';
 function pickTeams() { // computer robots play as random Washington teams. The match's own seed picks them, so everyone online sees the same ones
   botNo = {}; const used = new Set(sim.robots.map(teamOf).filter(Boolean)); let s = (sim.o.seed || 1) * 7919 % 2147483647; const T = mp.on && mp.tour; if (T) for (const t of T.t) used.add(String(t.num));
   for (const r of sim.robots) { if (teamOf(r) || sim.o.seats && r.hum) continue; let n; do { s = s * 48271 % 2147483647; n = String(WA[s % WA.length][0]); } while (used.has(n)); used.add(n); botNo[r.id] = n; }
@@ -393,6 +393,7 @@ const clear = mat(0xe8f4ff, { transparent: true, opacity: 0.38, roughness: 0.15,
 // ---- robot colours ---- every mesh belongs to one part; a part with no colour picked keeps its original look
 const PART = { frame: 'Frame', panels: 'Panels and accents', base: 'Dark parts', wheels: 'Wheels', intake: 'Intake', shooter: 'Shooter', arm: 'Flower mech', lift: 'Flower lift', wall: 'Ball blocker' };
 const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
+const BOSS_COL = '1a0b2e,3b0764,0d0616,ffc425,7c3aed,3b0764,ffc425,7c3aed,3b0764';   // the Final Boss: dark purple and gold
 const STOCK = { turret: '141414' };   // robots that come in one colour: every part a player has not painted
 const stock = (base, col) => { const L = (col || '').split(','); return STOCK[base] ? NET.PARTS.map((_, i) => L[i] || STOCK[base]).join(',') : col; };
 function paint(g, col, rest) { // returns the parts this robot has, with the colour each one shows now
@@ -462,7 +463,7 @@ function makeHive(h) {
 function load(o) {
   sim = new Sim(o); pickTeams(); while (dyn.children.length) { unpaint(dyn.children[0]); dyn.remove(dyn.children[0]); } ballG = [];
   calls = []; $('call').hidden = $('pin').hidden = true;
-  hiveG = sim.hives.map(makeHive); botG = sim.robots.map(r => makeRobot(r, r.me ? o.model : null, r.me || r.hum ? stock(r.s.base, sim.o.seats ? r.o.col : r.me && o.col) : '')); view.first = true;
+  hiveG = sim.hives.map(makeHive); botG = sim.robots.map(r => makeRobot(r, r.me ? o.model : null, r.boss ? BOSS_COL : r.me || r.hum ? stock(r.s.base, sim.o.seats ? r.o.col : r.me && o.col) : '')); view.first = true;
 }
 const view = { mode: 'driver', first: true, look: new T.Vector3(), t: 0 };
 const qd = new T.Quaternion(), ax = new T.Vector3();
@@ -874,7 +875,7 @@ function results(high) { // laid out like the results screen shown at FTC events
 }
 // ---- grades ---- each alliance's points, without fouls, against the best its two robots could do together with perfect drivers. That best is worked out
 // in the background during the match and remembered.
-const PERFECT = 'biobuzz-perfect-7', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: r.s.base, params: BB.cpuParams(r.s.base), startAt: null }; });
+const PERFECT = 'biobuzz-perfect-7', squad = a => [0, 1].map(i => { const r = sim.robots.find(r => r.a === a && r.i === i); return !r ? false : r.hum ? { bot: r.o.bot, params: r.o.params, startAt: r.o.startAt || null } : { bot: r.s.base, params: BB.cpuParams(r.s.base, r.boss), startAt: null }; });
 let par = { key: '', ws: [], red: null, blue: null };
 function gradeStart() {
   const stock = !!sim.o.stock, jobs = ['red', 'blue'].map(a => ({ a, team: squad(a) })).filter(j => j.team.some(Boolean)); for (const j of jobs) j.key = SIMJS + JSON.stringify([j.a, j.team, stock]); const key = jobs.map(j => j.key).join('|'); if (par.key === key) return;
@@ -900,7 +901,7 @@ function gradeShow() {
 }
 // ---- world record ---- the shared list lives on the website (worker.js). Anywhere else, like the page on claude.ai, only your own best is kept.
 const nick = n => String(n || '').replace(/[^\p{L}\p{N} _.'!-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
-const recParams = () => BB.cleanParams('turret', { turn: clamp(+cfg.rturn || 330, 60, 720) });
+const recParams = () => BB.cleanParams('turret', { speed: BB.LIMITS.speed[1], turn: clamp(+cfg.rturn || 330, 60, 720) });
 const board = { ticket: null, run: 0, data: null, off: inClaude,
   async ask(path, body) { const r = await fetch('/api/records' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }), d = await r.json(); if (!r.ok) throw Object.assign(new Error(d && d.error || 'No answer'), { said: true }); return d; },
   who() { if (!/^[\w-]{16,64}$/.test(cfg.rid || '')) { cfg.rid = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); save(); } return cfg.rid; },
@@ -1063,7 +1064,7 @@ Object.assign(mp, {
   },
   start() { // host presses Start
     if (!mp.host || mp.on) return; if (mp.tour && !mp.lineUp()) return; const seats = mp.tour ? mp.tour.set : mp.seats.map(id => { const w = id && mp.who(id); return w ? NET.slimSeat(w, BB) : cfg.mfill === 'on' ? null : false; });
-    const set = { ...(mp.tour ? { nm: mp.cur.name, po: mp.cur.k ? 1 : 0 } : {}), mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 3), cpu: mp.tour ? cfg.tcpu : cfg.mpcpu }; mp.begin(set); if (!mp.on) return; mp.advert(); if (mp.r.watchers) { const w = mp.tour ? mp.r.peers().map(p => p.peer).filter(id => !mp.seats.includes(id)) : []; mp.r.watchers(w, mp.gap(w.length)); }
+    const set = { ...(mp.tour ? { nm: mp.cur.name, po: mp.cur.k ? 1 : 0 } : {}), mid: (Math.random() * 1e9 | 0) + 1, seats, lvl: clamp(+cfg.mlevel || 0, 0, 4), cpu: mp.tour ? cfg.tcpu : cfg.mpcpu }; mp.begin(set); if (!mp.on) return; mp.advert(); if (mp.r.watchers) { const w = mp.tour ? mp.r.peers().map(p => p.peer).filter(id => !mp.seats.includes(id)) : []; mp.r.watchers(w, mp.gap(w.length)); }
     if (mp.tour) { const here = new Set(mp.r.peers().map(p => p.peer)); mp.seats.forEach((id, n) => { const r = sim.robots.find(r => r.seat === n); if (id && !here.has(id) && r) r.ai = true; }); }   // a team that is away: a computer drives, so its partner is not alone
     sim.start(); const o = { by: mp.tour ? null : mp.team(), host: 1, st: 'play', seats: mp.seats, set, lvl: set.lvl, fill: cfg.mfill === 'on', tour: mp.tour ? TOUR.pack(mp.tour, mp.deny) : null }; mp.fixed = new TextEncoder().encode(JSON.stringify(o)).length; mp.share({ ...o, me: null, n: 0, m: null, ev: [] });
   },
@@ -1071,7 +1072,7 @@ Object.assign(mp, {
     const seats = [0, 1, 2, 3].map(n => { const q = Array.isArray(set.seats) ? set.seats[n] : null; return q ? NET.cleanSeat(q, BB) : q === false ? false : null; }), mine = (mp.host ? mp.seats : mp.lobby.seats).indexOf(mp.id()); if (!seats.some(q => q !== false)) return; mpSay('');
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
     Object.assign(mp, { mid: set.mid, on: true, snaps: [], log: [], later: [], ghost: null, n: 0, heard: 0, acc: 0, lastTick: performance.now(), watch: mine < 0 || !seats[mine], now: String(set.nm || 'Tournament match').slice(0, 40), po: !!(mp.tour && set.po), shown: 0, delay: mp.tour && mine < 0 ? 60 + 2 * mp.gap(mp.tour.t.length) : 110 }); $('end').classList.toggle('po', mp.po); watching = false; $('board').hidden = true; $('bbrd').hidden = $('ebrd').hidden = !mp.tour; hush();
-    load({ seats, mine, alliance: mine >= 2 ? 'blue' : 'red', level: clamp(+set.lvl || 0, 0, 3), cpu: String(set.cpu || ''), stock: false, seed: set.mid % 1e6 + 1, model: robot().model });
+    load({ seats, mine, alliance: mine >= 2 ? 'blue' : 'red', level: clamp(+set.lvl || 0, 0, 4), cpu: String(set.cpu || ''), stock: false, seed: set.mid % 1e6 + 1, model: robot().model });
     playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); for (const k of ['home', 'menu', 'mp', 'end', 'pause']) $(k).hidden = true; $('hud').hidden = false; $('pts').hidden = touch || innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
     gradeStart(); takeSeat(mp.watch);
     toast((mp.tour ? `${mp.now}. ` : '') + (mp.watch ? 'You are in the audience' : `You are ${SEATS[mine]}. ` + (sim.me.o.playerAuto ? 'Auto: your robot drives itself' : sim.me.o.playerDrive ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds')), 'h');
