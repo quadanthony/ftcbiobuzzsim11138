@@ -166,10 +166,12 @@ fieldset:disabled .seg{opacity:.45}
  <button type="button" class="go big" id="hmulti"><b>Multiplayer</b><span>Play a match online with friends</span></button>
  <button type="button" class="go big" id="htour"><b>Tournament</b><span>Up to 40 teams online: qualifications, a leaderboard, alliance picking and playoffs</span></button>
  <!-- change this time with every update; it is shown in each player's own time zone -->
- <p id="ver">Last updated <time datetime="2026-12-25T03:38Z">Dec 24, 2026, 7:38 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-25T03:47Z">Dec 24, 2026, 7:47 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-24T19:47-08:00", "Quicker shooting", "Your robot now shoots almost as soon as you press Launch: the shooter stays at full speed while you have a ball, turrets and robots turn to the hive faster, and you can shoot just before a tipping hive lands."],
+["2026-12-24T19:42-08:00", "Flower mech speed", "You can now change how fast your flower mech works, up to 2x in singleplayer and the any settings record. Online modes and the same robot record allow 1x at most."],
 ["2026-12-24T19:38-08:00", "30 ft/s, 50 balls per second", "Robots can now drive up to 30 ft/s and launch up to 50 balls per second in singleplayer and the any settings record. Online modes allow up to 12 ft/s and 20 balls per second. Unlimited puts about twice as many balls on the field, and the World record page lists the robot’s stats."],
 ["2026-12-24T19:22-08:00", "Any settings record, 12 ft/s top speed", "World record has a second mode where you can use any robot and any settings, with its own leaderboard. Robots can now drive up to 12 ft/s, and the World record robot does too."],
 ["2026-12-24T19:10-08:00", "Final Boss", "A new computer level above MTI: the best computer driver yet, at top speed with no misses. Pick it in singleplayer, multiplayer or tournaments. The World record robot now drives at 9 ft/s, the highest speed in the game."],
@@ -334,7 +336,7 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 <p class="note">You can play with a keyboard, a touch screen, or an Xbox or PlayStation controller. Connect it and press any button.</p>
  <button class="go" id="go">Start</button>
  <label class="rng" for="team"><span>Your team number</span><input type="text" id="team" inputmode="numeric" maxlength="5" autocomplete="off"></label>
- <p class="note" id="legalnote" hidden>Online matches only allow legal robots: up to 4 balls on board, driving up to 12 ft/s, launching up to 20 balls per second, 4 pollen at the start, no opponent nectar, and no starting in the loading zone. Every player’s shooter makes 100% of its shots, standing still and on the move. Your single-player settings are kept.</p>
+ <p class="note" id="legalnote" hidden>Online matches only allow legal robots: up to 4 balls on board, driving up to 12 ft/s, launching up to 20 balls per second, flower mech at up to 1x speed, 4 pollen at the start, no opponent nectar, and no starting in the loading zone. Every player’s shooter makes 100% of its shots, standing still and on the move. Your single-player settings are kept.</p>
  <fieldset><legend>Robot</legend><div class="seg wrap" id="bots"></div></fieldset>
  <canvas id="prev" width="840" height="440" role="img" aria-label="Selected robot"></canvas>
  <p class="note" id="about"></p>
@@ -384,5 +386,5 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=41"></script><script src="net.js?v=41"></script><script src="tour.js?v=41"></script><script src="online.js?v=41"></script><script src="cad.js?v=41"></script><script src="bot11138.js?v=41"></script><script src="bot3954.js?v=41"></script><script src="teams.js?v=41"></script><script src="view.js?v=41"></script>
+<script src="sim.js?v=43"></script><script src="net.js?v=43"></script><script src="tour.js?v=43"></script><script src="online.js?v=43"></script><script src="cad.js?v=43"></script><script src="bot11138.js?v=43"></script><script src="bot3954.js?v=43"></script><script src="teams.js?v=43"></script><script src="view.js?v=43"></script>
 </body></html>
