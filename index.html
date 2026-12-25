@@ -95,7 +95,7 @@ tr.t td{font-weight:900;font-size:26px;border:0}
  .stick{bottom:14px}.act{display:contents}.act button{position:fixed;width:80px;min-height:38px;bottom:148px;right:8px}.act button[data-k=KeyF]{right:auto;left:8px}.act button[data-k=KeyG]{right:auto;left:94px}.act button[data-k=KeyB]{right:94px}.act button[data-k=Space]{min-height:38px;bottom:191px;width:166px}}
 fieldset:disabled .seg{opacity:.45}
 #startmap{display:block;width:100%;touch-action:none;cursor:grab;border-radius:8px}#sreset:disabled{opacity:.45}
-.stack{display:flex;flex-direction:column;gap:14px}.forMp .solo{display:none}
+.stack{display:flex;flex-direction:column;gap:14px}.forMp .solo,.forRec .norec{display:none}.stack[hidden]{display:none}
 .big{display:grid;gap:4px;padding:20px 20px 18px;text-align:left;line-height:1.05}.big b{font-size:36px}.big span{font-weight:500;font-size:18px;color:var(--paper)}#home{justify-content:safe center;gap:16px}#home h1{font-size:clamp(46px,9vw,68px)}#home p{font-size:20px;margin-bottom:10px}#home #ver{font-size:16px;margin:4px 0 0}#log{font-size:16px}#log summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}#log summary::before{content:"▶";font-size:13px}#log[open] summary::before{content:"▼"}#log summary::-webkit-details-marker{display:none}#log ol{list-style:none;margin:0;padding:0 14px 0 0;max-height:min(46vh,440px);overflow-y:auto;overscroll-behavior:contain}#log li{display:grid;gap:2px;padding:12px 0;border-top:2px solid rgba(24,23,16,.18);line-height:1.35}#log li b{font-size:19px}#log li time{font-size:15px}
 #mpin{text-transform:uppercase}.codebox{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;background:var(--ink);color:var(--paper);border-radius:12px;padding:12px 16px}.codebox span{grid-column:1/-1}.codebox strong{font-size:52px;font-weight:900;line-height:1;color:var(--honey);user-select:text;-webkit-user-select:text}.codebox .go.alt{background:#fff2;color:var(--paper);padding:0 14px}
 #mpseats{display:grid;grid-template-columns:1fr 1fr;gap:8px}#mpseats button{border:3px solid #0000;border-radius:12px;color:#fff;padding:9px 12px;display:grid;text-align:left;min-height:92px;align-content:start;cursor:pointer}#mpseats .red{background:var(--red)}#mpseats .blue{background:var(--blue)}#mpseats span{font-size:21px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}#mpseats small{font-size:14.5px}#mpseats button:disabled{cursor:default}#mpseats .mine{border-color:var(--ink)}
@@ -162,14 +162,15 @@ fieldset:disabled .seg{opacity:.45}
  <h1>Biobuzz robot simulator</h1>
  <p>Drive a robot through a full 2026–27 FTC BIOBUZZ match.</p>
  <button type="button" class="go big" id="hsolo"><b>Singleplayer</b><span>Matches against computer robots, timed practice, or free practice</span></button>
- <button type="button" class="go big" id="hrec"><b>World record</b><span>Solo. Everyone drives the same top-speed Turret bot. Get the highest score</span></button>
+ <button type="button" class="go big" id="hrec"><b>World record</b><span>Solo. Get the highest score, with the same robot as everyone or any settings you want</span></button>
  <button type="button" class="go big" id="hmulti"><b>Multiplayer</b><span>Play a match online with friends</span></button>
  <button type="button" class="go big" id="htour"><b>Tournament</b><span>Up to 40 teams online: qualifications, a leaderboard, alliance picking and playoffs</span></button>
  <!-- change this time with every update; it is shown in each player's own time zone -->
- <p id="ver">Last updated <time datetime="2026-12-25T03:10Z">Dec 24, 2026, 7:10 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-25T03:22Z">Dec 24, 2026, 7:22 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-24T19:22-08:00", "Any settings record, 12 ft/s top speed", "World record has a second mode where you can use any robot and any settings, with its own leaderboard. Robots can now drive up to 12 ft/s, and the World record robot does too."],
 ["2026-12-24T19:10-08:00", "Final Boss", "A new computer level above MTI: the best computer driver yet, at top speed with no misses. Pick it in singleplayer, multiplayer or tournaments. The World record robot now drives at 9 ft/s, the highest speed in the game."],
 ["2026-12-24T18:55-08:00", "100% accuracy, drive in auto everywhere", "Every robot’s shooter now makes 100% of its shots, standing still and on the move, in every mode. You can now drive during auto in multiplayer and tournaments too."],
 ["2026-12-24T18:47-08:00", "World record mode", "A new solo mode where everyone drives the same Turret bot and tries to get the highest score in the world. You can only change auto launch, your auto period, steering and turning speed. The leaderboard shows nicknames, team numbers, scores, and the date and time."],
@@ -307,17 +308,20 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 <section class="sheet" id="rec" hidden>
  <button type="button" class="go alt" id="rhome">Back to home</button>
  <h1>World record</h1>
- <p>One full match, alone on the field. Everyone drives the same Turret bot, so the best driver wins.</p>
+ <p>One full match, alone on the field. How many points can you score?</p>
+ <fieldset><legend>Record</legend><div class="seg" data-n="rkind" data-o="same:Same robot for everyone|any:Any settings"></div></fieldset>
  <button type="button" class="go" id="rgo">Start</button>
  <label class="rng" for="rnick"><span>Nickname</span><input type="text" id="rnick" maxlength="16" autocomplete="off" aria-describedby="rask"></label>
  <p class="warn" id="rask" role="alert" hidden>Type a nickname first, so your score can go on the leaderboard.</p>
  <label class="rng" for="rteam"><span>Team number, if you are on a team</span><input type="text" id="rteam" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Leave blank if you are not"></label>
  <p class="note" id="rpub">Everyone can see the leaderboard, so use a nickname and not your real name. It shows your nickname, team number, best score, and when you got it.</p>
+ <div class="stack" id="ranybox" hidden><p>Use any robot and any settings, even the ones that break FTC rules. This has its own leaderboard.</p><button type="button" class="go alt" id="rset">Choose robot and settings</button><p class="note" id="rbot"></p></div>
+ <div class="stack" id="rsamebox">
  <fieldset><legend>Auto launch</legend><div class="seg" data-n="rfire" data-o="off:Off, I shoot|on:Shoot when it can|enough:Stop when the hive has enough"></div></fieldset>
  <fieldset><legend>Your auto period</legend><div class="seg" data-n="rautop" data-o="run:Score all it can|drive:Drive it yourself|none:Sit still"></div></fieldset>
  <fieldset><legend>Steering</legend><div class="seg" data-n="rsteer" data-o="field:Field-centric|robot:Robot-centric"></div></fieldset>
  <label class="rng" for="rturn"><span>Turning speed</span><b id="v-rturn"></b><input type="range" id="rturn" min="60" max="720" step="10"></label>
- <p class="note" id="rsame"></p>
+ <p class="note" id="rsame"></p></div>
  <section class="ways" id="rlist"><h2 id="rhead">Leaderboard</h2><ol id="rtop"></ol><p id="rnote" role="status"></p></section>
 </section>
 <form class="sheet" id="menu" hidden>
@@ -343,7 +347,7 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
  <section id="simbox" class="solo"><button type="button" class="go alt" id="bsim">Simulate best possible score</button>
   <p class="note" id="simnote" role="status">Plays full matches with a perfect driver who never hesitates and has the field alone. Your shooter accuracy still counts.</p>
   <div id="simout" class="ways" hidden></div><button type="button" class="go alt" id="watch" hidden>Watch this run</button></section>
- <fieldset class="solo"><legend>Play</legend><div class="seg" data-n="mode" data-o="match:2v2 match|timed:Timed practice|practice:Free practice"></div></fieldset>
+ <fieldset class="solo norec"><legend>Play</legend><div class="seg" data-n="mode" data-o="match:2v2 match|timed:Timed practice|practice:Free practice"></div></fieldset>
  <fieldset class="solo"><legend>Alliance</legend><div class="seg" data-n="alliance" data-o="red:Red|blue:Blue"></div></fieldset>
  <fieldset id="startbox"><legend>Starting spot</legend>
   <svg id="startmap" viewBox="-83 -10 166 93" role="img" aria-label="Your half of the field with your robot at its starting spot"></svg>
@@ -351,8 +355,8 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
   <label class="rng" for="sat"><span>Spot along the walls</span><b id="v-sat"></b><input type="range" id="sat" min="0" max="288" step="1"></label>
   <label class="rng" for="shead"><span>Facing</span><b id="v-shead"></b><input type="range" id="shead" min="-180" max="180" step="5"></label>
   <button type="button" class="go alt" id="sreset">Use the usual spot</button></fieldset>
- <fieldset class="solo" id="oppo"><legend>Opponents</legend><div class="seg wrap five" data-n="level" data-o="0:Rookie|1:State|2:Worlds|3:MTI|4:Final Boss"></div><p class="note" id="bossnote" style="padding-top:5px">The Final Boss drives at top speed, never waits and never misses. Your partner is an MTI driver to help you.</p></fieldset>
- <fieldset class="solo cpu"><legend>Computers use</legend><div class="seg wrap" data-n="cpu" data-o="turret:Turret bot|star:StarterBot|v1:11138 V1|monster:Intake Monster|mix:Mix of all"></div></fieldset>
+ <fieldset class="solo norec" id="oppo"><legend>Opponents</legend><div class="seg wrap five" data-n="level" data-o="0:Rookie|1:State|2:Worlds|3:MTI|4:Final Boss"></div><p class="note" id="bossnote" style="padding-top:5px">The Final Boss drives very fast, never waits and never misses. Your partner is an MTI driver to help you.</p></fieldset>
+ <fieldset class="solo cpu norec"><legend>Computers use</legend><div class="seg wrap" data-n="cpu" data-o="turret:Turret bot|star:StarterBot|v1:11138 V1|monster:Intake Monster|mix:Mix of all"></div></fieldset>
  <fieldset class="solo"><legend>Pollen and nectar on the field</legend><div class="seg" data-n="stock" data-o="off:Normal|on:Unlimited"></div><p class="note" style="padding-top:5px">Unlimited keeps putting new balls on the field and in the flowers, so you never run out. Just for fun, not a real FTC rule.</p></fieldset>
  <fieldset><legend>Launcher</legend><div class="seg" data-n="aim" data-o="auto:AprilTag auto-aim|manual:Manual aim"></div></fieldset>
  <fieldset><legend>Shot preview line</legend><div class="seg" data-n="line" data-o="on:Show|off:Hide"></div><p class="note" style="padding-top:5px">Dots show where your next ball will go: green if it goes in, white if it misses. If you lower your shooter accuracy, a shot can still miss.</p></fieldset>
@@ -360,7 +364,7 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
  <fieldset><legend>Steering</legend><div class="seg" data-n="steer" data-o="field:Field-centric|robot:Robot-centric"></div></fieldset>
  <section class="ways" id="ways"></section>
  <div class="keys2"><b>Gamepad</b><span>Left stick drives, right stick turns, RT launches, A pollen, B nectar, X spits, LT intake on or off, LB slow, RB ball blocker, Y camera, Menu pauses, View restarts. In menus: D-pad moves, A picks, B goes back</span><b>Manual aim</b><span>Point the robot at the cell, ↑ ↓ set launch speed</span></div>
- <p class="note" id="best"></p>
+ <p class="note norec" id="best"></p>
  <p class="note">Unofficial fan project. Field sizes, staging, timing and points come from the 2026–27 competition manual (Team Update 14). The match sounds follow the manual’s audio cue table but are recreated here, not the official recordings. The StarterBot’s size comes from goBILDA’s guide; its launch angle and range are estimates. The 11138 V1 comes from the team’s CAD; its speeds and shooting distance are estimates. The Intake Monster was designed by FTC Team 3954 and comes from their CAD, credit to them; its speeds and shooting distance are estimates. Not affiliated with FIRST or goBILDA.</p>
  <button class="go" id="go2">Start</button>
 </form>
@@ -377,5 +381,5 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=39"></script><script src="net.js?v=39"></script><script src="tour.js?v=39"></script><script src="online.js?v=39"></script><script src="cad.js?v=39"></script><script src="bot11138.js?v=39"></script><script src="bot3954.js?v=39"></script><script src="teams.js?v=39"></script><script src="view.js?v=39"></script>
+<script src="sim.js?v=40"></script><script src="net.js?v=40"></script><script src="tour.js?v=40"></script><script src="online.js?v=40"></script><script src="cad.js?v=40"></script><script src="bot11138.js?v=40"></script><script src="bot3954.js?v=40"></script><script src="teams.js?v=40"></script><script src="view.js?v=40"></script>
 </body></html>

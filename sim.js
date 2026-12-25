@@ -80,7 +80,7 @@ const shotFor = (y, th, d) => { // th in radians, or 'auto' for a hood that pick
 // takes = floor intake; mech = drop-down flower arm, which only ever pulls pollen. range = shooting distance of a fixed shooter. pp and pn = pollen and nectar on board at the start.
 const ZONE = { min: 20, max: 104 };   // shooting area of a fixed shooter: inches from the opening
 const sideMax = d => d < 40 ? 1.15 : d < 50 ? 1.9 : 2.7;   // how far to the side a ball still drops in, found by test shots: wider from further out
-const LIMITS = { speed: [2, 9], turn: [60, 720], rate: [0.5, 20], acc: [10, 100], accm: [10, 100], hop: [1, 24], pp: [0, 24], pn: [0, 24], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18] };
+const LIMITS = { speed: [2, 12], turn: [60, 720], rate: [0.5, 20], acc: [10, 100], accm: [10, 100], hop: [1, 24], pp: [0, 24], pn: [0, 24], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18] };
 const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'dual', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two', 'four'], move: ['yes', 'no'], zone: ['real', 'any'], hood: ['set', 'auto'], extra: ['show', 'hide'] };   // extra: whether an uploaded robot is drawn with the parts the game adds. Looks only
 const BASES = {
   star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', zone: 'real', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 1.9, acc: 100, accm: 100, hop: 4, pp: 4, pn: 0, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
@@ -136,7 +136,7 @@ const startPose = (s, a, start, strict) => {   // strict: not in the loading zon
 // Unlimited balls: how many of each colour are kept loose on the tiles, and the most balls outside robots (an online match has to fit the field in one message)
 const STOCK = { yellow: 60, red: 14, blue: 14 }, MOST = 180;
 // How the computer drives, by level: share of top speed, launch spread, launch rate (times the robot's own), seconds to line up. 3 is the perfect driver; MTI uses its game plan with small human errors.
-const DRIVE = [[0.21, 0.062, 0.4, 1.6], [0.42, 0.042, 0.75, 1], [0.66, 0.022, 1.15, 0.4], [1, 0, 1, 0]], MTI = [0.72, 0.018, 1.6, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];   // the Final Boss (level 4) is the perfect driver on a robot turned up as far as a player's can go
+const DRIVE = [[0.21, 0.062, 0.4, 1.6], [0.42, 0.042, 0.75, 1], [0.66, 0.022, 1.15, 0.4], [1, 0, 1, 0]], MTI = [0.72, 0.018, 1.6, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];   // the Final Boss (level 4) is the perfect driver on a much stronger robot. 9 ft/s scored more than 12
 const CPU = { speed: 5.3, acc: 100, accm: 100 };   // computer robots drive at a normal pace and miss by their level
 const BOSS = { speed: 9, turn: 720, rate: 20, acc: 100, accm: 100, mech: 'yes', lift: 'yes', intakes: 'four' };
 const BOSS_PLAN = { side: 25, need: 1, flowerAt: 24 };   // tried against many matches: this one scored most
