@@ -167,10 +167,11 @@ fieldset:disabled .seg{opacity:.45}
  <button type="button" class="go big" id="htour"><b>Tournament</b><span>Up to 40 teams online: qualifications, a leaderboard, alliance picking and playoffs</span></button>
  <!-- change this time with every update; it is shown in each player's own time zone -->
  <p id="by">Made by AH from FTC Team 11138</p>
- <p id="ver">Last updated <time datetime="2026-12-25T04:22Z">Dec 24, 2026, 8:22 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-25T04:33Z">Dec 24, 2026, 8:33 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-24T20:33-08:00", "Record robot drive speed", "In the same robot record, you can now choose your drive speed, up to 12 ft/s."],
 ["2026-12-24T20:22-08:00", "Bot camera field of view", "You can change how wide the camera that follows your robot sees, from the settings or the pause menu."],
 ["2026-12-24T20:12-08:00", "Hold 10,000 balls", "With any settings, robots can now hold up to 10,000 balls, and you type the number instead of using a slider."],
 ["2026-12-24T20:10-08:00", "Credit", "The home page now says who made the game: AH from FTC Team 11138."],
@@ -330,6 +331,7 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
  <fieldset><legend>Auto launch</legend><div class="seg" data-n="rfire" data-o="off:Off, I shoot|on:Shoot when it can|enough:Stop when the hive has enough"></div></fieldset>
  <fieldset><legend>Your auto period</legend><div class="seg" data-n="rautop" data-o="run:Score all it can|drive:Drive it yourself|none:Sit still"></div></fieldset>
  <fieldset><legend>Steering</legend><div class="seg" data-n="rsteer" data-o="field:Field-centric|robot:Robot-centric"></div></fieldset>
+ <label class="rng" for="rspeed"><span>Drive speed</span><b id="v-rspeed"></b><input type="range" id="rspeed" min="2" max="12" step="0.1"></label>
  <label class="rng" for="rturn"><span>Turning speed</span><b id="v-rturn"></b><input type="range" id="rturn" min="60" max="720" step="10"></label>
  </div>
  <section class="ways" id="rlist"><h2 id="rhead">Leaderboard</h2><ol id="rtop"></ol><p id="rnote" role="status"></p></section>
@@ -394,5 +396,5 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=47"></script><script src="net.js?v=47"></script><script src="tour.js?v=47"></script><script src="online.js?v=47"></script><script src="cad.js?v=47"></script><script src="bot11138.js?v=47"></script><script src="bot3954.js?v=47"></script><script src="teams.js?v=47"></script><script src="view.js?v=47"></script>
+<script src="sim.js?v=48"></script><script src="net.js?v=48"></script><script src="tour.js?v=48"></script><script src="online.js?v=48"></script><script src="cad.js?v=48"></script><script src="bot11138.js?v=48"></script><script src="bot3954.js?v=48"></script><script src="teams.js?v=48"></script><script src="view.js?v=48"></script>
 </body></html>
