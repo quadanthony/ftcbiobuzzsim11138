@@ -80,7 +80,7 @@ const shotFor = (y, th, d) => { // th in radians, or 'auto' for a hood that pick
 // takes = floor intake; mech = drop-down flower arm, which only ever pulls pollen. range = shooting distance of a fixed shooter. pp and pn = pollen and nectar on board at the start.
 const ZONE = { min: 20, max: 104 };   // shooting area of a fixed shooter: inches from the opening
 const sideMax = d => d < 40 ? 1.15 : d < 50 ? 1.9 : 2.7;   // how far to the side a ball still drops in, found by test shots: wider from further out
-const LIMITS = { speed: [2, 30], turn: [60, 720], rate: [0.5, 50], acc: [10, 100], accm: [10, 100], hop: [1, 24], pp: [0, 24], pn: [0, 24], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18], mspd: [0.25, 2] };   // mspd: flower mech speed, times the normal one
+const LIMITS = { speed: [2, 30], turn: [60, 720], rate: [0.5, 50], acc: [10, 100], accm: [10, 100], hop: [1, 100], pp: [0, 100], pn: [0, 100], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18], mspd: [0.25, 2] };   // mspd: flower mech speed, times the normal one
 const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'dual', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two', 'four'], move: ['yes', 'no'], zone: ['real', 'any'], hood: ['set', 'auto'], extra: ['show', 'hide'] };   // extra: whether an uploaded robot is drawn with the parts the game adds. Looks only
 const BASES = {
   star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', zone: 'real', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 1.9, acc: 100, accm: 100, hop: 4, pp: 4, pn: 0, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
@@ -136,7 +136,7 @@ const startPose = (s, a, start, strict) => {   // strict: not in the loading zon
   return a === 'red' ? p : { x: -p.x, z: -p.z, h: wrap(p.h + Math.PI) };
 };
 // Unlimited balls: how many of each colour are kept loose on the tiles, and the most balls outside robots (an online match has to fit the field in one message)
-const STOCK = { yellow: 120, red: 28, blue: 28 }, MOST = 340, FULL = 440, NEAR = [];
+const STOCK = { yellow: 300, red: 70, blue: 70 }, MOST = 850, FULL = 1100, NEAR = [];
 // How the computer drives, by level: share of top speed, launch spread, launch rate (times the robot's own), seconds to line up. 3 is the perfect driver; MTI uses its game plan with small human errors.
 const DRIVE = [[0.21, 0.062, 0.4, 1.6], [0.42, 0.042, 0.75, 1], [0.66, 0.022, 1.15, 0.4], [1, 0, 1, 0]], MTI = [0.72, 0.018, 1.6, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];   // the Final Boss (level 4) is the perfect driver on a much stronger robot. 9 ft/s scored more than 12
 const CPU = { speed: 5.3, acc: 100, accm: 100 };   // computer robots drive at a normal pace and miss by their level
@@ -185,7 +185,7 @@ class Sim {
       const r = { id: this.robots.length, s, arm: 0, wall: 0, a, i, me, hum, seat: n, o: own, pulled: 0, ai: !hum || this.o.allAI || this.o.perfect, x: i ? sideOf(a) * (HALF - s.hl - 0.05) : x, z: i ? z : -sideOf(a) * (HALF - s.hl - 0.05), h: away ? wrap(h + Math.PI) : h, vx: 0, vz: 0, w: 0, held: [], intake: 1, lift: 0, tur: 0, spin: 0, cool: 0, grab: 0, put: 0,
         power: 205, status: '', sol: null, own: hum && !this.o.allAI, skill: hum && this.o.perfect ? 3 : Math.min(3, me || a === this.o.alliance ? Math.max(1, this.o.level) : this.o.level), boss, mti: !hum && !boss && this.o.level >= 3,   // against the Final Boss your partner is an MTI driver
         mem: { bl: {}, stuck: 0, esc: 0 }, cmd: {}, shots: 0, made: 0 };
-      if (hum && own.startAt) Object.assign(r, startPose(s, a, own.startAt, !!this.o.seats));
+      if (hum && own.startAt) Object.assign(r, startPose(s, a, own.startAt, !!this.o.seats || !!this.o.legal));
       if (this.o.seats) { // two partners cannot start in the same place: the second one moves to a usual spot that is free
         const mate = this.robots.find(o => o.a === a), hit = p => mate && obb(mate.x, mate.z, mate.h, mate.s.hl + 1, mate.s.hw + 1, p.x, p.z, p.h, s.hl, s.hw);
         if (hit(r)) { const k = sideOf(a), side = { x: k * (HALF - s.hl - 0.05), z: -k * 2, h: wrap((a === 'red' ? 0 : Math.PI) + (away ? Math.PI : 0)) }, p = [side, startPose(s, a, null)].find(p => !hit(p)); if (p) Object.assign(r, p); }
@@ -206,7 +206,7 @@ class Sim {
       for (let n = gone.filter(g => g === a).length * 4; n > 0 && open.length; n--) { const [x, z] = open.shift(); this.ball('pollen', 'yellow', x, 1.4, z); }
     }
     this.me = this.robots.find(r => r.me) || this.robots[0];
-    if (this.o.stock) for (let i = 0; i < 400; i++) this.restock(true);
+    if (this.o.stock) for (let i = 0; i < 1500; i++) this.restock(true);
   }
   // Unlimited balls: put one ball of the scarcest colour back on open tiles, away from robots, gardens and the hive frame, so nobody scores from it
   restock(still) {
@@ -220,7 +220,7 @@ class Sim {
     }
   }
   stockStep(dt) {
-    if ((this.stockT = (this.stockT || 0) - dt) <= 0) { this.stockT = 0.02; this.restock(); }
+    if ((this.stockT = (this.stockT || 0) - dt) <= 0) { this.stockT = 0.02; for (let i = 0; i < 3; i++) this.restock(); }
     for (const f of this.flowers) { // flowers refill from the top until someone claims them with nectar
       if (f.stack.length >= 4 || f.stack.some(b => b.kind === 'nectar') || this.balls.length >= FULL) { f.wait = 0.4; continue; }
       if ((f.wait = (f.wait === undefined ? 1 : f.wait) - dt) > 0) continue; f.wait = 0.25;
@@ -387,6 +387,11 @@ class Sim {
     const B = this.balls, n = B.length;
     for (const b of B) {
       if (b.st !== 'free') continue;
+      if (this.o.stock) { // with hundreds of balls, the ones lying still away from every robot rest until something touches them
+        b.calm = b.y < b.r + 0.1 && b.vx * b.vx + b.vz * b.vz < 0.04 && b.vy < 4 && b.vy > -12 ? (b.calm || 0) + 1 : 0; b.nap = b.calm > 40;
+        if (b.nap) for (const r of this.robots) { const x = r.x - b.x, z = r.z - b.z; if (x * x + z * z < 600) { b.nap = false; break; } }
+        if (b.nap) { b.vx = b.vy = b.vz = 0; b.y = b.r; b.ig = null; continue; }
+      }
       if (b.igT > 0) b.igT -= dt; else b.ig = null;
       const sp = Math.hypot(b.vx, b.vy, b.vz), k = DRAG * sp;
       b.vx -= k * b.vx * dt; b.vz -= k * b.vz * dt; b.vy -= (G + k * b.vy) * dt;
@@ -399,11 +404,11 @@ class Sim {
       const a = B[i]; if (a.g < 0) continue;
       const near = NEAR; near.length = 0; for (let u = -32; u <= 32; u += 32) for (let w = -1; w <= 1; w++) { const c = G6[a.g + u + w]; for (let e = 0; e < c.length; e++) if (c[e] > i) { let q = near.length; const j = c[e]; near.push(j); while (q > 0 && near[q - 1] > j) { near[q] = near[q - 1]; q--; } near[q] = j; } }   // lowest number first
       for (let e = 0; e < near.length; e++) {
-        const b = B[near[e]];
+        const b = B[near[e]]; if (a.nap && b.nap) continue;
         const dx = b.x - a.x, m = a.r + b.r; if (dx > m || dx < -m) continue;
         const dz = b.z - a.z; if (dz > m || dz < -m) continue;
         const dy = b.y - a.y, d2 = dx * dx + dy * dy + dz * dz; if (d2 >= m * m || d2 < 1e-6) continue;
-        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d, o = (m - d) * 0.5;
+        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d, o = (m - d) * 0.5; if (o > 0.01) { if (a.nap) a.calm = 0; if (b.nap) b.calm = 0; }
         a.x -= nx * o; a.y -= ny * o; a.z -= nz * o; b.x += nx * o; b.y += ny * o; b.z += nz * o;
         const v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny + (b.vz - a.vz) * nz;
         if (v < 0) {
@@ -412,7 +417,7 @@ class Sim {
         }
       }
     }
-    for (const b of B) if (b.st === 'free') this.ballWorld(b, dt);
+    for (const b of B) if (b.st === 'free' && !(b.nap && b.calm)) this.ballWorld(b, dt);
   }
   hit(b, nx, ny, nz, o, e, mu, wx = 0, wy = 0, wz = 0) {
     b.aimed = false; b.x += nx * o; b.y += ny * o; b.z += nz * o;
