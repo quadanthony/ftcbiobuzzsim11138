@@ -14,9 +14,9 @@ button,select{font:inherit;color:inherit}
 .rng input:focus-visible,summary:focus-visible,input[type=text]:focus-visible,.pad button:focus,.pad select:focus,.pad summary:focus,.pad .rng input:focus,.pad .seg input:focus+span,button:focus-visible,select:focus-visible,input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
 [hidden]{display:none!important}
 #bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,960px);container-type:inline-size;pointer-events:none;font-family:Roboto,Arial,sans-serif;font-weight:700}
-#strip{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;background:#000;color:#fff;height:3.7cqw;font-size:1.75cqw;text-align:center;white-space:nowrap}
+#strip{display:grid;grid-template-columns:auto 1fr 1fr auto;align-items:center;background:#000;color:#fff;height:3.7cqw;font-size:1.75cqw;text-align:center;white-space:nowrap}
 #strip b{background:#fff;color:#000;height:100%;display:grid;place-items:center;padding:0 1.2cqw;font-weight:900;font-size:2.3cqw;letter-spacing:.02em}
-#fl{display:flex;gap:.45cqw;align-self:start;padding-top:.15cqw}#fl svg{width:2.4cqw;height:2.4cqw;fill:#6b6b6b;stroke:#6b6b6b;stroke-width:1}#fl svg.red{fill:#ff2a36;stroke:#ff2a36}#fl svg.blue{fill:#2f7dff;stroke:#2f7dff}#fl svg.new{animation:flp .9s}@keyframes flp{0%,60%{transform:scale(1.5)}30%,100%{transform:none}}@media(prefers-reduced-motion:reduce){#fl svg.new{animation:none}}#strip b i{font-size:1.2cqw;margin-right:.7cqw}#strip b:first-child{display:flex;align-items:center}
+.fw{display:grid;grid-template-rows:1fr auto 1fr;align-self:stretch;justify-items:center;align-items:center;width:2.7cqw;font-size:2cqw;line-height:1;font-variant-numeric:tabular-nums}.fw b{background:#fff;color:#111;width:100%;height:100%;display:grid;place-items:center}#bug .fw svg{width:2.700cqw;height:2.700cqw;padding:.25cqw}#rp .fw,#rp .tips svg{background:#e2202b}#bp .fw,#bp .tips svg{background:#1a75bc}.eye{fill:#a3141c}#bp .eye,#bs .eye{fill:#0d5597}.sc .own{display:none;font-style:normal}#strip b i{font-size:1.2cqw;margin-right:.7cqw}#strip b:first-child{display:flex;align-items:center}
 #bug{display:grid;grid-template-columns:23.6fr 9.5fr 11.8fr 10.2fr 11.8fr 9.5fr 23.6fr;height:9.8cqw}
 #bug svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;width:2.6cqw;height:2.6cqw;flex:none}
 .pan{color:#fff;display:flex;align-items:center;justify-content:space-evenly;padding:0 .6cqw}#rp{background:#a3141c}#bp{background:#0d5597;flex-direction:row-reverse}
@@ -26,7 +26,7 @@ button,select{font:inherit;color:inherit}
 .tips{display:flex;align-items:center;gap:.5cqw;font-size:2cqw}.tips b{background:#fff;color:#111;min-width:3.6cqw;text-align:center;line-height:1.35}.tips span{min-width:2.4cqw}
 .lk{display:grid;justify-items:center;font-size:2cqw;line-height:1.15;background:#fff3;padding:.5cqw .4cqw}
 .mx{display:grid;grid-template-columns:repeat(3,2.7cqw);grid-auto-rows:2.9cqw;font-size:2cqw}.mx i{font-style:normal;display:grid;place-items:center}.mx b{background:#fff;color:#111;display:grid;place-items:center}
-@media(max-width:820px){#bar{bottom:auto;top:0}.pan{display:none!important}#bug{grid-template-columns:19fr 21fr 20fr 21fr 19fr;height:18cqw}#ck{margin-top:0}#strip{height:6cqw;font-size:3cqw}#strip b{font-size:3.6cqw}#strip b i{display:none}#fl{align-self:center;padding:0 1cqw;gap:.8cqw}#fl svg{width:4.4cqw;height:4.4cqw}.tms{font-size:4.2cqw}.sc small{font-size:3cqw}.sc b{font-size:9cqw}#clk{font-size:8cqw}#bug svg{width:4.500cqw;height:4.500cqw}}
+@media(max-width:820px){#bar{bottom:auto;top:0}.pan{display:none!important}#bug{grid-template-columns:19fr 21fr 20fr 21fr 19fr;height:18cqw}#ck{margin-top:0}#strip{height:6cqw;font-size:3cqw}#strip b{font-size:3.6cqw}#strip b i{display:none}.sc{align-content:start;grid-template-rows:auto auto auto}.sc small,.sc b{line-height:1!important}.sc .own:not([hidden]){order:1;font-size:3.4cqw;line-height:1;display:flex;align-items:center;gap:.5cqw}#bug .own svg{width:3.6cqw;height:3.6cqw}.tms{font-size:4.2cqw}.sc small{font-size:3cqw}.sc b{font-size:9cqw}#clk{font-size:8cqw}#bug svg{width:4.500cqw;height:4.500cqw}}
 #pts{position:fixed;left:16px;top:16px;width:262px;max-height:calc(100% - var(--bug) - 242px);overflow:auto;background:#fffaf0ee;border-radius:12px;padding:8px 14px 10px;font-size:15px}
 .ways h2{font-size:16px;font-weight:900;margin:7px 0 1px}.ways div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #17150f2e;padding:2px 0}.ways b{font-variant-numeric:tabular-nums;white-space:nowrap}
 #deck{position:fixed;left:16px;bottom:calc(var(--bug) + 12px);background:var(--ink);color:var(--paper);border-radius:12px;padding:10px 14px;width:270px;pointer-events:none}
@@ -77,7 +77,7 @@ tr.t td{font-weight:900;font-size:26px;border:0}
 #sl{left:18px}#sr{right:18px}
 .act{position:fixed;right:18px;bottom:158px;display:flex;flex-wrap:wrap;gap:8px;width:172px;justify-content:flex-end}
 .act button{border:0;border-radius:11px;background:var(--ink);color:var(--honey);font-weight:700;width:80px;min-height:50px;touch-action:none}
-@media(max-width:820px){#keys{display:none}#cams{left:12px;right:12px;width:auto;bottom:12px}}@media(max-width:820px) and (pointer:fine){.sit #deck{bottom:118px}}
+@media(max-width:820px){#keys{display:none}#cams{left:12px;right:12px;width:auto;bottom:12px}}@media(max-width:820px) and (pointer:fine){.sit #deck{bottom:118px}}@media(max-width:820px) and (pointer:fine){#tools{top:calc(24vw + 8px)}#toast{top:calc(24vw + 62px)}#pts{top:calc(24vw + 8px)}}
 fieldset:disabled .seg{opacity:.45}
 #startmap{display:block;width:100%;touch-action:none;cursor:grab;border-radius:8px}#sreset:disabled{opacity:.45}
 .stack{display:flex;flex-direction:column;gap:14px}.forMp .solo{display:none}
@@ -130,7 +130,7 @@ fieldset:disabled .seg{opacity:.45}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="hud" hidden>
- <div id="bar"><div id="strip"><b><i>FTC</i>CANOPY</b><span>Biobuzz robot simulator</span><span id="fl" role="img"></span><span id="mname"></span><b>BIOBUZZ</b></div><div id="bug"><div id="rp" class="pan"></div><div id="rt" class="tms"><span></span><span></span></div><div id="rs" class="sc"></div><div id="ck"><span id="ckico"></span><b id="clk"></b></div><div id="bs" class="sc"></div><div id="bt" class="tms"><span></span><span></span></div><div id="bp" class="pan"></div></div></div>
+ <div id="bar"><div id="strip"><b><i>FTC</i>CANOPY</b><span>Biobuzz robot simulator</span><span id="mname"></span><b>BIOBUZZ</b></div><div id="bug"><div id="rp" class="pan"></div><div id="rt" class="tms"><span></span><span></span></div><div id="rs" class="sc"></div><div id="ck"><span id="ckico"></span><b id="clk"></b></div><div id="bs" class="sc"></div><div id="bt" class="tms"><span></span><span></span></div><div id="bp" class="pan"></div></div></div>
  <div id="deck"><div id="slots"></div><div id="hv"><div id="hv-red"><b>Red hive</b><span class="pc"></span><span class="n"></span><i><em></em></i></div><div id="hv-blue"><b>Blue hive</b><span class="pc"></span><span class="n"></span><i><em></em></i></div></div><div id="msg"></div></div>
  <div id="keys"><b>WASD</b><span>drive</span><b>Q E / ← →</b><span>turn</span><b>Space</b><span>launch at hive</span><b>F</b><span>pollen into flower</span><b>G</b><span>nectar into flower</span><b>X</b><span>spit out</span><b>T</b><span>intake on or off</span><b>B</b><span>ball blocker up or down</span><b>R</b><span>restart</span><b>Shift</b><span>slow drive</span><b>C</b><span>camera</span><b>L</b><span>shot line</span></div>
  <div id="pts" class="ways" hidden></div>
@@ -149,10 +149,11 @@ fieldset:disabled .seg{opacity:.45}
  <button type="button" class="go big" id="hmulti"><b>Multiplayer</b><span>Play a match online with friends</span></button>
  <button type="button" class="go big" id="htour"><b>Tournament</b><span>Up to 40 teams online: qualifications, a leaderboard, alliance picking and playoffs</span></button>
  <!-- change this time with every update; it is shown in each player's own time zone -->
- <p id="ver">Last updated <time datetime="2026-12-25T00:06Z">Dec 24, 2026, 4:06 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-25T00:22Z">Dec 24, 2026, 4:22 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-24T16:22-08:00", "Scorebug like the real one", "For the last minute the nectar lock turns into a flower, with the flowers each alliance owns, like at real events. The autoscorer can now stop when the hive has enough balls to tip. A 100% shooter no longer holds your shots when the hive is almost full."],
 ["2026-12-24T16:06-08:00", "Fouls matter more", "Pinning a robot for 3 seconds is now a major foul, with a countdown. Every foul gets a big card and a whistle, and the results list them. The scorebug shows who owns each flower. Your robot no longer drops nectar in a flower too early, and loose nectar that falls in is not a foul. A shooter at 100% accuracy now never misses."],
 ["2026-12-24T15:26-08:00", "Online accuracy is now 97%", "In multiplayer and tournaments, every player’s shooter makes 97% of shots standing still, up from 95%. On the move is still 90%."],
 ["2026-12-24T15:21-08:00", "New update message", "If your page is an older version, the game tells you a new update is out and gives you a Refresh button. It never pops up during a match."],
@@ -294,7 +295,7 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
  <div class="two" id="turnrow" hidden><button type="button" class="go alt" id="byaw">Turn model 90°</button><button type="button" class="go alt" id="btip">Tip model 90°</button></div>
  <details id="tune"><summary>Adjust this robot</summary><div id="knobs"></div>
   <fieldset id="paint"><legend>Colors</legend><div id="cols"></div><p class="note" style="padding-top:5px">Number plates stay red or blue, so everyone can see your alliance.</p><button type="button" class="go alt" id="creset">Default colors</button></fieldset>
-  <fieldset id="fire"><legend>Autoscorer</legend><div class="seg" data-n="fire" data-o="off:Off, I shoot|on:Shoot when it can"></div><p class="note" id="firenote" style="padding-top:5px"></p></fieldset>
+  <fieldset id="fire"><legend>Autoscorer</legend><div class="seg" data-n="fire" data-o="off:Off, I shoot|on:Shoot when it can|enough:Stop when the hive has enough"></div><p class="note" id="firenote" style="padding-top:5px"></p></fieldset>
   <div class="two"><button type="button" class="go alt" id="breset">Reset to original</button><button type="button" class="go alt" id="bdel" hidden>Remove robot</button></div>
  </details>
  <section id="simbox" class="solo"><button type="button" class="go alt" id="bsim">Simulate best possible score</button>
@@ -334,5 +335,5 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=30"></script><script src="net.js?v=30"></script><script src="tour.js?v=30"></script><script src="online.js?v=30"></script><script src="cad.js?v=30"></script><script src="bot11138.js?v=30"></script><script src="bot3954.js?v=30"></script><script src="teams.js?v=30"></script><script src="view.js?v=30"></script>
+<script src="sim.js?v=31"></script><script src="net.js?v=31"></script><script src="tour.js?v=31"></script><script src="online.js?v=31"></script><script src="cad.js?v=31"></script><script src="bot11138.js?v=31"></script><script src="bot3954.js?v=31"></script><script src="teams.js?v=31"></script><script src="view.js?v=31"></script>
 </body></html>

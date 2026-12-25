@@ -139,10 +139,10 @@ const STOCK = { yellow: 60, red: 14, blue: 14 }, MOST = 180;
 const DRIVE = [[0.21, 0.062, 1.7, 1.6], [0.42, 0.042, 0.8, 1], [0.66, 0.022, 0.45, 0.4], [1, 0, 0, 0]], MTI = [0.72, 0.018, 0.4, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];
 const CPU = { speed: 5.3, acc: 100, accm: 100 };   // computer robots drive at a normal pace and miss by their level
 const CPUS = ['turret', 'star', 'v1', 'monster'], cpuBot = (o, n) => CPUS.includes(o.cpu) ? o.cpu : o.cpu === 'mix' ? CPUS[(n * 3 + (o.seed >>> 0)) % 4] : 'turret';   // mix: a different robot in every spot
-const SEAT = { bot: 'turret', params: {}, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, startAt: null, plan: null, rush: 0, flowerAt: 42 };
+const SEAT = { bot: 'turret', params: {}, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, enough: false, startAt: null, plan: null, rush: 0, flowerAt: 42 };
 class Sim {
   constructor(o = {}) {
-    this.o = Object.assign({ mode: 'match', alliance: 'red', level: 1, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, seed: 1, allAI: false, bot: 'turret', solo: false, perfect: false, flowerAt: 42, rush: 0, startAt: null, seats: null, mine: 0, stock: false }, o);
+    this.o = Object.assign({ mode: 'match', alliance: 'red', level: 1, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, enough: false, seed: 1, allAI: false, bot: 'turret', solo: false, perfect: false, flowerAt: 42, rush: 0, startAt: null, seats: null, mine: 0, stock: false }, o);
     this.seed = this.o.seed || 1; this.t = 0; this.events = []; this.balls = []; this.robots = []; this.log = []; this.pins = {};
     this.hives = ['red', 'blue'].map(a => ({ a, x: sideOf(a) * HIVE_X, th: (a === 'red' ? 1 : -1) * Math.PI / 6, w: 0, go: 0, dir: 0, stable: a === 'red' ? 1 : -1, load: [0, 0] }));
     this.flowers = FLOWERS.map(f => ({ ...f, stack: [] }));
@@ -604,7 +604,7 @@ class Sim {
   shoot(r, dir, th, v, t = 0) { // t: which turret of a dual turret robot fires
     const i = this.nextBall(r, t);
     if (this.sureShot(r)) { // 100%: only launch what will land
-      const q = this.fullSoon(r.a) ? null : this.perfect(r, r.held[i], dir, th, v, t); if (!q) { r.status = 'Holding for a sure shot'; if (t) r.cool2 = 0.08; else r.cool = 0.08; return; } ({ dir, th, v } = q);
+      const q = this.perfect(r, r.held[i], dir, th, v, t); if (!q) { r.status = 'Holding for a sure shot'; if (t) r.cool2 = 0.08; else r.cool = 0.08; return; } ({ dir, th, v } = q);
     }
     const b = r.held.splice(i, 1)[0]; b.sure = this.sureShot(r); const acc = Math.hypot(r.vx, r.vz) >= ROLL ? r.s.accm : r.s.acc, q = r.ai ? drive(r)[1] : r.hum && acc >= 1 ? 0 : 0.007;   // 100% means no wobble at all
     if (r.hum && this.rnd() >= acc) { // the shooter's own accuracy: this one flies wide, long or short. Computer robots miss by their level instead
@@ -642,6 +642,7 @@ class Sim {
     if (c.shoot || c.placeP || c.placeN || c.intake < 0 || !r.held.length) return c;
     if (S.lift && this.phase === 'teleop' && this.endgame() && r.held.every(b => b.kind === 'nectar' && b.col === r.a)) return c;   // keep nectar for the flowers
     if (!S.move && Math.hypot(r.vx, r.vz) >= 5) return c;
+    if (r.o.enough && this.fullSoon(r.a)) { r.burst = false; return { ...c, full: 1 }; }
     const q = this.aim(r); if (!q.ok) { if (S.fixed) r.burst = false; return c; }
     if (!S.fixed) return { ...c, shoot: 1 };
     const e = Math.abs(wrap(q.h - r.h));
@@ -662,7 +663,7 @@ class Sim {
   robotStep(r, c, dt) {
     // placing assist: line the robot up with a nearby flower while a place button is held
     const spec = r.s, fixed = spec.fixed, early = c.placeN && !this.endgame(), place = spec.lift && (c.placeP || c.placeN) && !early && this.live(), f = place && this.flowerNear(r, 34);
-    r.status = !spec.lift && (c.placeP || c.placeN) ? 'This robot is set to not put balls in flowers' : early && this.live() ? 'Nectar goes in flowers in the last minute' : '';   // the robot will not put nectar in early, that is a foul
+    r.status = !spec.lift && (c.placeP || c.placeN) ? 'This robot is set to not put balls in flowers' : early && this.live() ? 'Nectar goes in flowers in the last minute' : c.full && this.live() ? 'Hive has enough, holding' : '';   // the robot will not put nectar in early, that is a foul
     if (fixed && c.shoot && r.held.length && this.live() && (r.ai || this.selfRun(r) || r.o.autoAim && spec.align)) { // Limelight: holding launch turns the robot onto the hive, the driver keeps the sticks for driving
       const q = this.aim(r); if (q.ok) {
         const e = wrap(q.h - r.h), step = Math.abs(this.t - r.qt) < dt * 1.5 ? clamp(wrap(q.h - r.qh) / dt, -2, 2) : 0; r.qr = step ? (r.qr || 0) + (step - (r.qr || 0)) * 0.15 : 0; r.qh = q.h; r.qt = this.t;   // follow the hive's bearing as the robot drives past

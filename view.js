@@ -765,7 +765,7 @@ $('bsim').onclick = async () => {
 };
 $('f-shooter').before($('fire'));   // the autoscorer sits with the shooter settings
 let playing = false, paused = false, ended = false, watching = false;
-const fireRow = () => { $('fire').disabled = cfg.aim === 'manual'; $('firenote').textContent = cfg.aim === 'manual' ? 'Needs AprilTag auto-aim.' : 'Shoots by itself whenever the ball will go in. You just drive and collect.'; };
+const fireRow = () => { $('fire').disabled = cfg.aim === 'manual'; $('firenote').textContent = cfg.aim === 'manual' ? 'Needs AprilTag auto-aim.' : cfg.fire === 'enough' ? 'Shoots by itself, and stops once the hive has enough balls to tip, counting the ones in the air. Space still shoots.' : 'Shoots by itself whenever the ball will go in. You just drive and collect.'; };
 for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset.n; d.innerHTML = d.dataset.o.split('|').map(o => { const [v, t] = o.split(':'); return `<label><input type="radio" id="${n}-${v}" name="${n}" value="${v}"${String(cfg[n]) === v ? ' checked' : ''}><span>${t}</span></label>`; }).join(''); d.onchange = e => { cfg[n] = e.target.value; save(); fireRow(); if (n === 'mlevel' || n === 'mfill' || n === 'mpub' || n === 'mpcpu' || n === 'tcpu') mp.publish(); if (n === 'mode') bestLine(); if (n === 'stock') { stale(); bestLine(); } if (n === 'alliance') { stale(); buildPreview(); } }; }
 fireRow();
 showRobots(); const bestKey = (solo, stock) => 'best' + (solo ? 't' : '') + (stock ? 'u' : ''), bestLine = () => { const u = cfg.stock === 'on', t = cfg.mode === 'timed', v = cfg[bestKey(t, u)]; $('best').textContent = v ? `Your best ${t ? 'timed practice' : 'alliance'} score${u ? ' with unlimited balls' : ''}: ${v}` : ''; };
@@ -803,7 +803,7 @@ const play = async watch => {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
   const R = robot(); watching = !!(watch && watch.opts);
   if (watching) lastRun = watch.opts;
-  const o = watching ? null : { bot: R.base, params: params(R), mode: cfg.mode === 'timed' ? 'match' : cfg.mode, solo: cfg.mode === 'timed', alliance: cfg.alliance, level: +cfg.level, cpu: cfg.cpu, autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, stock: cfg.stock === 'on', seed: (Math.random() * 1e6 | 0) + 1 };
+  const o = watching ? null : { bot: R.base, params: params(R), mode: cfg.mode === 'timed' ? 'match' : cfg.mode, solo: cfg.mode === 'timed', alliance: cfg.alliance, level: +cfg.level, cpu: cfg.cpu, autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire !== 'off', enough: cfg.fire === 'enough', startAt: cfg.start, stock: cfg.stock === 'on', seed: (Math.random() * 1e6 | 0) + 1 };
   if (o && cfg.mode !== 'practice' && cfg.autop === 'run') { const B = ['go', 'go2', 'again', 'restart'].map($), T = B.map(b => b.textContent); planning = true; B.forEach(b => { b.disabled = true; b.textContent = 'Rehearsing auto'; }); const was = $('menu').hidden; try { Object.assign(o, await rehearse(o)); } finally { planning = false; B.forEach((b, i) => { b.disabled = false; b.textContent = T[i]; }); } if ($('menu').hidden !== was) return; }   // left the screen while it was thinking
   load({ ...(watching ? watch.opts : o), model: R.model, col: colOf(R) });
   playing = true; ended = false; paused = pauseOpen = false; intakeOn = true; wallUp = false; $('padwall').hidden = !sim.me.s.block; keys.clear(); $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; $('pts').hidden = innerWidth < 1150; $('toast').textContent = ''; if (document.activeElement) document.activeElement.blur();
@@ -900,21 +900,22 @@ function finish() {
   $('again').hidden = mp.on && !mp.host; $('again').textContent = mp.on ? mp.tour ? { pick: 'Choose alliances', done: 'See the final places' }[mp.tour.s] || 'Next match' : 'Back to lobby' : watching ? 'Watch again' : 'Play again'; $('quit2').textContent = mp.on ? mp.tour ? 'Leave tournament' : 'Leave match' : 'Back to setup'; $('end').hidden = false; $('end').scrollTop = 0; gradeShow();
 }
 // ---- scorebug, laid out like the FTC event stream: alliance panels, team numbers, scores, clock ----
-const ICO = { hive: '<path d="M3 11 12 4l9 7v9H3z"/>', lock: '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><path d="M5 11h14v9H5z"/><path d="M12 14v3"/>', bot: '<path d="M5 8h14v10H5zM12 8V4M2 11v4M22 11v4M8 21h8"/><path d="M9 12v1.5M15 12v1.5"/>', pad: '<path d="M7 7h10a5 5 0 0 1 5 5.500c0 5-3 6-5 3.500l-1-1H8l-1 1c-2 2.500-5 1.500-5-3.500A5 5 0 0 1 7 7z"/><path d="M7.500 10v3M6 11.500h3M16 11.500h.5"/>' };
+const ICO = { hive: '<path d="M3 11 12 4l9 7v9H3z"/><text x="12" y="18.200" text-anchor="middle" font-size="9.500" font-weight="900" fill="currentColor" stroke="none"></text>', flower: '<g fill="currentColor" stroke="none">' + [0, 1, 2, 3, 4].map(i => { const a = i * Math.PI * 0.4; return `<circle cx="${(12 + Math.sin(a) * 6.6).toFixed(1)}" cy="${(12 - Math.cos(a) * 6.6).toFixed(1)}" r="4.700"/>`; }).join('') + '</g><circle class="eye" cx="12" cy="12" r="3.200" stroke="none"/>', lock: '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><path d="M5 11h14v9H5z"/><path d="M12 14v3"/>', bot: '<path d="M5 8h14v10H5zM12 8V4M2 11v4M22 11v4M8 21h8"/><path d="M9 12v1.5M15 12v1.5"/>', pad: '<path d="M7 7h10a5 5 0 0 1 5 5.500c0 5-3 6-5 3.500l-1-1H8l-1 1c-2 2.500-5 1.500-5-3.500A5 5 0 0 1 7 7z"/><path d="M7.500 10v3M6 11.500h3M16 11.500h.5"/>' };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 for (const [a, n] of [['red', 'Red'], ['blue', 'Blue']]) $(a[0] + 'p').innerHTML = `<div class="mx" hidden><i>${ico('bot')}</i><b></b><b></b><i>P</i><b></b><b></b></div><div class="tips" title="Hive tips">${ico('hive')}<b>0</b><span></span></div><div class="lk" title="Nectar still locked">${ico('lock')}<b>5</b></div>`, $(a[0] + 's').innerHTML = `<small>${n}</small><b>0</b>`;
-// who owns each of the four flowers right now: red, blue, or grey for nobody
-$('fl').innerHTML = BB.FLOWERS.map(() => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + [0, 1, 2, 3, 4].map(i => { const a = (i * 72 - 90) * Math.PI / 180, x = 12 + Math.cos(a) * 5.6, y = 12 + Math.sin(a) * 5.6; return `M${(x - 4.4).toFixed(1)} ${y.toFixed(1)}a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0-8.8 0`; }).join('') + '"/><circle cx="12" cy="12" r="3" fill="#ffc425" stroke="none"/></svg>').join('');
-function owners() {
-  const n = { red: 0, blue: 0 }, F = $('fl'); sim.flowers.forEach((f, i) => { let o = f.owner || ''; if (mp.on && !mp.host) { let y = 0; o = ''; for (const b of sim.balls) if (b.st === 'flower' && b.kind === 'nectar' && b.y > y && Math.hypot(b.x - f.x, b.z - f.z) < 3) { y = b.y; o = b.col; } } const e = F.children[i]; if (o) n[o]++; if ((e.dataset.o || '') !== o) { e.dataset.o = o; e.setAttribute('class', o ? o + ' new' : ''); } });
-  const t = `Flowers owned: red ${n.red}, blue ${n.blue}`; if (F.title !== t) { F.title = t; F.setAttribute('aria-label', t); }
+// like the FTC event stream: the nectar lock turns into a flower for the last minute, with the flowers this alliance owns above it and its bottom nectar bonuses below
+for (const a of 'rb') { $(a + 'p').insertAdjacentHTML('beforeend', `<div class="fw" hidden><b>0</b>${ico('flower')}<b>0</b></div>`); $(a + 's').firstChild.insertAdjacentHTML('afterend', `<i class="own" hidden>${ico('flower')}<span>0</span></i>`); }   // the second one is under the score on small screens
+function owned(a) {
+  if (!mp.on || mp.host) return sim.flowers.filter(f => f.owner === a).length;
+  return sim.flowers.filter(f => { let y = 0, o = ''; for (const b of sim.balls) if (b.st === 'flower' && b.kind === 'nectar' && b.y > y && Math.hypot(b.x - f.x, b.z - f.z) < 3) { y = b.y; o = b.col; } return o === a; }).length;   // guests only get the balls
 }
 function bug(S, c) {
-  owners();
+  const last = sim.endgame() || sim.phase === 'done', po = !!(mp.on && mp.tour) && !/^Qual/.test(mp.now || '');
   const auto = sim.phase === 'auto', set = (e, t) => { if (e.textContent !== String(t)) e.textContent = t; };
   for (const a of ['red', 'blue']) {
-    const s = S[a], n = s.autoTips + s.teleTips, p = $(a[0] + 'p'), [mx, tp, lk] = p.children, R = sim.robots.filter(r => r.a === a); set($(a[0] + 's').lastChild, s.total);
-    set(tp.children[1], n); set(tp.children[2], n < 4 ? '/4' : n < 7 ? '/7' : '✓'); set(lk.lastChild, Math.max(0, 5 - n));
+    const s = S[a], n = s.autoTips + s.teleTips, p = $(a[0] + 'p'), [mx, tp, lk, fw] = p.children, R = sim.robots.filter(r => r.a === a); set($(a[0] + 's').lastChild, s.total);
+    set(tp.children[1], n); set(tp.children[2], po ? '' : n < 4 ? '/4' : n < 7 ? '/7' : '✓'); set(tp.querySelector('text'), po || n < 4 ? '' : n < 7 ? 1 : 2);
+    const o = owned(a), sm = $(a[0] + 's').querySelector('.own'); lk.hidden = last; fw.hidden = sm.hidden = !last; set(fw.firstChild, o); set(fw.lastChild, Math.round(s.bottom / BB.PTS.bottom)); set(sm.lastChild, o); fw.title = `Flowers owned: ${o}. Bottom nectar bonuses: ${fw.lastChild.textContent}`; set(lk.lastChild, Math.max(0, 5 - n));
     mx.hidden = auto || sim.phase === 'practice'; const q = mx.querySelectorAll('b'); [0, 1].forEach(i => { const r = R[i]; set(q[i], !r ? '' : r.left ? '✓' : '✕'); set(q[i + 2], !r ? '' : r.parked ? '✓' : '✕'); });
     const t = $(a[0] + 't').children; [0, 1].forEach(i => set(t[i], R[i] ? teamOf(R[i]) : ''));
   }
@@ -1002,7 +1003,7 @@ Object.assign(mp, {
   },
   leave(why) { $('board').hidden = $('bbrd').hidden = $('ebrd').hidden = true; mp.drawn = ''; const r = mp.r; mp.reset(); mp.advert(); if (r) r.leave().catch(() => {}); if (playing) demo('mp'); else screen('mp'); mp.draw(); mpSay(why || '', !!why); },
   share(o) { if (mp.r) mp.r.presence(o).catch(() => {}); },
-  mine() { const r = robot(); return NET.cleanSeat({ bot: r.base, params: params(r), autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire === 'on', startAt: cfg.start, name: cfg.name, team: cfg.team, col: colOf(robot()) }, BB); },
+  mine() { const r = robot(); return NET.cleanSeat({ bot: r.base, params: params(r), autoAim: cfg.aim === 'auto', playerAuto: cfg.autop === 'run', playerDrive: cfg.autop === 'drive', playerFire: cfg.fire !== 'off', enough: cfg.fire === 'enough', startAt: cfg.start, name: cfg.name, team: cfg.team, col: colOf(robot()) }, BB); },
   me() { mp.share({ me: NET.slimSeat(mp.mine(), BB), reg: { num: TOUR.cleanNum(cfg.team), name: TOUR.cleanTeam(cfg.tname) } }); mp.draw(); },
   who(id) { const p = mp.r && mp.r.peers().find(p => p.peer === id); return p ? NET.cleanSeat(p.presence.me, BB) : null; },
   publish() { // host: who sits where
