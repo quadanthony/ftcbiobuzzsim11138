@@ -460,6 +460,7 @@ function makeHive(h) {
 }
 function load(o) {
   sim = new Sim(o); pickTeams(); while (dyn.children.length) { unpaint(dyn.children[0]); dyn.remove(dyn.children[0]); } ballG = [];
+  calls = []; $('call').hidden = $('pin').hidden = true;
   hiveG = sim.hives.map(makeHive); botG = sim.robots.map(r => makeRobot(r, r.me ? o.model : null, r.me || r.hum ? stock(r.s.base, sim.o.seats ? r.o.col : r.me && o.col) : '')); view.first = true;
 }
 const view = { mode: 'driver', first: true, look: new T.Vector3(), t: 0 };
@@ -541,7 +542,7 @@ const speak = (t, beep) => { if (mute) return; if (talk && window.SpeechSynthesi
 if (talk) try { talk.getVoices(); } catch (e) {}
 const sfx = { start: () => { if (sim.o.mode === 'match') cue('charge'); else { tone(440, 0.25, 0.12); setTimeout(() => tone(660, 0.6, 0.12), 230); } }, shot: () => tone(210, 0.13, 0.11, 'triangle', 70), block: () => tone(180, 0.12, 0.12, 'square', 120), grab: () => tone(520, 0.06, 0.05, 'triangle', 760), flower: () => tone(700, 0.2, 0.1, 'sine', 1050),
   tip: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.3, 0.09, 'triangle'), i * 80)), bump: e => { const n = performance.now(); if (n - lastB > 45) { lastB = n; tone(150 + Math.random() * 90, 0.05, Math.min(0.05, e.v / 4000), 'triangle'); } }, crash: () => tone(75, 0.14, 0.12, 'sawtooth', 45),
-  autoEnd: () => cue('buzzer3'), count: e => speak(e.n > 3 ? 'Drivers, pick up your controllers' : String(e.n), e.n <= 3), teleop: () => cue('bells3'), endgame: () => cue('chime'), twenty: () => cue('train'), end: () => cue('buzzerEnd'), foul: () => tone(240, 0.5, 0.1, 'square', 160) };
+  autoEnd: () => cue('buzzer3'), count: e => speak(e.n > 3 ? 'Drivers, pick up your controllers' : String(e.n), e.n <= 3), teleop: () => cue('bells3'), endgame: () => cue('chime'), twenty: () => cue('train'), end: () => cue('buzzerEnd'), foul: () => { for (let i = 0; i < 7; i++) setTimeout(() => tone(i % 2 ? 2350 : 2050, 0.06, 0.07, 'square'), i * 50); setTimeout(() => tone(240, 0.5, 0.1, 'square', 160), 380); } };   // a referee's whistle
 
 // ---- input ----
 const keys = new Set(), sticks = { sl: [0, 0], sr: [0, 0] }; let intakeOn = true, wallUp = false;
@@ -814,18 +815,32 @@ const P = BB.PTS, WAYS = [
   ['Auto, first 30 seconds', [['Robot leaves the wall', P.leave], ['Robot parks in your loading zone', P.park], ['Each hive tip', P.tip]]],
   ['Teleop, 2 minutes', [['Each hive tip', P.tip]]],
   ['When the match ends', [['Each ball left in your raised cell', P.cell], ['Each ball in a flower you own (top nectar is yours)', P.flower], ['Bottom nectar in a flower is yours', P.bottom], ['Each ball in your garden', P.garden], ['Robot parks in your loading zone', P.park]]],
-  ['Fouls', [['Opponent commits a major foul', P.major]]],
+  ['Fouls: the other alliance gets', [['Pinning a robot for 3 seconds, and every 3 seconds after', P.major], ['Hitting a robot on its side in auto', P.major], ['Shooting nectar into a flower before the last minute', P.major]]],
   ['Ranking points', [['Win the match', '3 RP'], ['Tie the match', '1 RP'], ['Swarm: 16 points from leaving and parking', '1 RP'], ['Pollinator 1: 4 hive tips', '1 RP'], ['Pollinator 2: 7 hive tips', '1 RP']]]];
 const ways = WAYS.map(([h, l]) => `<h2>${h}</h2>` + l.map(([t, v]) => `<div><span>${t}</span><b>${typeof v === 'number' ? '+' + v : v}</b></div>`).join('')).join('');
 $('pts').innerHTML = ways; $('ways').innerHTML = '<legend>Ways to score</legend>' + ways;
 $('bpts').onclick = () => { $('pts').hidden = !$('pts').hidden; $('bpts').blur(); };
 let lastRun = null;
 const NAME = { red: 'Red', blue: 'Blue' };
+// ---- the referee ---- a big card for every foul, and a countdown while a robot is being pinned
+let calls = [], callT = 0, pinT = 0;
+const FOULS = { G421: 'Pinning', G402: 'Contact in auto', G410: 'Nectar too early' }, foulName = e => FOULS[String(e.rule).slice(0, 4)] || 'Foul';
+const driven = r => !!r && r === sim.me && !(mp.on && mp.watch) && !watching, whoIs = r => r ? SEATS[seatOf(r)] + (teamOf(r) ? ' (' + teamOf(r) + ')' : '') : '';
+const line = (box, tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); };
+function refCall(e) {
+  const r = sim.robots.find(r => r.id === e.id), me = driven(r), B = $('call'), text = String(e.rule).replace(/^G\d+: /, ''); calls.push({ a: e.a, name: foulName(e), pts: e.pts });
+  B.className = e.a; B.textContent = ''; line(B, 'b', (e.pts >= BB.PTS.major ? 'Major foul' : 'Minor foul') + (me ? ' on you' : '')); line(B, 'span', (whoIs(r) || NAME[e.a] + ' alliance') + ': ' + text); line(B, 'em', `+${e.pts} to ${e.a === 'red' ? 'Blue' : 'Red'}`); B.hidden = false; clearTimeout(callT); callT = setTimeout(() => { B.hidden = true; }, me ? 4200 : 3200);
+}
+function pinNote(e) {
+  const p = sim.robots.find(r => r.id === e.id), v = sim.robots.find(r => r.id === e.v), B = $('pin'); clearTimeout(pinT); if (e.type === 'pinOff' || !p || !v) { B.hidden = true; return; }
+  const me = driven(p), him = driven(v); if (!me && !him && !B.hidden && /me|him/.test(B.className)) return;   // your own count comes first
+  B.className = me ? 'me' : him ? 'him' : ''; B.textContent = ''; line(B, 'b', String(e.n)); line(B, 'span', me ? 'You are pinning! Back up' : him ? 'You are being pinned' : `${SEATS[seatOf(p)]} is pinning ${SEATS[seatOf(v)]}`); B.hidden = false; if (me) tone(880, 0.09, 0.1, 'square'); pinT = setTimeout(() => { B.hidden = true; }, 1500);
+}
 function events() {
   for (const e of sim.events) {
     if (!playing) continue; if ((e.type === 'shot' || e.type === 'grab') && e.id !== sim.me.id) continue; if (sfx[e.type]) sfx[e.type](e);
     if (e.type === 'tip') toast(NAME[e.a] + ' hive tips, +20', e.a);
-    if (e.type === 'foul') toast(`Foul on ${e.a}: ${e.rule}, +${e.pts} to ${e.a === 'red' ? 'blue' : 'red'}`, e.a);
+    if (e.type === 'foul') refCall(e); if (e.type === 'pin' || e.type === 'pinOff') pinNote(e);
     if (e.type === 'autoEnd') toast('Auto over, robots hold still', 'h'); if (e.type === 'teleop') toast(cfg.autop === 'drive' && !mp.on ? 'Teleop: go' : 'Teleop: you have control', 'h'); if (e.type === 'endgame') toast('One minute: nectar may go in flowers', 'h'); if (e.type === 'twenty') toast('20 seconds left', 'h'); if (e.type === 'ten') toast('10 seconds, park in your loading zone', 'h');
     if (e.type === 'done') finish();
   }
@@ -847,8 +862,8 @@ function results(high) { // laid out like the results screen shown at FTC events
    
     $('rr' + k).innerHTML = '<p>Ranking Points</p>' + L.map(([n, got, t]) => `<i class="${got ? 'on' : ''}" role="img" title="${t}" aria-label="${t}, ${got ? 'earned' : 'not earned'}">${pic(n === 1 || n === 2 ? RI.hive(n) : RI[n])}</i>`).join('');
   }
-  const rows = [['Leave & Park', s => s.leave + s.autoPark + s.park, [['Leaving the wall', s => s.leave], ['Auto park', s => s.autoPark], ['Final park', s => s.park]]], ['Hive', s => (s.autoTips + s.teleTips) * 20 + s.cell, [['Auto tips', s => s.autoTips * 20], ['Teleop tips', s => s.teleTips * 20], ['Left in raised cell', s => s.cell]]], ['Flower', s => s.flower + s.bottom, [['Balls in owned flowers', s => s.flower], ['Bottom nectar bonus', s => s.bottom]]], ['Garden', s => s.garden, []], ['Foul', s => s.fouls, []]], tr = (c, n, f) => `<tr class="${c}"><td>${f(S.red)}</td><th scope="row">${n.replace('&', '&amp;')}</th><td>${f(S.blue)}</td></tr>`;
-  $('etab').innerHTML = rows.map(([n, f, sub]) => `<tbody>${tr('', n, f)}${details ? sub.map(([m, g]) => tr('sub', m, g)).join('') : ''}</tbody>`).join(''); $('bdet').textContent = details ? 'Hide details' : 'Details'; $('bdet').setAttribute('aria-expanded', details);
+  const rows = [['Leave & Park', s => s.leave + s.autoPark + s.park, [['Leaving the wall', s => s.leave], ['Auto park', s => s.autoPark], ['Final park', s => s.park]]], ['Hive', s => (s.autoTips + s.teleTips) * 20 + s.cell, [['Auto tips', s => s.autoTips * 20], ['Teleop tips', s => s.teleTips * 20], ['Left in raised cell', s => s.cell]]], ['Flower', s => s.flower + s.bottom, [['Balls in owned flowers', s => s.flower], ['Bottom nectar bonus', s => s.bottom]]], ['Garden', s => s.garden, []], ['Foul', s => s.fouls, [...new Set(calls.map(c => c.name))].map(n => [n, s => calls.filter(c => c.name === n && sim.score[c.a] !== s).reduce((t, c) => t + c.pts, 0)])]], tr = (c, n, f) => `<tr class="${c}"><td>${f(S.red)}</td><th scope="row">${n.replace('&', '&amp;')}</th><td>${f(S.blue)}</td></tr>`;
+  $('etab').innerHTML = rows.map(([n, f, sub]) => `<tbody>${tr('', n, f)}${details || n === 'Foul' ? sub.map(([m, g]) => tr('sub', m, g)).join('') : ''}</tbody>`).join(''); $('bdet').textContent = details ? 'Hide details' : 'Details'; $('bdet').setAttribute('aria-expanded', details);
 }
 // ---- grades ---- each alliance's points, without fouls, against the best its two robots could do together with perfect drivers. That best is worked out
 // in the background during the match and remembered.
@@ -888,7 +903,14 @@ function finish() {
 const ICO = { hive: '<path d="M3 11 12 4l9 7v9H3z"/>', lock: '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><path d="M5 11h14v9H5z"/><path d="M12 14v3"/>', bot: '<path d="M5 8h14v10H5zM12 8V4M2 11v4M22 11v4M8 21h8"/><path d="M9 12v1.5M15 12v1.5"/>', pad: '<path d="M7 7h10a5 5 0 0 1 5 5.500c0 5-3 6-5 3.500l-1-1H8l-1 1c-2 2.500-5 1.500-5-3.500A5 5 0 0 1 7 7z"/><path d="M7.500 10v3M6 11.500h3M16 11.500h.5"/>' };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 for (const [a, n] of [['red', 'Red'], ['blue', 'Blue']]) $(a[0] + 'p').innerHTML = `<div class="mx" hidden><i>${ico('bot')}</i><b></b><b></b><i>P</i><b></b><b></b></div><div class="tips" title="Hive tips">${ico('hive')}<b>0</b><span></span></div><div class="lk" title="Nectar still locked">${ico('lock')}<b>5</b></div>`, $(a[0] + 's').innerHTML = `<small>${n}</small><b>0</b>`;
+// who owns each of the four flowers right now: red, blue, or grey for nobody
+$('fl').innerHTML = BB.FLOWERS.map(() => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + [0, 1, 2, 3, 4].map(i => { const a = (i * 72 - 90) * Math.PI / 180, x = 12 + Math.cos(a) * 5.6, y = 12 + Math.sin(a) * 5.6; return `M${(x - 4.4).toFixed(1)} ${y.toFixed(1)}a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0-8.8 0`; }).join('') + '"/><circle cx="12" cy="12" r="3" fill="#ffc425" stroke="none"/></svg>').join('');
+function owners() {
+  const n = { red: 0, blue: 0 }, F = $('fl'); sim.flowers.forEach((f, i) => { let o = f.owner || ''; if (mp.on && !mp.host) { let y = 0; o = ''; for (const b of sim.balls) if (b.st === 'flower' && b.kind === 'nectar' && b.y > y && Math.hypot(b.x - f.x, b.z - f.z) < 3) { y = b.y; o = b.col; } } const e = F.children[i]; if (o) n[o]++; if ((e.dataset.o || '') !== o) { e.dataset.o = o; e.setAttribute('class', o ? o + ' new' : ''); } });
+  const t = `Flowers owned: red ${n.red}, blue ${n.blue}`; if (F.title !== t) { F.title = t; F.setAttribute('aria-label', t); }
+}
 function bug(S, c) {
+  owners();
   const auto = sim.phase === 'auto', set = (e, t) => { if (e.textContent !== String(t)) e.textContent = t; };
   for (const a of ['red', 'blue']) {
     const s = S[a], n = s.autoTips + s.teleTips, p = $(a[0] + 'p'), [mx, tp, lk] = p.children, R = sim.robots.filter(r => r.a === a); set($(a[0] + 's').lastChild, s.total);
@@ -930,7 +952,7 @@ function frame(now) {
 }
 // ---- online matches ---- the host's page runs the whole match. Everyone shares one small bundle of data through the page's live room:
 // the host shares the lobby and the field, the others share their robot and their controls.
-const SEATS = ['Red 1', 'Red 2', 'Blue 1', 'Blue 2'], LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', HEARD = ['start', 'shot', 'grab', 'flower', 'tip', 'crash', 'autoEnd', 'count', 'teleop', 'endgame', 'twenty', 'ten', 'end', 'done', 'foul'];
+const SEATS = ['Red 1', 'Red 2', 'Blue 1', 'Blue 2'], LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', HEARD = ['start', 'shot', 'grab', 'flower', 'tip', 'crash', 'autoEnd', 'count', 'teleop', 'endgame', 'twenty', 'ten', 'end', 'done', 'foul', 'pin', 'pinOff'];
 const mpSay = (t, bad) => { $('mpnote').textContent = t; $('mpnote').classList.toggle('warn', !!bad); };
 const OFFLINE = !inClaude ? 'Could not reach the online service. Check your internet connection and try again.' : 'Online play is not available here. Open the game at its claude.ai link while signed in. Friends have to be invited to it by the owner, because the live connection does not reach people who only have a public link.';
 Object.assign(mp, {

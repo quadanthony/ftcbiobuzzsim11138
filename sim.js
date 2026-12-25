@@ -143,7 +143,7 @@ const SEAT = { bot: 'turret', params: {}, autoAim: true, playerAuto: true, playe
 class Sim {
   constructor(o = {}) {
     this.o = Object.assign({ mode: 'match', alliance: 'red', level: 1, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, seed: 1, allAI: false, bot: 'turret', solo: false, perfect: false, flowerAt: 42, rush: 0, startAt: null, seats: null, mine: 0, stock: false }, o);
-    this.seed = this.o.seed || 1; this.t = 0; this.events = []; this.balls = []; this.robots = []; this.log = [];
+    this.seed = this.o.seed || 1; this.t = 0; this.events = []; this.balls = []; this.robots = []; this.log = []; this.pins = {};
     this.hives = ['red', 'blue'].map(a => ({ a, x: sideOf(a) * HIVE_X, th: (a === 'red' ? 1 : -1) * Math.PI / 6, w: 0, go: 0, dir: 0, stable: a === 'red' ? 1 : -1, load: [0, 0] }));
     this.flowers = FLOWERS.map(f => ({ ...f, stack: [] }));
     const mk = () => ({ autoTips: 0, teleTips: 0, leave: 0, autoPark: 0, park: 0, cell: 0, garden: 0, flower: 0, bottom: 0, fouls: 0, total: 0, rp: null });
@@ -237,9 +237,10 @@ class Sim {
         else { const given = (r.me ? input : inputs && inputs[r.seat]) || {}; c = r.o.playerFire && r.o.autoAim ? this.autoFire(r, given, dt) : given; }
       }
       if (r.ai && r.s.block && !r.hum && r.skill >= 1 && this.phase === 'teleop') c = { ...c, block: this.guard(r, dt) };
+      if (r.flee && (r.ai || this.selfRun(r))) { const v = r.flee, d = Math.hypot(r.x - v.x, r.z - v.z) || 1, x = (r.x - v.x) / d, z = (r.z - v.z) / d, k = Math.cos(r.h), q = Math.sin(r.h); c = { ...c, world: 0, f: x * k + z * q, s: z * k - x * q, r: 0 }; }
       r.cmd = c; r.quick = r.hum && !r.ai && !this.selfRun(r); this.robotStep(r, c, dt);   // quick: a person's robot follows the sticks right away
     }
-    this.robotCollide();
+    this.robotCollide(); this.pinStep(dt);
     for (const h of this.hives) this.hiveStep(h, dt);
     for (let k = 0; k < 2; k++) this.ballStep(dt / 2);
     this.flowerStep(dt); this.humanStep(dt); if (this.o.stock && this.live()) this.stockStep(dt);
@@ -314,7 +315,31 @@ class Sim {
       const s = S[a]; s.total = (s.autoTips + s.teleTips) * PTS.tip + s.leave + s.autoPark + s.park + s.cell + s.garden + s.flower + s.bottom + s.fouls;
     }
   }
-  foul(a, rule, pts) { this.score[other(a)].fouls += pts; this.log.push({ a, rule, pts }); this.ev('foul', { a, rule, pts }); }
+  foul(a, rule, pts, r) { this.score[other(a)].fouls += pts; this.log.push({ a, rule, pts }); this.ev('foul', { a, rule, pts, id: r ? r.id : -1 }); }   // r: the robot that did it, when there is one
+  // G421: no pinning for more than 3 seconds. A robot is pinned when it tries to drive, cannot, and is held between an opponent that pushes it and a wall, the hive frame, a flower or another robot
+  want(r) { const c = r.cmd || {}, f = c.f || 0, s = c.s || 0, k = Math.cos(r.h), d = Math.sin(r.h); return c.world ? [f, s] : [f * k - s * d, f * d + s * k]; }
+  holds(p, v) {
+    if (!(this.t - (p.touch && p.touch[v.id] || -9) < 0.15)) return false;
+    const d = Math.hypot(v.x - p.x, v.z - p.z) || 1, ux = (v.x - p.x) / d, uz = (v.z - p.z) / d, C = Math.abs(Math.cos(v.h)), D = Math.abs(Math.sin(v.h)), mx = HALF - v.s.hl * C - v.s.hw * D - 8, mz = HALF - v.s.hl * D - v.s.hw * C - 8, walls = [];
+    if (Math.abs(v.x) > mx) walls.push({ x: -Math.sign(v.x), z: 0 }); if (Math.abs(v.z) > mz) walls.push({ x: 0, z: -Math.sign(v.z) });   // 8 inches or less to a wall is no way out
+    const back = [...walls, ...(v.hits || []).filter(q => this.t - q.t < 0.15 && q.id !== p.id)].filter(q => q.x * ux + q.z * uz < -0.3); if (!back.length) return false;
+    const w = this.want(v), g = this.want(p), c = v.cmd || {}; if (Math.hypot(v.vx, v.vz) > 10 || Math.hypot(w[0], w[1]) < 0.25 && Math.abs(c.r || 0) < 0.3) return false;
+    return g[0] * ux + g[1] * uz > 0.15 || back.some((q, i) => back.some((o, j) => j > i && Math.abs(q.x * o.x + q.z * o.z) < 0.5));   // pushing, or just parked in front of a robot in a corner
+  }
+  pinStep(dt) {
+    for (const r of this.robots) { r.flee = null; if (r.hits) r.hits = r.hits.filter(q => this.t - q.t < 0.15); }
+    if (this.phase !== 'auto' && this.phase !== 'teleop') { for (const k in this.pins) this.unpin(k); return; }
+    for (const p of this.robots) for (const v of this.robots) {
+      if (p.a === v.a) continue; const k = p.id + '-' + v.id; let q = this.pins[k]; const on = this.holds(p, v) && !this.holds(v, p); if (!q && !on) continue;
+      if (!q) q = this.pins[k] = { t: 0, idle: 0, px: p.x, pz: p.z, vx: v.x, vz: v.z, calls: 0, n: 0, p, v };
+      if (on && Math.hypot(p.x - q.px, p.z - q.pz) < 24 && Math.hypot(v.x - q.vx, v.z - q.vz) < 24) { q.t += dt; q.idle = 0; } else { q.idle += dt; if (q.idle > 0.35 && q.n) { q.n = 0; this.ev('pinOff', { id: p.id, v: v.id }); } if (q.idle > 3) delete this.pins[k]; }   // the count waits, and starts over after 3 seconds apart or 2 ft away
+      if (q.t > 1 && q.idle < 0.8) p.flee = v;   // computer drivers let go in time
+      if (q.idle) continue;
+      if (q.t >= 3 * (q.calls + 1)) { q.calls++; this.foul(p.a, q.calls > 1 ? 'G421: still pinning, 3 more seconds' : 'G421: pinned an opponent for 3 seconds', PTS.major, p); }
+      const n = Math.ceil(3 * (q.calls + 1) - q.t); if (q.t > 0.5 && n !== q.n) { q.n = n; this.ev('pin', { id: p.id, v: v.id, n }); }
+    }
+  }
+  unpin(k) { const q = this.pins[k]; if (q.n) this.ev('pinOff', { id: q.p.id, v: q.v.id }); delete this.pins[k]; }
 
   // ---- hive ----
   cellOf(b) {
@@ -328,9 +353,10 @@ class Sim {
   }
   hiveStep(h, dt) {
     let l = 0;
-    for (const b of this.balls) if (b.st === 'free' && b.y > 28) { const c = this.cellOf(b); if (c && c.h === h) l += c.s * LOAD[b.kind]; }
+    for (const b of this.balls) if (b.st === 'free' && b.y > 28) { const c = this.cellOf(b); if (c && c.h === h) l += c.s * LOAD[b.kind];
+      if (b.sure && c && c.h === h && c.s === h.stable && !h.go && c.p < CELL.top - 1.5) { const k = Math.exp(-14 * dt); b.vx *= k; b.vz *= k; if (b.vy > 0) b.vy = 0; } }   // a 100% shot settles instead of bouncing back out
     const up = l * h.stable;   // grams in the raised cell, less anything in the lowered one
-    if (!h.go && up >= TIP_LOAD) { h.go = up; h.dir = -h.stable; }
+    if (!h.go && up >= TIP_LOAD) { h.go = up; h.dir = -h.stable; for (const b of this.balls) b.sure = false; }
     if (h.go) { // tipping: barely enough weight rolls it over slowly, every extra ball speeds it up, and it gathers pace past level
       h.go = Math.max(h.go, up); const past = clamp(0.5 + h.th * h.dir / (Math.PI / 3), 0, 1), want = h.dir * TIP.slow * (1 + (h.go - TIP_LOAD) / LOAD.pollen * TIP.per) * (0.75 + 0.6 * past);
       h.w += (want - h.w) * Math.min(1, 5 * dt);
@@ -379,7 +405,7 @@ class Sim {
     for (const b of B) if (b.st === 'free') this.ballWorld(b, dt);
   }
   hit(b, nx, ny, nz, o, e, mu, wx = 0, wy = 0, wz = 0) {
-    b.x += nx * o; b.y += ny * o; b.z += nz * o;
+    b.aimed = false; b.x += nx * o; b.y += ny * o; b.z += nz * o;
     let vx = b.vx - wx, vy = b.vy - wy, vz = b.vz - wz; const v = vx * nx + vy * ny + vz * nz; if (v >= 0) return;
     const j = -v * (v < -14 ? 1 + e : 1);
     let tx = vx - v * nx, ty = vy - v * ny, tz = vz - v * nz; const ts = Math.hypot(tx, ty, tz), f = ts > 1e-6 ? Math.min(mu * -v, ts * 0.28) / ts : 0;
@@ -407,7 +433,7 @@ class Sim {
     if (Math.abs(b.x) < 30 && Math.abs(b.z) < 23) for (const [p, q, r] of LEGS) {
       const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], t = clamp(((b.x - p[0]) * ux + (b.y - p[1]) * uy + (b.z - p[2]) * uz) / (ux * ux + uy * uy + uz * uz), 0, 1);
       const dx = b.x - p[0] - ux * t, dy = b.y - p[1] - uy * t, dz = b.z - p[2] - uz * t, d = Math.hypot(dx, dy, dz), m = r + b.r;
-      if (d < m && d > 1e-5) this.hit(b, dx / d, dy / d, dz / d, m - d, 0.4, 0.2);
+      if (d < m && d > 1e-5) { this.hit(b, dx / d, dy / d, dz / d, m - d, 0.4, 0.2); }
     }
     // flowers
     for (const f of this.flowers) {
@@ -467,7 +493,7 @@ class Sim {
   enter(f, b, by) {
     const top = this.settle(f); if (top >= RING_TOP - 0.1) return false;
     b.st = 'flower'; b.x = f.x; b.z = f.z; b.vx = b.vz = 0; f.stack.push(b); this.settle(f);
-    if (b.kind === 'nectar' && !this.endgame()) this.foul(by || b.col, 'G410: nectar in a flower before the last 60 seconds', PTS.major);
+    if (b.kind === 'nectar' && !this.endgame() && b.aimed) this.foul(by || b.col, 'G410: nectar in a flower before the last minute', PTS.major);
     this.ev('flower', { col: b.col, a: by }); this.tally(); return true;
   }
   flowerStep(dt) {
@@ -544,16 +570,50 @@ class Sim {
     const D = clamp(Math.hypot(x, z), near, Math.max(near, Math.min(S.far, S.range + 8) + S.back - 2)), a = Math.abs(a0) < turnOut ? turnOut * -sideOf(r.a) : a0; x = clamp(h.x + Math.sin(a) * D, -lim, lim); z = clamp(tz + s * Math.cos(a) * D, -lim, lim);
     return { x, z, h: wrap(Math.atan2(tz - z, h.x - x) - (S.face < 0 ? Math.PI : 0)), moving: this.tipping(h) };
   }
+  // ---- 100% accuracy: fly the ball in advance, and correct the launch until it lands in the cell
+  sureShot(r) { return r.hum && (Math.hypot(r.vx, r.vz) >= ROLL ? r.s.accm : r.s.acc) >= 1 && (this.selfRun(r) || !!r.o.autoAim); }
+  from(r, t = 0) { const k = r.s.fixed ? r.s.face * r.s.back : 0, l = r.s.off[t]; return [r.x + Math.cos(r.h) * k - Math.sin(r.h) * l, r.s.ly, r.z + Math.sin(r.h) * k + Math.cos(r.h) * l]; }
+  lands(r, ball, dir, th, v, t, deep = 4) { // does this launch go cleanly into the raised cell?
+    const p = this.from(r, t), b = { x: p[0], y: p[1], z: p[2], r: ball.r, kind: ball.kind, st: 'free' }, c = Math.cos(th) * v, dt = 1 / 240; let vx = Math.cos(dir) * c + r.vx, vy = Math.sin(th) * v, vz = Math.sin(dir) * c + r.vz;
+    for (let i = 0; i < 960; i++) {
+      const d = DRAG * Math.hypot(vx, vy, vz); vx -= d * vx * dt; vz -= d * vz * dt; vy -= (G + d * vy) * dt; b.x += vx * dt; b.y += vy * dt; b.z += vz * dt;
+      const q = b.y > 28 ? this.cellOf(b) : null; if (q && (q.h.a !== r.a || q.s !== q.h.stable)) return false; if (b.y <= b.r || this.touchesHive(b)) return false; if (q && vy < 0 && q.p < CELL.top - deep) return Math.abs(b.x - q.h.x) < CELL.w - b.r - 1.5;   // clipping the rim on the way in could throw it back out
+    }
+    return false;
+  }
+  perfect(r, ball, dir, th, v, t = 0) { // the given launch if it lands, or the nearest one that does. null: nothing lands from here
+    if (this.lands(r, ball, dir, th, v, t)) return { dir, th, v };
+    const h = this.hives.find(h => h.a === r.a), s = h.stable, P = this.from(r, t), a = 18.6, p = 4.1, tz = s * (a * C30 - p * S30), ty = PIVOT_Y + a * S30 + p * C30, dt = 1 / 240;
+    for (const off of [0, 3, -3]) for (const up of [0, 0.06, 0.12, -0.06, 0.18, 0.24, 0.3, -0.12]) {
+      const T = th + up; if (T > 1.48 || T < 0.8) continue; const X = h.x + off - P[0], Z = tz - P[2]; let D = dir, V = v;
+      for (let n = 0; n < 6; n++) {
+        const c = Math.cos(T) * V; let x = 0, y = P[1], z = 0, vx = Math.cos(D) * c + r.vx, vy = Math.sin(T) * V, vz = Math.sin(D) * c + r.vz, i = 0;
+        for (; i < 960 && (vy > 0 || y > ty); i++) { const d = DRAG * Math.hypot(vx, vy, vz); vx -= d * vx * dt; vz -= d * vz * dt; vy -= (G + d * vy) * dt; x += vx * dt; y += vy * dt; z += vz * dt; }
+        if (y < ty - 4) { V *= 1.12; continue; } const hx = Math.cos(D) * c + (X - x) / (i * dt), hz = Math.sin(D) * c + (Z - z) / (i * dt); D = Math.atan2(hz, hx); V = Math.hypot(hx, hz) / Math.cos(T);
+      }
+      if (V < 600 && this.lands(r, ball, D, T, V, t)) return { dir: D, th: T, v: V };
+    }
+    return null;
+  }
+  fullSoon(a) { // the balls in the hive and the ones on their way are enough to tip it, so one more would meet a moving hive
+    const h = this.hives.find(h => h.a === a); let l = 0;
+    for (const b of this.balls) if (b.st === 'free') { const c = b.y > 28 ? this.cellOf(b) : null; if (c ? c.h === h : b.aimed && b.last === a) l += (c ? c.s * h.stable : 1) * LOAD[b.kind]; }
+    return l >= TIP_LOAD;
+  }
+  nextBall(r, t = 0) { let i = r.s.two && !t ? r.held.findIndex(b => b.kind === 'pollen') : r.held.findIndex(b => b.kind === 'nectar' && b.col !== r.a); if (i < 0) i = Math.max(0, r.held.findIndex(b => b.kind === 'nectar')); return i; }   // nectar first (the other side's, then our own), pollen last
   shoot(r, dir, th, v, t = 0) { // t: which turret of a dual turret robot fires
-    let i = r.s.two && !t ? r.held.findIndex(b => b.kind === 'pollen') : r.held.findIndex(b => b.kind === 'nectar' && b.col !== r.a); if (i < 0) i = Math.max(0, r.held.findIndex(b => b.kind === 'nectar'));   // nectar first (the other side's, then our own), pollen last
-    const b = r.held.splice(i, 1)[0], q = r.ai ? drive(r)[1] : 0.007;
-    if (r.hum && this.rnd() >= (Math.hypot(r.vx, r.vz) >= ROLL ? r.s.accm : r.s.acc)) { // the shooter's own accuracy: this one flies wide, long or short. Computer robots miss by their level instead
+    const i = this.nextBall(r, t);
+    if (this.sureShot(r)) { // 100%: only launch what will land
+      const q = this.fullSoon(r.a) ? null : this.perfect(r, r.held[i], dir, th, v, t); if (!q) { r.status = 'Holding for a sure shot'; if (t) r.cool2 = 0.08; else r.cool = 0.08; return; } ({ dir, th, v } = q);
+    }
+    const b = r.held.splice(i, 1)[0]; b.sure = this.sureShot(r); const acc = Math.hypot(r.vx, r.vz) >= ROLL ? r.s.accm : r.s.acc, q = r.ai ? drive(r)[1] : r.hum && acc >= 1 ? 0 : 0.007;   // 100% means no wobble at all
+    if (r.hum && this.rnd() >= acc) { // the shooter's own accuracy: this one flies wide, long or short. Computer robots miss by their level instead
       const u = this.rnd(), w = this.rnd(), z = this.hives.find(h => h.a === r.a).x - r.x, d = Math.max(20, Math.hypot(z, r.z));
       if (u < 0.45) { const o = sideOf(r.a) * Math.sign(-Math.sin(dir) || 1); dir += o * (15 + w * 7) / d; } else { const R = Math.max(26, d - 13); v *= u < 0.65 && th < 1.3 ? Math.sqrt(1 + (24 + w * 8) / R) : Math.sqrt(1 - (17 + w * 5) / R); }   // about 2 ft too far, or 1.5 ft short. A steep shot that is too long still drops in off the back wall, so those only fall short
     }
     dir += this.gauss() * q; v *= 1 + this.gauss() * q; th += this.gauss() * q * 0.5;
     const c = Math.cos(th) * v, k = r.s.fixed ? r.s.face * r.s.back : 0, l = r.s.off[t];
-    Object.assign(b, { st: 'free', x: r.x + Math.cos(r.h) * k - Math.sin(r.h) * l, y: r.s.ly, z: r.z + Math.sin(r.h) * k + Math.cos(r.h) * l, vx: Math.cos(dir) * c + r.vx, vz: Math.sin(dir) * c + r.vz, vy: Math.sin(th) * v, ig: r.id, igT: 0.3, last: r.a, blk: -1 });
+    Object.assign(b, { st: 'free', x: r.x + Math.cos(r.h) * k - Math.sin(r.h) * l, y: r.s.ly, z: r.z + Math.sin(r.h) * k + Math.cos(r.h) * l, vx: Math.cos(dir) * c + r.vx, vz: Math.sin(dir) * c + r.vz, vy: Math.sin(th) * v, ig: r.id, igT: 0.3, last: r.a, blk: -1, aimed: true });   // aimed: still flying straight from a robot. Nectar that bounces or tips into a flower is nobody's foul
     const wait = r.ai ? Math.max(1 / r.s.rate, drive(r)[2]) : 1 / r.s.rate; if (t) r.cool2 = wait; else r.cool = wait; if (r.s.two) { if (t) r.cool = Math.max(r.cool, 0.13); else r.cool2 = Math.max(r.cool2 || 0, 0.13); }   // two turrets take turns, so their balls do not meet in the air
     r.shots++; r.kick = 1; this.ev('shot', { id: r.id });
   }
@@ -601,8 +661,8 @@ class Sim {
   }
   robotStep(r, c, dt) {
     // placing assist: line the robot up with a nearby flower while a place button is held
-    const spec = r.s, fixed = spec.fixed, place = spec.lift && (c.placeP || c.placeN) && this.live(), f = place && this.flowerNear(r, 34);
-    r.status = !spec.lift && (c.placeP || c.placeN) ? 'This robot is set to not put balls in flowers' : '';
+    const spec = r.s, fixed = spec.fixed, early = c.placeN && !this.endgame(), place = spec.lift && (c.placeP || c.placeN) && !early && this.live(), f = place && this.flowerNear(r, 34);
+    r.status = !spec.lift && (c.placeP || c.placeN) ? 'This robot is set to not put balls in flowers' : early && this.live() ? 'Nectar goes in flowers in the last minute' : '';   // the robot will not put nectar in early, that is a foul
     if (fixed && c.shoot && r.held.length && this.live() && (r.ai || this.selfRun(r) || r.o.autoAim && spec.align)) { // Limelight: holding launch turns the robot onto the hive, the driver keeps the sticks for driving
       const q = this.aim(r); if (q.ok) {
         const e = wrap(q.h - r.h), step = Math.abs(this.t - r.qt) < dt * 1.5 ? clamp(wrap(q.h - r.qh) / dt, -2, 2) : 0; r.qr = step ? (r.qr || 0) + (step - (r.qr || 0)) * 0.15 : 0; r.qh = q.h; r.qt = this.t;   // follow the hive's bearing as the robot drives past
@@ -690,16 +750,17 @@ class Sim {
     this.wallStep(r, c, dt);
     if (r.kick) r.kick = Math.max(0, r.kick - dt * 6);
   }
-  push(r, n, d) { r.x += n[0] * d; r.z += n[1] * d; const v = r.vx * n[0] + r.vz * n[1]; if (v < 0) { if (v < -35) this.ev('crash', { v: -v }); r.vx -= v * n[0] * 1.1; r.vz -= v * n[1] * 1.1; } }
+  push(r, n, d) { (r.hits = r.hits || []).push({ x: n[0], z: n[1], t: this.t, id: -1 }); r.x += n[0] * d; r.z += n[1] * d; const v = r.vx * n[0] + r.vz * n[1]; if (v < 0) { if (v < -35) this.ev('crash', { v: -v }); r.vx -= v * n[0] * 1.1; r.vz -= v * n[1] * 1.1; } }
   robotCollide() {
     const Rb = this.robots;
     for (let i = 0; i < Rb.length; i++) for (let j = i + 1; j < Rb.length; j++) {
       const a = Rb[i], b = Rb[j]; if (Math.hypot(a.x - b.x, a.z - b.z) > 25) continue;
       const q = obb(a.x, a.z, a.h, a.s.hl, a.s.hw, b.x, b.z, b.h, b.s.hl, b.s.hw); if (!q) continue;
+      (a.touch = a.touch || {})[b.id] = (b.touch = b.touch || {})[a.id] = this.t; (a.hits = a.hits || []).push({ x: q.nx, z: q.nz, t: this.t, id: b.id }); (b.hits = b.hits || []).push({ x: -q.nx, z: -q.nz, t: this.t, id: a.id });
       a.x += q.nx * q.d / 2; a.z += q.nz * q.d / 2; b.x -= q.nx * q.d / 2; b.z -= q.nz * q.d / 2;
       const v = (a.vx - b.vx) * q.nx + (a.vz - b.vz) * q.nz;
       if (v < 0) { const J = -v * 0.55; a.vx += q.nx * J; a.vz += q.nz * J; b.vx -= q.nx * J; b.vz -= q.nz * J; if (v < -30) this.ev('crash', { v: -v }); }
-      if (this.phase === 'auto' && a.a !== b.a) for (const r of [a, b]) if (r.x * sideOf(r.a) < -4 && !this.flags['g402' + r.a]) { this.flags['g402' + r.a] = 1; this.foul(r.a, 'G402: contact on the opponent side during auto', PTS.major); }
+      if (this.phase === 'auto' && a.a !== b.a) for (const r of [a, b]) if (r.x * sideOf(r.a) < -4 && !this.flags['g402' + r.a]) { this.flags['g402' + r.a] = 1; this.foul(r.a, 'G402: hit an opponent on their side in auto', PTS.major, r); }
     }
     for (const r of Rb) this.fieldCollide(r);
   }

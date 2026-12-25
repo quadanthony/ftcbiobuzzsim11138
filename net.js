@@ -55,7 +55,7 @@ class Ghost {
   constructor(r) { Object.assign(this, { s: r.s, quick: true, x: r.x, z: r.z, h: r.h, vx: 0, vz: 0, w: 0, past: [], sent: new Map() }); }
   step(sim, c, dt, now, real) { // c: this moment's controls; real: the host's robot as drawn, for the moves the host makes by itself
     c = { ...c }; if (c.world) { const a = Math.cos(this.h), b = Math.sin(this.h), x = c.f, z = c.s; c.f = x * a + z * b; c.s = -x * b + z * a; }
-    const e = 1 - Math.exp(-9 * dt), aim = c.shoot && this.s.fixed && this.s.align && real.held.length, put = (c.placeP || c.placeN) && this.s.lift;
+    const e = 1 - Math.exp(-9 * dt), aim = c.shoot && this.s.fixed && this.s.align && real.held.length, put = (c.placeP || c.placeN && sim.endgame()) && this.s.lift;
     if (put) { this.x = mix(this.x, real.x, e); this.z = mix(this.z, real.z, e); this.h = turn(this.h, real.h, e); this.vx = this.vz = this.w = 0; }
     else { if (aim) c.r = 0; for (let n = Math.max(1, Math.round(dt * 120)), i = 0; i < n; i++) { sim.drive(this, c, dt / n); sim.bump(this, real); sim.fieldCollide(this); } if (aim) { this.w = 0; this.h = turn(this.h, real.h, e); } }
     this.easy = aim || put; this.past.push({ t: now, x: this.x, z: this.z, h: this.h }); if (this.past.length > 200) this.past.shift();
