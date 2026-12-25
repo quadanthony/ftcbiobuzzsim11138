@@ -80,7 +80,7 @@ const shotFor = (y, th, d) => { // th in radians, or 'auto' for a hood that pick
 // takes = floor intake; mech = drop-down flower arm, which only ever pulls pollen. range = shooting distance of a fixed shooter. pp and pn = pollen and nectar on board at the start.
 const ZONE = { min: 20, max: 104 };   // shooting area of a fixed shooter: inches from the opening
 const sideMax = d => d < 40 ? 1.15 : d < 50 ? 1.9 : 2.7;   // how far to the side a ball still drops in, found by test shots: wider from further out
-const LIMITS = { speed: [2, 30], turn: [60, 720], rate: [0.5, 50], acc: [10, 100], accm: [10, 100], hop: [1, 100], pp: [0, 100], pn: [0, 100], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18], mspd: [0.25, 2] };   // mspd: flower mech speed, times the normal one
+const LIMITS = { speed: [2, 30], turn: [60, 720], rate: [0.5, 50], acc: [10, 100], accm: [10, 100], hop: [1, 10000], pp: [0, 10000], pn: [0, 10000], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18], mspd: [0.25, 2] };   // mspd: flower mech speed, times the normal one
 const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'dual', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two', 'four'], move: ['yes', 'no'], zone: ['real', 'any'], hood: ['set', 'auto'], extra: ['show', 'hide'] };   // extra: whether an uploaded robot is drawn with the parts the game adds. Looks only
 const BASES = {
   star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', zone: 'real', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 1.9, acc: 100, accm: 100, hop: 4, pp: 4, pn: 0, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
@@ -136,7 +136,7 @@ const startPose = (s, a, start, strict) => {   // strict: not in the loading zon
   return a === 'red' ? p : { x: -p.x, z: -p.z, h: wrap(p.h + Math.PI) };
 };
 // Unlimited balls: how many of each colour are kept loose on the tiles, and the most balls outside robots (an online match has to fit the field in one message)
-const STOCK = { yellow: 300, red: 70, blue: 70 }, MOST = 850, FULL = 1100, NEAR = [];
+const STOCK = { yellow: 300, red: 70, blue: 70 }, MOST = 850, FULL = 950, NEAR = [];
 // How the computer drives, by level: share of top speed, launch spread, launch rate (times the robot's own), seconds to line up. 3 is the perfect driver; MTI uses its game plan with small human errors.
 const DRIVE = [[0.21, 0.062, 0.4, 1.6], [0.42, 0.042, 0.75, 1], [0.66, 0.022, 1.15, 0.4], [1, 0, 1, 0]], MTI = [0.72, 0.018, 1.6, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];   // the Final Boss (level 4) is the perfect driver on a much stronger robot. 9 ft/s scored more than 12
 const CPU = { speed: 5.3, acc: 100, accm: 100 };   // computer robots drive at a normal pace and miss by their level
@@ -162,6 +162,7 @@ class Sim {
   gauss() { return (this.rnd() + this.rnd() + this.rnd() - 1.5) * 1.15; }
   ev(type, d) { this.events.push(Object.assign({ type, t: this.t }, d)); }
   ball(kind, col, x, y, z) {
+    const old = this.spare && this.spare.pop(); if (old) return Object.assign(old, { kind, col, r: R[kind], x, y, z, vx: 0, vy: 0, vz: 0, st: 'free', ig: null, igT: 0, still: 0, calm: 0, nap: false, last: undefined, aimed: false, thru: false, fly: false, sure: false, blk: -1, ty: undefined });
     const b = { id: this.balls.length, kind, col, r: R[kind], x, y, z, vx: 0, vy: 0, vz: 0, st: 'free', ig: null, igT: 0, still: 0 };
     this.balls.push(b); return b;
   }
@@ -210,8 +211,8 @@ class Sim {
   }
   // Unlimited balls: put one ball of the scarcest colour back on open tiles, away from robots, gardens and the hive frame, so nobody scores from it
   restock(still) {
-    const n = { yellow: 0, red: 0, blue: 0 }; let all = 0; for (const b of this.balls) { if (b.st !== 'held') all++; if (b.st === 'free' && b.y < 4) n[b.col]++; }
-    if (all >= MOST || this.balls.length >= FULL) return; let col = null, low = 1; for (const k in STOCK) if (n[k] / STOCK[k] < low) { low = n[k] / STOCK[k]; col = k; } if (!col) return;
+    const n = { yellow: 0, red: 0, blue: 0 }; let all = 0; for (const b of this.balls) { if (b.st !== 'held' && b.st !== 'gone') all++; if (b.st === 'free' && b.y < 4) n[b.col]++; }
+    if (all >= MOST) return; let col = null, low = 1; for (const k in STOCK) if (n[k] / STOCK[k] < low) { low = n[k] / STOCK[k]; col = k; } if (!col) return;
     for (let t = 0; t < 12; t++) {
       const x = (this.rnd() * 2 - 1) * 60, z = (this.rnd() * 2 - 1) * 60; if (Math.abs(x) < 30 && Math.abs(z) < 24) continue;
       if (['red', 'blue'].some(a => { const q = GARDEN[a]; return x > q.x0 - 8 && x < q.x1 + 8 && z > q.z0 - 8 && z < q.z1 + 8; })) continue;
@@ -219,10 +220,15 @@ class Sim {
       const kind = col === 'yellow' ? 'pollen' : 'nectar'; this.ball(kind, col, x, still ? R[kind] : 5, z); return;
     }
   }
+  // a robot with thousands of balls would bury the field: past FULL, balls lying on open floor are taken away again. A legal match never gets near this
+  tidy() {
+    let n = 0; for (const b of this.balls) if (b.st !== 'held' && b.st !== 'gone') n++; this.loose = n; if (n <= FULL) return;
+    for (const b of this.balls) { if (b.st !== 'free' || b.y > 4 || b.vx * b.vx + b.vz * b.vz > 400 || Object.values(GARDEN).some(q => b.x > q.x0 - 3 && b.x < q.x1 + 3 && b.z > q.z0 - 3 && b.z < q.z1 + 3)) continue; b.st = 'gone'; (this.spare = this.spare || []).push(b); if (--n <= FULL) return; }
+  }
   stockStep(dt) {
     if ((this.stockT = (this.stockT || 0) - dt) <= 0) { this.stockT = 0.02; for (let i = 0; i < 3; i++) this.restock(); }
     for (const f of this.flowers) { // flowers refill from the top until someone claims them with nectar
-      if (f.stack.length >= 4 || f.stack.some(b => b.kind === 'nectar') || this.balls.length >= FULL) { f.wait = 0.4; continue; }
+      if (f.stack.length >= 4 || f.stack.some(b => b.kind === 'nectar') || (this.loose || 0) >= FULL) { f.wait = 0.4; continue; }
       if ((f.wait = (f.wait === undefined ? 1 : f.wait) - dt) > 0) continue; f.wait = 0.25;
       const b = this.ball('pollen', 'yellow', f.x, RING_TOP + 3, f.z); b.st = 'flower'; f.stack.push(b); this.settle(f);
     }
@@ -250,7 +256,7 @@ class Sim {
     for (const h of this.hives) this.hiveStep(h, dt);
     for (let k = 0; k < 2; k++) this.ballStep(dt / 2);
     this.flowerStep(dt); this.humanStep(dt); if (this.o.stock && this.live()) this.stockStep(dt);
-    if ((this.tick = (this.tick || 0) + 1) % 12 === 0) this.tally();
+    if ((this.tick = (this.tick || 0) + 1) % 12 === 0) { this.tally(); if (this.balls.length > FULL) this.tidy(); }
   }
   clockStep(dt) {
     if (this.phase === 'practice') { this.clock += dt; return; }
