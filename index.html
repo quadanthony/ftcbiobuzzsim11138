@@ -177,10 +177,11 @@ fieldset:disabled .seg{opacity:.45}
  <button type="button" class="go big" id="htour"><b>Tournament</b><span>Up to 40 teams online: qualifications, a leaderboard, alliance picking and playoffs</span></button>
  <!-- change this time with every update; it is shown in each player's own time zone -->
  <p id="by">Made by AH from FTC Team 11138</p>
- <p id="ver">Last updated <time datetime="2026-12-25T08:34Z">Dec 25, 2026, 12:34 AM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-25T11:07Z">Dec 25, 2026, 3:07 AM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-25T03:07-08:00", "Double turret for the record robot", "In the World record, the same robot for everyone now has two turrets: one for pollen, one for nectar. Each one launches up to 20 balls per second, up from 16."],
 ["2026-12-25T00:34-08:00", "Players online", "The home page now shows how many people have the game open right now."],
 ["2026-12-25T00:18-08:00", "Label the parts, fixed", "New Paint brush for labeling parts of an uploaded robot, even when the CAD has parts stuck together. A tap no longer grabs almost the whole robot, uploaded robots look sharper, and Test it says what will move."],
 ["2026-12-25T00:08-08:00", "Turrets and intakes that fit", "With a turret, the StarterBot, 11138 V1 and Intake Monster get a flat deck, so the turret stands on top. Double and quad intakes are now sized for the StarterBot and 11138 V1, and Intake Monster shows the intakes you pick. Shooter accuracy can be changed again with legal settings in singleplayer."],
@@ -435,5 +436,5 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=56"></script><script src="net.js?v=56"></script><script src="tour.js?v=56"></script><script src="online.js?v=56"></script><script src="cad.js?v=56"></script><script src="bot11138.js?v=56"></script><script src="bot3954.js?v=56"></script><script src="teams.js?v=56"></script><script src="view.js?v=56"></script>
+<script src="sim.js?v=57"></script><script src="net.js?v=57"></script><script src="tour.js?v=57"></script><script src="online.js?v=57"></script><script src="cad.js?v=57"></script><script src="bot11138.js?v=57"></script><script src="bot3954.js?v=57"></script><script src="teams.js?v=57"></script><script src="view.js?v=57"></script>
 </body></html>

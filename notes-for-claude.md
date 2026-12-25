@@ -24,7 +24,7 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - After each game change, Claude also updates the Claude page (not `worker.js`, `wrangler.jsonc` or `.assetsignore`).
 
 ## Do this with every update
-1. If the current `?v=` number is already pushed, raise it by 1 on all 9 script tags in `index.html`. It was 56, pushed, when this was written.
+1. If the current `?v=` number is already pushed, raise it by 1 on all 9 script tags in `index.html`. Check with `git show HEAD:index.html`.
 2. Add a row at the top of `LOG` in `index.html`: time, title, what changed. Use a time 5 minutes ahead of now (Pacific).
 3. Set the "Last updated" `<time>` to match.
 4. Test in the browser: the "biobuzz" server at http://localhost:8765. Put my saved settings back after testing.
@@ -34,12 +34,13 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - Singleplayer: "any settings" or "legal settings", with my own accuracy sliders in both.
 - Hive tips depend only on the total weight in the hive, about 200 g. "Any settings" can change tip speed from 0.1x to 10x; legal is 1x.
 - A tip after the buzzer still counts for the full 20.
-- World record has two lists: same robot for everyone, and any settings.
+- World record has two lists: same robot for everyone, and any settings. The same robot is the Turret bot with a double turret, 20 balls per second from each turret (`recParams` in `view.js`).
 - Intake Monster is credited to team 3954. Its CAD was added with permission.
 - No yellow or red cards. No foul for balls landing on a robot.
 - Do not copy code, art or music from the ElectroHive game (it has no license), and do not take audio from YouTube.
 
-## Latest work (all pushed)
+## Latest work
+- v57: double turret and 20 balls per second for the same robot record
 - v54: turrets on a flat deck, double and quad intakes that fit, accuracy sliders back for legal settings
 - v55: "Label the parts" fixed for real CADs, with a Paint brush. Tested on a small V1 and Intake Monster, not on the full 610 MB V1 file
 - v56: players online count on the home page. Tested on a copy of the server, not checked on the real website
