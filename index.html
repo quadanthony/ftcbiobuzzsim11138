@@ -26,7 +26,6 @@ button,select{font:inherit;color:inherit}
 .tips{display:flex;align-items:center;gap:.5cqw;font-size:2cqw}.tips b{background:#fff;color:#111;min-width:3.6cqw;text-align:center;line-height:1.35}.tips span{min-width:2.4cqw}
 .lk{display:grid;justify-items:center;font-size:2cqw;line-height:1.15;background:#fff3;padding:.5cqw .4cqw}
 .mx{display:grid;grid-template-columns:repeat(3,2.7cqw);grid-auto-rows:2.9cqw;font-size:2cqw}.mx i{font-style:normal;display:grid;place-items:center}.mx b{background:#fff;color:#111;display:grid;place-items:center}
-@media(max-width:820px){#bar{bottom:auto;top:0}.pan{display:none!important}#bug{grid-template-columns:19fr 21fr 20fr 21fr 19fr;height:18cqw}#strip{height:6cqw;font-size:3cqw}#strip b{font-size:3.6cqw}#strip b i{display:none}.sc{align-content:start;grid-template-rows:auto auto auto}.sc small,.sc b{line-height:1!important}.sc .own:not([hidden]){order:1;font-size:3.4cqw;line-height:1;display:flex;align-items:center;gap:.5cqw}#bug .own svg{width:3.6cqw;height:3.6cqw}.tms{font-size:4.2cqw}.sc small{font-size:3cqw}.sc b{font-size:9cqw}#clk{font-size:8cqw}#bug svg{width:4.500cqw;height:4.500cqw}}
 #pts{position:fixed;left:16px;top:16px;width:262px;max-height:calc(100% - var(--bug) - 242px);overflow:auto;background:#fffaf0ee;border-radius:12px;padding:8px 14px 10px;font-size:15px}
 .ways h2{font-size:16px;font-weight:900;margin:7px 0 1px}.ways div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #17150f2e;padding:2px 0}.ways b{font-variant-numeric:tabular-nums;white-space:nowrap}
 #deck{position:fixed;left:16px;bottom:calc(var(--bug) + 12px);background:var(--ink);color:var(--paper);border-radius:12px;padding:10px 14px;width:270px;pointer-events:none}
@@ -71,13 +70,28 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 tr.t td{font-weight:900;font-size:26px;border:0}
 .keys2{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:16px}
 #pads{display:none}
-@media(pointer:coarse){#pads{display:block}#keys{display:none}#deck{bottom:auto;top:92px;left:8px;width:216px;padding:6px 10px}#slots i{width:24px;height:24px}#hv{gap:6px;margin:4px 0}#hv>div{padding:4px 8px 11px}#hv b{font-size:13px}#hv .pc{font-size:28px}#hv .n{font-size:16px}#hv .tip .pc{font-size:22px;padding:3px 0}#hv i{height:7px}
- #tools{top:92px;right:8px;flex-direction:column}#toast{top:290px} #pts{top:246px;left:8px;width:min(262px,calc(100% - 118px));max-height:calc(100% - 520px);min-height:180px;z-index:2;background:#fffaf0}}
-.stick{position:fixed;bottom:22px;width:124px;height:124px;border-radius:50%;background:#17150f55;touch-action:none}.stick i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:var(--honey)}
+@media(pointer:coarse){#pads{display:block}#keys{display:none}.stick,.act{--up:calc(var(--bug) + 12px)}#deck{bottom:auto;top:12px;left:12px}#pts{z-index:2;top:12px;background:#fffaf0}}
+.stick{position:fixed;bottom:calc(var(--up,0px) + 22px);width:124px;height:124px;border-radius:50%;background:#17150f55;touch-action:none}.stick i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:var(--honey)}
 #sl{left:18px}#sr{right:18px}
-.act{position:fixed;right:18px;bottom:158px;display:flex;flex-wrap:wrap;gap:8px;width:172px;justify-content:flex-end}
+.act{position:fixed;right:18px;bottom:calc(var(--up,0px) + 158px);display:flex;flex-wrap:wrap;gap:8px;width:172px;justify-content:flex-end}
 .act button{border:0;border-radius:11px;background:var(--ink);color:var(--honey);font-weight:700;width:80px;min-height:50px;touch-action:none}
-@media(max-width:820px){#keys{display:none}#cams{left:12px;right:12px;width:auto;bottom:12px}}@media(max-width:820px) and (pointer:fine){.sit #deck{bottom:118px}}@media(max-width:820px) and (pointer:fine){#tools{top:calc(24vw + 8px)}#toast{top:calc(24vw + 62px)}#pts{top:calc(24vw + 8px)}}
+/* phones and small windows: a slim score bar on top, with the hive counts and buttons kept off the field */
+@media(max-width:820px),(max-height:520px){.stick,.act{--up:0px}#keys,.pan,#strip b,#strip span:not(#mname){display:none!important}
+ #bar{bottom:auto;top:0;width:100%}#strip{grid-template-columns:1fr;height:17px;font-size:12px}#bug{height:42px;grid-template-columns:16fr 20fr 22fr 20fr 16fr}.tms{font-size:15px;line-height:1}.tms span+span{border-top-width:1px}
+ .sc{padding:3px 0 0;grid-template:auto 1fr/auto auto;justify-content:center;justify-items:center;column-gap:7px}.sc small{font-size:12px;line-height:1;grid-area:1/1/2/3}.sc b{font-size:27px;line-height:1;grid-area:2/1/3/3}.sc .own:not([hidden]){display:flex;align-items:center;gap:2px;font-size:12px;line-height:1;grid-area:1/2/2/3}.sc:has(.own:not([hidden])) small{grid-area:1/1/2/2}
+ #ck{display:flex;align-items:center;justify-content:center;gap:5px}#clk{font-size:25px;line-height:1}#bug svg{width:15px;height:15px}#bug .own svg{width:12px;height:12px}
+ #tools{top:65px;left:8px;right:8px;gap:5px}#tools button{flex:1;min-height:40px;padding:0 4px;font-size:15px;white-space:nowrap}
+ #deck{top:111px;bottom:auto;left:8px;right:8px;width:auto;padding:6px 8px;display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;background:#17150fe6}#slots,#slots.many{margin:0;gap:4px;flex-wrap:wrap;max-width:104px}#slots i{width:22px;height:22px}#slots.many i{width:11px;height:11px}
+ #hv{margin:0;gap:6px;grid-column:2}#hv>div{padding:3px 8px 8px;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;border-radius:8px}#hv b{font-size:12px}#hv .pc{font-size:24px;grid-area:1/1/3/2}#hv .n{font-size:14px}#hv .tip .pc{font-size:18px;padding:3px 0}#hv i{height:5px}#hv .near{box-shadow:inset 0 0 0 3px var(--honey)}#msg{grid-column:1/-1;min-height:19px;font-size:15px;line-height:19px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sit #hv{grid-column:1/-1}
+ #toast{top:200px}#toast p{font-size:18px;padding:4px 12px}#pts{top:111px;left:8px;right:8px;width:auto;max-height:calc(100% - 420px);min-height:180px;z-index:2;background:#fffaf0}#cams{left:12px;right:12px;width:auto;bottom:12px}
+ .stick{bottom:12px}.act{left:8px;right:8px;width:auto;gap:6px;bottom:144px}.act button{flex:1 1 0;width:auto;min-height:44px}.act button[data-k=Space]{flex:1 0 100%;min-height:50px;background:var(--honey);color:var(--ink);font-size:20px}}
+@media(max-width:350px){#deck{gap:0 6px}#slots i{width:18px;height:18px}#hv b{display:none}#hv>div{padding:3px 5px 8px;column-gap:4px}#hv .pc{font-size:21px}#hv .n{font-size:12px;white-space:nowrap}}
+@media(max-height:520px) and (min-aspect-ratio:1/1){/* phone held sideways: score in the middle, hive counts on the left, buttons on the right */
+ #bar{width:min(50vw,420px)}#strip,#ck{border-radius:0}#bar{border-radius:0 0 9px 9px;overflow:hidden}#bug{height:38px}#strip{height:15px;font-size:11px}.tms{font-size:14px}.sc b{font-size:23px}.sc small,.sc .own:not([hidden]){font-size:11px}#clk{font-size:23px}
+ #tools{top:6px;left:auto;right:8px;width:min(calc(25vw - 14px),230px);display:grid;grid-template-columns:1fr 1fr;gap:4px}#tools button{min-height:38px;font-size:14px}#bbrd:not([hidden])~#bpts{display:none}
+ #deck{top:6px;right:auto;width:min(calc(25vw - 14px),230px);display:block;padding:5px 7px}#slots,#slots.many{max-width:none;gap:3px}#slots i{width:16px;height:16px}#slots.many i{width:9px;height:9px}#hv{margin:4px 0 0;gap:4px}#hv b{display:none}#hv>div{display:block;padding:2px 6px 7px}#hv .pc,#hv .tip .pc{display:block;font-size:20px;padding:0}#hv .n{display:block;font-size:13px}#msg{font-size:13px;line-height:16px;min-height:16px;white-space:normal}
+ #toast{top:60px;width:50vw}#toast p{font-size:16px}#pts{top:60px;left:25vw;right:25vw;max-height:calc(100% - 70px);min-height:0}#call{top:66px}#pin{top:170px}#cams{left:auto;right:8px;bottom:8px;width:min(440px,60vw)}
+ .stick{bottom:14px}.act{display:contents}.act button{position:fixed;width:80px;min-height:38px;bottom:148px;right:8px}.act button[data-k=KeyF]{right:auto;left:8px}.act button[data-k=KeyG]{right:auto;left:94px}.act button[data-k=KeyB]{right:94px}.act button[data-k=Space]{min-height:38px;bottom:191px;width:166px}}
 fieldset:disabled .seg{opacity:.45}
 #startmap{display:block;width:100%;touch-action:none;cursor:grab;border-radius:8px}#sreset:disabled{opacity:.45}
 .stack{display:flex;flex-direction:column;gap:14px}.forMp .solo{display:none}
@@ -149,10 +163,14 @@ fieldset:disabled .seg{opacity:.45}
  <button type="button" class="go big" id="hmulti"><b>Multiplayer</b><span>Play a match online with friends</span></button>
  <button type="button" class="go big" id="htour"><b>Tournament</b><span>Up to 40 teams online: qualifications, a leaderboard, alliance picking and playoffs</span></button>
  <!-- change this time with every update; it is shown in each player's own time zone -->
- <p id="ver">Last updated <time datetime="2026-12-25T00:45Z">Dec 24, 2026, 4:45 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-25T02:25Z">Dec 24, 2026, 6:25 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-24T18:25-08:00", "Better on phones, faster flower mech", "On phones the scorebug is much smaller, the buttons no longer cover each other, and more of the field shows, both upright and sideways. The flower mech is 1.75 times faster."],
+["2026-12-24T18:20-08:00", "Launch rate up to 20", "You can now set the launch rate as high as 20 balls per second. It used to stop at 8."],
+["2026-12-24T18:10-08:00", "Computers shoot faster", "Computer robots now launch balls faster the harder the level is: Rookie is the slowest and MTI is the fastest."],
+["2026-12-24T18:06-08:00", "Late tips and shooting from anywhere", "A hive that tips after the buzzer now clearly adds its full 20 points, because the balls left in the hives are counted only when everything has stopped. New in Adjust this robot: shoot from anywhere on the field (not in multiplayer)."],
 ["2026-12-24T16:45-08:00", "Straight black bar", "The timer box in the scorebug is shorter, so the black bar runs all the way across."],
 ["2026-12-24T16:22-08:00", "Scorebug like the real one", "For the last minute the nectar lock turns into a flower, with the flowers each alliance owns, like at real events. The autoscorer can now stop when the hive has enough balls to tip. A 100% shooter no longer holds your shots when the hive is almost full."],
 ["2026-12-24T16:06-08:00", "Fouls matter more", "Pinning a robot for 3 seconds is now a major foul, with a countdown. Every foul gets a big card and a whistle, and the results list them. The scorebug shows who owns each flower. Your robot no longer drops nectar in a flower too early, and loose nectar that falls in is not a foul. A shooter at 100% accuracy now never misses."],
@@ -336,5 +354,5 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=31"></script><script src="net.js?v=31"></script><script src="tour.js?v=31"></script><script src="online.js?v=31"></script><script src="cad.js?v=31"></script><script src="bot11138.js?v=31"></script><script src="bot3954.js?v=31"></script><script src="teams.js?v=31"></script><script src="view.js?v=31"></script>
+<script src="sim.js?v=35"></script><script src="net.js?v=35"></script><script src="tour.js?v=35"></script><script src="online.js?v=35"></script><script src="cad.js?v=35"></script><script src="bot11138.js?v=35"></script><script src="bot3954.js?v=35"></script><script src="teams.js?v=35"></script><script src="view.js?v=35"></script>
 </body></html>

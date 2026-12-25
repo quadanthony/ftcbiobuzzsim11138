@@ -80,16 +80,16 @@ const shotFor = (y, th, d) => { // th in radians, or 'auto' for a hood that pick
 // takes = floor intake; mech = drop-down flower arm, which only ever pulls pollen. range = shooting distance of a fixed shooter. pp and pn = pollen and nectar on board at the start.
 const ZONE = { min: 20, max: 104 };   // shooting area of a fixed shooter: inches from the opening
 const sideMax = d => d < 40 ? 1.15 : d < 50 ? 1.9 : 2.7;   // how far to the side a ball still drops in, found by test shots: wider from further out
-const LIMITS = { speed: [2, 9], turn: [60, 720], rate: [0.5, 8], acc: [10, 100], accm: [10, 100], hop: [1, 24], pp: [0, 24], pn: [0, 24], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18] };
-const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'dual', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two', 'four'], move: ['yes', 'no'], hood: ['set', 'auto'], extra: ['show', 'hide'] };   // extra: whether an uploaded robot is drawn with the parts the game adds. Looks only
+const LIMITS = { speed: [2, 9], turn: [60, 720], rate: [0.5, 20], acc: [10, 100], accm: [10, 100], hop: [1, 24], pp: [0, 24], pn: [0, 24], len: [10, 18], wid: [10, 18], iw: [5, 17], angle: [55, 82], range: [16, 80], ly: [6, 18] };
+const CHOICES = { takes: ['pollen', 'nectar', 'both'], opp: ['no', 'yes'], mech: ['yes', 'no'], blocker: ['no', 'yes'], shooter: ['turret', 'dual', 'fixed'], face: ['back', 'front'], lift: ['yes', 'no'], align: ['yes', 'no'], hold: ['set', 'all'], intakes: ['one', 'two', 'four'], move: ['yes', 'no'], zone: ['real', 'any'], hood: ['set', 'auto'], extra: ['show', 'hide'] };   // extra: whether an uploaded robot is drawn with the parts the game adds. Looks only
 const BASES = {
-  star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 1.9, acc: 75, accm: 60, hop: 4, pp: 4, pn: 0, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
-  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'four', speed: 7, turn: 330, rate: 3.7, acc: 90, accm: 80, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
+  star: { name: 'goBILDA StarterBot', back: 4, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', zone: 'real', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 1.9, acc: 75, accm: 60, hop: 4, pp: 4, pn: 0, len: 17.8, wid: 17.8, iw: 14.4, angle: 72, range: 40, ly: 11 } },
+  turret: { name: 'Turret bot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'yes', shooter: 'turret', face: 'back', lift: 'yes', align: 'yes', move: 'yes', zone: 'real', hood: 'auto', hold: 'set', intakes: 'four', speed: 7, turn: 330, rate: 3.7, acc: 90, accm: 80, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 15.6, angle: 72, range: 40, ly: 16.5 } },
   // Measured from the team CAD: size, exit angle (77 degrees, out of the back), exit height, room for 4 pollen on the ramp. Speeds, range and rate are not in a CAD.
-  v1: { name: '11138 V1', back: 5.9, p: { takes: 'pollen', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, acc: 80, accm: 70, hop: 4, pp: 4, pn: 0, len: 16.1, wid: 13.4, iw: 9.3, angle: 77, range: 38, ly: 9 } },
+  v1: { name: '11138 V1', back: 5.9, p: { takes: 'pollen', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'fixed', face: 'back', lift: 'no', align: 'yes', move: 'yes', zone: 'real', hood: 'set', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, acc: 80, accm: 70, hop: 4, pp: 4, pn: 0, len: 16.1, wid: 13.4, iw: 9.3, angle: 77, range: 38, ly: 9 } },
   // Measured from its CAD: size with the intakes folded, barrel 67.4 degrees and 15.7 in up over the middle, 2.96 in bore (pollen fits, nectar does not). Speeds, range and rate are guesses.
-  monster: { name: 'Intake Monster', back: 0, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'front', lift: 'no', align: 'yes', move: 'yes', hood: 'set', hold: 'set', intakes: 'four', speed: 5.3, turn: 330, rate: 3.7, acc: 80, accm: 70, hop: 4, pp: 4, pn: 0, len: 17.2, wid: 16.5, iw: 13.2, angle: 67.4, range: 40, ly: 15.7 } },
-  cad: { name: 'Uploaded robot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'turret', face: 'back', lift: 'no', align: 'yes', move: 'yes', hood: 'auto', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, acc: 85, accm: 75, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 13, angle: 72, range: 40, ly: 14 } },
+  monster: { name: 'Intake Monster', back: 0, p: { takes: 'pollen', opp: 'no', mech: 'no', blocker: 'no', shooter: 'fixed', face: 'front', lift: 'no', align: 'yes', move: 'yes', zone: 'real', hood: 'set', hold: 'set', intakes: 'four', speed: 5.3, turn: 330, rate: 3.7, acc: 80, accm: 70, hop: 4, pp: 4, pn: 0, len: 17.2, wid: 16.5, iw: 13.2, angle: 67.4, range: 40, ly: 15.7 } },
+  cad: { name: 'Uploaded robot', back: 4, p: { takes: 'both', opp: 'no', mech: 'yes', blocker: 'no', shooter: 'turret', face: 'back', lift: 'no', align: 'yes', move: 'yes', zone: 'real', hood: 'auto', hold: 'set', intakes: 'one', speed: 5.3, turn: 330, rate: 3.7, acc: 85, accm: 75, hop: 4, pp: 4, pn: 0, len: 17.5, wid: 17.5, iw: 13, angle: 72, range: 40, ly: 14 } },
 };
 for (const k in BASES) BASES[k].p.extra = 'show';
 const cleanParams = (base, c = {}) => {
@@ -99,12 +99,12 @@ const cleanParams = (base, c = {}) => {
   for (const k of ['hop', 'pp', 'pn', 'acc', 'accm']) o[k] = Math.round(o[k]); o.iw = Math.min(o.iw, o.wid - 0.5); return o;
 };
 // Online matches: only what the manual allows. At most 4 balls on board (G407), no opponent nectar (G408), exactly 4 pollen at the start (G304.G). Every player also gets the same shooter accuracy, so it is fair.
-const legal = p => ({ ...p, opp: 'no', hold: 'set', hop: Math.min(p.hop, 4), pp: 4, pn: 0, acc: 97, accm: 90 });
+const legal = p => ({ ...p, opp: 'no', zone: 'real', hold: 'set', hop: Math.min(p.hop, 4), pp: 4, pn: 0, acc: 97, accm: 90 });
 const ROLL = 5;   // in/s: at least this fast is a shot on the move, with its own accuracy
 const DUAL = [-3.35, 3.1];   // a dual turret robot: how far to the side its pollen turret and its nectar turret sit
 const makeSpec = (base, c) => {
   const p = cleanParams(base, c), B = BASES[base] || BASES.turret, s = { p, base, takes: p.takes, opp: p.opp === 'yes', mech: p.mech === 'yes', block: p.blocker === 'yes', fixed: p.shooter === 'fixed', two: p.shooter === 'dual', off: p.shooter === 'dual' ? DUAL.map(q => q * p.wid / B.p.wid) : [0, 0], face: p.face === 'front' ? 1 : -1, lift: p.lift === 'yes', hop: p.hold === 'all' ? 999 : p.hop, rate: p.rate, acc: p.acc / 100, accm: p.accm / 100, ly: p.ly, h: Math.max(base === 'star' ? 12.1 : 14.5, p.ly - 2),
-    vf: p.speed * 12, vs: p.speed * 12 * 0.81, w: p.turn * Math.PI / 180 / 0.72, hl: p.len / 2, hw: p.wid / 2, iw: p.iw / 2, back: B.back * p.len / B.p.len, th: p.angle * Math.PI / 180, range: p.range, align: p.align === 'yes', dual: p.intakes !== 'one', quad: p.intakes === 'four', move: p.move === 'yes', ang: p.hood === 'auto' ? 'auto' : p.angle * Math.PI / 180 };
+    vf: p.speed * 12, vs: p.speed * 12 * 0.81, w: p.turn * Math.PI / 180 / 0.72, hl: p.len / 2, hw: p.wid / 2, iw: p.iw / 2, back: B.back * p.len / B.p.len, th: p.angle * Math.PI / 180, range: p.range, align: p.align === 'yes', dual: p.intakes !== 'one', quad: p.intakes === 'four', move: p.move === 'yes', any: p.zone === 'any', ang: p.hood === 'auto' ? 'auto' : p.angle * Math.PI / 180 };
   s.near = s.far = 0;
   for (let d = ZONE.min; d <= ZONE.max; d += 1) if (shotFor(s.ly, s.ang, d).ok) { if (!s.near) s.near = d; s.far = d; } else if (s.near) break;   // every distance this shooter can score from
   s.can = s.far - s.near > 4; s.range = clamp(s.range, s.near + 1, Math.max(s.near + 1, s.far - 1)); const q = shotFor(s.ly, s.ang, s.range); s.v = q.v; s.th = q.th; return s;
@@ -135,8 +135,8 @@ const startPose = (s, a, start, strict) => {   // strict: not in the loading zon
 };
 // Unlimited balls: how many of each colour are kept loose on the tiles, and the most balls outside robots (an online match has to fit the field in one message)
 const STOCK = { yellow: 60, red: 14, blue: 14 }, MOST = 180;
-// How the computer drives, by level: share of top speed, launch spread, seconds between launches, seconds to line up. 3 is the perfect driver; MTI uses its game plan with small human errors.
-const DRIVE = [[0.21, 0.062, 1.7, 1.6], [0.42, 0.042, 0.8, 1], [0.66, 0.022, 0.45, 0.4], [1, 0, 0, 0]], MTI = [0.72, 0.018, 0.4, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];
+// How the computer drives, by level: share of top speed, launch spread, launch rate (times the robot's own), seconds to line up. 3 is the perfect driver; MTI uses its game plan with small human errors.
+const DRIVE = [[0.21, 0.062, 0.4, 1.6], [0.42, 0.042, 0.75, 1], [0.66, 0.022, 1.15, 0.4], [1, 0, 1, 0]], MTI = [0.72, 0.018, 1.6, 0.3], drive = r => r.mti ? MTI : DRIVE[r.skill];
 const CPU = { speed: 5.3, acc: 100, accm: 100 };   // computer robots drive at a normal pace and miss by their level
 const CPUS = ['turret', 'star', 'v1', 'monster'], cpuBot = (o, n) => CPUS.includes(o.cpu) ? o.cpu : o.cpu === 'mix' ? CPUS[(n * 3 + (o.seed >>> 0)) % 4] : 'turret';   // mix: a different robot in every spot
 const SEAT = { bot: 'turret', params: {}, autoAim: true, playerAuto: true, playerDrive: false, playerFire: false, enough: false, startAt: null, plan: null, rush: 0, flowerAt: 42 };
@@ -266,7 +266,7 @@ class Sim {
     else if (this.phase === 'settle') {
       if (this.clock > -LATE && this.moving()) return;   // manual 10.5: tips keep counting until everything has come to rest
       for (const r of this.robots) { r.parked = this.inZone(r); if (r.parked) this.score[r.a].park += PTS.park; }
-      this.tally(); this.rank(); this.phase = 'done'; this.clock = 0; this.ev('done');
+      this.phase = 'done'; this.clock = 0; this.tally(); this.rank(); this.ev('done');
     }
   }
   moving() { return this.hives.some(h => h.go || Math.abs(h.w) > 0.05) || this.balls.some(b => b.st === 'free' && Math.hypot(b.vx, b.vy, b.vz) > 5); }
@@ -298,11 +298,11 @@ class Sim {
     }
   }
   tally() {
-    const S = this.score, end = this.phase === 'settle' || this.phase === 'done';   // cells and gardens only count once the match is over
+    const S = this.score, end = this.phase === 'done';   // manual 10.5: cells and gardens are counted once everything has come to rest, so a hive that tips after the buzzer adds its full 20
     for (const a of ['red', 'blue']) { const s = S[a]; s.cell = s.garden = s.flower = s.bottom = 0; }
     for (const h of this.hives) h.load = [0, 0];
     for (const b of this.balls) {
-      if (b.st !== 'free') continue;
+      if (b.st !== 'free' || b.thru) continue;
       const c = this.cellOf(b); if (c) { c.h.load[c.s > 0 ? 0 : 1] += LOAD[b.kind]; if (end && c.s === c.h.stable) S[c.h.a].cell += PTS.cell; }
       if (end) for (const a of ['red', 'blue']) { const q = GARDEN[a]; if (b.y < 4 && b.x + b.r > q.x0 && b.x - b.r < q.x1 && b.z + b.r > q.z0 && b.z - b.r < q.z1) S[a].garden += PTS.garden; }
     }
@@ -353,10 +353,10 @@ class Sim {
   }
   hiveStep(h, dt) {
     let l = 0;
-    for (const b of this.balls) if (b.st === 'free' && b.y > 28) { const c = this.cellOf(b); if (c && c.h === h) l += c.s * LOAD[b.kind];
+    for (const b of this.balls) if (b.st === 'free' && b.y > 28 && !b.thru) { const c = this.cellOf(b); if (c && c.h === h) l += c.s * LOAD[b.kind];
       if (b.sure && c && c.h === h && c.s === h.stable && !h.go && c.p < CELL.top - 1.5) { const k = Math.exp(-14 * dt); b.vx *= k; b.vz *= k; if (b.vy > 0) b.vy = 0; } }   // a 100% shot settles instead of bouncing back out
     const up = l * h.stable;   // grams in the raised cell, less anything in the lowered one
-    if (!h.go && up >= TIP_LOAD) { h.go = up; h.dir = -h.stable; for (const b of this.balls) b.sure = false; }
+    if (!h.go && up >= TIP_LOAD) { h.go = up; h.dir = -h.stable; for (const b of this.balls) b.sure = b.fly = false; }
     if (h.go) { // tipping: barely enough weight rolls it over slowly, every extra ball speeds it up, and it gathers pace past level
       h.go = Math.max(h.go, up); const past = clamp(0.5 + h.th * h.dir / (Math.PI / 3), 0, 1), want = h.dir * TIP.slow * (1 + (h.go - TIP_LOAD) / LOAD.pollen * TIP.per) * (0.75 + 0.6 * past);
       h.w += (want - h.w) * Math.min(1, 5 * dt);
@@ -387,9 +387,9 @@ class Sim {
       b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     }
     for (let i = 0; i < n; i++) {
-      const a = B[i]; if (a.st !== 'free') continue;
+      const a = B[i]; if (a.st !== 'free' || a.thru || a.fly) continue;
       for (let j = i + 1; j < n; j++) {
-        const b = B[j]; if (b.st !== 'free') continue;
+        const b = B[j]; if (b.st !== 'free' || b.thru || b.fly) continue;
         const dx = b.x - a.x, m = a.r + b.r; if (dx > m || dx < -m) continue;
         const dz = b.z - a.z; if (dz > m || dz < -m) continue;
         const dy = b.y - a.y, d2 = dx * dx + dy * dy + dz * dz; if (d2 >= m * m || d2 < 1e-6) continue;
@@ -414,7 +414,9 @@ class Sim {
   }
   ballWorld(b, dt) {
     // hives and frame
-    if (b.y > 22 && Math.abs(b.z) < 26 && Math.abs(b.x) < 28) for (const h of this.hives) {
+    if (b.fly && b.vy < 0) { const c = b.y > 28 ? this.cellOf(b) : null; if (c ? c.p < CELL.top - 3 : b.y < PIVOT_Y + 8) b.fly = false; }   // a 100% shot does not bump into other balls until it is inside
+    if (b.thru && b.vy < 0) { const c = b.y > 28 ? this.cellOf(b) : null; if (c && c.s === c.h.stable && c.p < CELL.top - 3 || b.y < PIVOT_Y + 8) b.thru = false; }   // a shoot-from-anywhere ball is solid again once it is in the cell, or has missed it
+    if (!b.thru && b.y > 22 && Math.abs(b.z) < 26 && Math.abs(b.x) < 28) for (const h of this.hives) {
       const dx = b.x - h.x; if (Math.abs(dx) > CELL.w + b.r) continue;
       const c = Math.cos(h.th), s = Math.sin(h.th); let dy = b.y - PIVOT_Y;
       let L = [dx, -b.z * s + dy * c, b.z * c + dy * s];
@@ -430,7 +432,7 @@ class Sim {
         dy = b.y - PIVOT_Y; L = [b.x - h.x, -b.z * s + dy * c, b.z * c + dy * s];
       }
     }
-    if (Math.abs(b.x) < 30 && Math.abs(b.z) < 23) for (const [p, q, r] of LEGS) {
+    if (!b.thru && Math.abs(b.x) < 30 && Math.abs(b.z) < 23) for (const [p, q, r] of LEGS) {
       const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], t = clamp(((b.x - p[0]) * ux + (b.y - p[1]) * uy + (b.z - p[2]) * uz) / (ux * ux + uy * uy + uz * uz), 0, 1);
       const dx = b.x - p[0] - ux * t, dy = b.y - p[1] - uy * t, dz = b.z - p[2] - uz * t, d = Math.hypot(dx, dy, dz), m = r + b.r;
       if (d < m && d > 1e-5) { this.hit(b, dx / d, dy / d, dz / d, m - d, 0.4, 0.2); }
@@ -540,7 +542,22 @@ class Sim {
     r.wall = clamp(r.wall + (up ? 3.5 : -5) * dt, 0, 1); if (c.block && !r.status) r.status = up ? 'Ball blocker up' : near ? 'Blocker stays folded near the hives' : fl ? 'Blocker stays folded near flowers' : '';
   }
   takes(r, b) { return b.kind === 'pollen' ? r.s.takes !== 'nectar' : b.col === r.a ? r.s.takes !== 'pollen' : r.s.opp; }
-  aim(r, k = 0) { // launch solution for the upward-facing cell of this robot's hive. k: 1 is the nectar turret of a dual turret robot
+  aim(r, k = 0) { const q = this.aimReal(r, k); return q.ok || !r.s.any || this.tipping(this.hives.find(h => h.a === r.a)) ? q : this.aimAny(r, k); }
+  // ---- shoot from anywhere, just for fun ---- where no real shot works, a high lob that passes through the hive on its way and drops in from above
+  lob(r, t = 0) {
+    const h = this.hives.find(h => h.a === r.a), s = h.stable, P = this.from(r, t), X = h.x - P[0], Z = s * (18.6 * C30 - 4.1 * S30) - P[2], ty = PIVOT_Y + 18.6 * S30 + 4.1 * C30, up = Math.sqrt(2 * G * (ty + 26 + 0.3 * Math.hypot(X, Z) - P[1])) * 1.03, dt = 1 / 240; let hx = X, hz = Z;
+    for (let n = 0; n < 5; n++) {
+      let x = 0, y = P[1], z = 0, vx = hx + r.vx, vy = up, vz = hz + r.vz, i = 0;
+      for (; i < 960 && (vy > 0 || y > ty); i++) { const d = DRAG * Math.hypot(vx, vy, vz); vx -= d * vx * dt; vz -= d * vz * dt; vy -= (G + d * vy) * dt; x += vx * dt; y += vy * dt; z += vz * dt; }
+      hx += (X - x) / (i * dt); hz += (Z - z) / (i * dt);
+    }
+    const c = Math.hypot(hx, hz); return { dir: Math.atan2(hz, hx), th: Math.atan2(up, c), v: Math.hypot(up, c), d: Math.hypot(X, Z), s };
+  }
+  aimAny(r, k) {
+    const q = { ok: true, any: true, ...this.lob(r, k) }, S = r.s; if (S.fixed) { const h = this.hives.find(h => h.a === r.a); q.h = Math.hypot(h.x - r.x, q.s * 14 - r.z) < S.back + 10 ? r.h : wrap(q.dir - (S.face < 0 ? Math.PI : 0)); }   // right under the cell any heading will do
+    return q;
+  }
+  aimReal(r, k = 0) { // launch solution for the upward-facing cell of this robot's hive. k: 1 is the nectar turret of a dual turret robot
     const h = this.hives.find(h => h.a === r.a), s = h.stable;
     if (this.tipping(h)) return { why: 'Hive is moving, holding fire' };
     if (r.s.fixed) return this.aimFixed(r, h, s);
@@ -602,8 +619,8 @@ class Sim {
   }
   nextBall(r, t = 0) { let i = r.s.two && !t ? r.held.findIndex(b => b.kind === 'pollen') : r.held.findIndex(b => b.kind === 'nectar' && b.col !== r.a); if (i < 0) i = Math.max(0, r.held.findIndex(b => b.kind === 'nectar')); return i; }   // nectar first (the other side's, then our own), pollen last
   shoot(r, dir, th, v, t = 0) { // t: which turret of a dual turret robot fires
-    const i = this.nextBall(r, t);
-    if (this.sureShot(r)) { // 100%: only launch what will land
+    const i = this.nextBall(r, t), sol = t ? r.sol2 : r.sol, thru = !!(sol && sol.ok && sol.any);
+    if (thru) ({ dir, th, v } = this.lob(r, t)); else if (this.sureShot(r)) { // 100%: only launch what will land
       const q = this.perfect(r, r.held[i], dir, th, v, t); if (!q) { r.status = 'Holding for a sure shot'; if (t) r.cool2 = 0.08; else r.cool = 0.08; return; } ({ dir, th, v } = q);
     }
     const b = r.held.splice(i, 1)[0]; b.sure = this.sureShot(r); const acc = Math.hypot(r.vx, r.vz) >= ROLL ? r.s.accm : r.s.acc, q = r.ai ? drive(r)[1] : r.hum && acc >= 1 ? 0 : 0.007;   // 100% means no wobble at all
@@ -613,18 +630,18 @@ class Sim {
     }
     dir += this.gauss() * q; v *= 1 + this.gauss() * q; th += this.gauss() * q * 0.5;
     const c = Math.cos(th) * v, k = r.s.fixed ? r.s.face * r.s.back : 0, l = r.s.off[t];
-    Object.assign(b, { st: 'free', x: r.x + Math.cos(r.h) * k - Math.sin(r.h) * l, y: r.s.ly, z: r.z + Math.sin(r.h) * k + Math.cos(r.h) * l, vx: Math.cos(dir) * c + r.vx, vz: Math.sin(dir) * c + r.vz, vy: Math.sin(th) * v, ig: r.id, igT: 0.3, last: r.a, blk: -1, aimed: true });   // aimed: still flying straight from a robot. Nectar that bounces or tips into a flower is nobody's foul
-    const wait = r.ai ? Math.max(1 / r.s.rate, drive(r)[2]) : 1 / r.s.rate; if (t) r.cool2 = wait; else r.cool = wait; if (r.s.two) { if (t) r.cool = Math.max(r.cool, 0.13); else r.cool2 = Math.max(r.cool2 || 0, 0.13); }   // two turrets take turns, so their balls do not meet in the air
+    Object.assign(b, { st: 'free', x: r.x + Math.cos(r.h) * k - Math.sin(r.h) * l, y: r.s.ly, z: r.z + Math.sin(r.h) * k + Math.cos(r.h) * l, vx: Math.cos(dir) * c + r.vx, vz: Math.sin(dir) * c + r.vz, vy: Math.sin(th) * v, ig: r.id, igT: 0.3, last: r.a, blk: -1, aimed: true, thru, fly: b.sure });   // aimed: still flying straight from a robot. Nectar that bounces or tips into a flower is nobody's foul
+    const wait = 1 / (r.s.rate * (r.ai ? drive(r)[2] : 1)), late = c => c > -0.009 ? c : 0, gap = Math.min(0.13, wait / 2); if (t) r.cool2 = wait + late(r.cool2); else r.cool = wait + late(r.cool); if (r.s.two) { if (t) r.cool = Math.max(r.cool, gap); else r.cool2 = Math.max(r.cool2 || 0, gap); }   // two turrets take turns, so their balls do not meet in the air
     r.shots++; r.kick = 1; this.ev('shot', { id: r.id });
   }
   shotLine(r, t = 0) { // t: which turret. where a perfect shot would go right now: points along the way, and whether it ends in this robot's raised cell. Changes nothing in the match
     const S = r.s, next = S.two ? r.held.find(b => b.kind === (t ? 'nectar' : 'pollen')) : r.held.find(b => b.kind === 'nectar') || r.held[0]; if (!next) return null; const auto = r.ai || this.selfRun(r) || r.o.autoAim, q = S.fixed || auto ? this.aim(r, t) : null; if (!S.fixed && auto && !q.ok) return null;
-    const dir = r.h + (S.fixed ? S.face < 0 ? Math.PI : 0 : t ? r.tur2 || 0 : r.tur), th = q && q.ok ? q.th : S.fixed ? S.th : 1.13, v = q && q.ok ? q.v : S.fixed ? S.v : r.power, k = S.fixed ? S.face * S.back : 0, l = S.off[t], h = Math.cos(th) * v, dt = 1 / 240;
+    const any = !!(q && q.any), dir = any ? q.dir : r.h + (S.fixed ? S.face < 0 ? Math.PI : 0 : t ? r.tur2 || 0 : r.tur), th = q && q.ok ? q.th : S.fixed ? S.th : 1.13, v = q && q.ok ? q.v : S.fixed ? S.v : r.power, k = S.fixed ? S.face * S.back : 0, l = S.off[t], h = Math.cos(th) * v, dt = 1 / 240;
     const b = { x: r.x + Math.cos(r.h) * k - Math.sin(r.h) * l, y: S.ly, z: r.z + Math.sin(r.h) * k + Math.cos(r.h) * l, r: next.r, kind: next.kind, st: 'free' }, pts = [[b.x, b.y, b.z]]; let vx = Math.cos(dir) * h + r.vx, vy = Math.sin(th) * v, vz = Math.sin(dir) * h + r.vz, gone = 0, hit = false;
     for (let i = 0; i < 720; i++) {
       const d = DRAG * Math.hypot(vx, vy, vz); vx -= d * vx * dt; vz -= d * vz * dt; vy -= (G + d * vy) * dt; b.x += vx * dt; b.y += vy * dt; b.z += vz * dt; gone += Math.hypot(vx, vy, vz) * dt;
-      const c = b.y > 28 ? this.cellOf(b) : null; if (c) { hit = c.h.a === r.a && c.s === c.h.stable; break; }
-      if (b.y <= b.r || this.touchesHive(b)) break; if (gone >= 3.5) { gone = 0; pts.push([b.x, b.y, b.z]); }
+      const c = b.y > 28 && (!any || vy < 0) ? this.cellOf(b) : null; if (c) { hit = c.h.a === r.a && c.s === c.h.stable; break; }
+      if (b.y <= b.r || !any && this.touchesHive(b)) break; if (gone >= 3.5) { gone = 0; pts.push([b.x, b.y, b.z]); }
     }
     pts.push([b.x, Math.max(b.y, b.r), b.z]); return { pts, hit };
   }
@@ -719,7 +736,7 @@ class Sim {
     const nibF = !spec.mech && spec.takes !== 'nectar' && it > 0 && !place && r.held.length < spec.hop ? this.flowers.find(f => { const b = f.stack[0], L = this.flowerLocal(r, f), q = intakeAt(spec, L.f, L.l); return b && !mine(f) && b.kind === 'pollen' && b.y - b.ty < 1.5 && q.d > q.H && q.d < q.H + NIB.reach && Math.abs(q.w) < Math.min(NIB.side, q.iw); }) : null;
     r.nib = nibF ? (r.nib || 0) + dt : Math.max(0, (r.nib || 0) - dt * 2);
     if (nibF) { if (!r.status) r.status = 'Intake pulling pollen, slow without a flower mech'; if (r.nib >= NIB.time) { const b = nibF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(nibF); r.nib = 0; r.grab = 0.14; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); } }
-    r.arm = clamp(r.arm + (armF ? 3.2 : -3.2) * dt, 0, 1); r.pull = Math.max(0, (r.pull || 0) - 3.5 * dt);
+    r.arm = clamp(r.arm + (armF ? 5.6 : -5.6) * dt, 0, 1); r.pull = Math.max(0, (r.pull || 0) - 6.1 * dt);
     if (armF && !r.status) { const L = this.flowerLocal(r, armF); r.status = L.f < spec.hl + ARM.reach && Math.abs(L.l) < ARM.side ? 'Flower arm pulling pollen' : 'Flower arm down, drive into the flower'; }
     if (it > 0 && !place && r.held.length < spec.hop && r.grab <= 0) {
       for (const b of this.balls) {
@@ -729,7 +746,7 @@ class Sim {
       }
       if (r.grab <= 0 && armF && r.arm >= 1) { // the arm is hooked behind the bottom pollen: drag it into the intake
         const L = this.flowerLocal(r, armF), b = armF.stack[0];
-        if (b && r.held.length < spec.hop && b.y - b.ty < 1.5 && L.f > spec.hl - 0.75 && L.f < spec.hl + ARM.reach && Math.abs(L.l) < ARM.side) { armF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(armF); r.grab = 0.35; r.pull = 1; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); }
+        if (b && r.held.length < spec.hop && b.y - b.ty < 1.5 && L.f > spec.hl - 0.75 && L.f < spec.hl + ARM.reach && Math.abs(L.l) < ARM.side) { armF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(armF); r.grab = 0.195; r.pull = 1; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); }
       }
     } else if (it < 0 && r.held.length && r.grab <= 0) {
       const b = r.held.pop(), k = spec.hl + b.r + 0.6; r.grab = 0.22;
