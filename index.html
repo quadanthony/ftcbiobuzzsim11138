@@ -22,11 +22,11 @@ button,select{font:inherit;color:inherit}
 .pan{color:#fff;display:flex;align-items:center;justify-content:space-evenly;padding:0 .6cqw}#rp{background:#a3141c}#bp{background:#0d5597;flex-direction:row-reverse}
 .tms{background:#fff;color:#111;display:grid;grid-template-rows:1fr 1fr;font-size:2cqw;font-variant-numeric:tabular-nums}.tms span{display:grid;place-items:center}.tms span+span{border-top:.2cqw solid #ccc}
 .sc{color:#fff;display:grid;grid-template-rows:auto 1fr;justify-items:center;padding:.7cqw 0 0}.sc small{font-size:1.6cqw}.sc b{font-size:4.8cqw;line-height:1.1;font-variant-numeric:tabular-nums}#rs{background:#e2202b}#bs{background:#1a75bc}
-#ck{background:#fff;color:#111;display:grid;justify-items:center;align-content:center;margin-top:-1.2cqw}#ckico{line-height:0}#clk{font-size:4.2cqw;line-height:1.15;font-variant-numeric:tabular-nums}
+#ck{background:#fff;color:#111;display:grid;justify-items:center;align-content:center;gap:.2cqw}#ckico{line-height:0}#clk{font-size:4.2cqw;line-height:1.15;font-variant-numeric:tabular-nums}
 .tips{display:flex;align-items:center;gap:.5cqw;font-size:2cqw}.tips b{background:#fff;color:#111;min-width:3.6cqw;text-align:center;line-height:1.35}.tips span{min-width:2.4cqw}
 .lk{display:grid;justify-items:center;font-size:2cqw;line-height:1.15;background:#fff3;padding:.5cqw .4cqw}
 .mx{display:grid;grid-template-columns:repeat(3,2.7cqw);grid-auto-rows:2.9cqw;font-size:2cqw}.mx i{font-style:normal;display:grid;place-items:center}.mx b{background:#fff;color:#111;display:grid;place-items:center}
-@media(max-width:820px){#bar{bottom:auto;top:0}.pan{display:none!important}#bug{grid-template-columns:19fr 21fr 20fr 21fr 19fr;height:18cqw}#ck{margin-top:0}#strip{height:6cqw;font-size:3cqw}#strip b{font-size:3.6cqw}#strip b i{display:none}.sc{align-content:start;grid-template-rows:auto auto auto}.sc small,.sc b{line-height:1!important}.sc .own:not([hidden]){order:1;font-size:3.4cqw;line-height:1;display:flex;align-items:center;gap:.5cqw}#bug .own svg{width:3.6cqw;height:3.6cqw}.tms{font-size:4.2cqw}.sc small{font-size:3cqw}.sc b{font-size:9cqw}#clk{font-size:8cqw}#bug svg{width:4.500cqw;height:4.500cqw}}
+@media(max-width:820px){#bar{bottom:auto;top:0}.pan{display:none!important}#bug{grid-template-columns:19fr 21fr 20fr 21fr 19fr;height:18cqw}#strip{height:6cqw;font-size:3cqw}#strip b{font-size:3.6cqw}#strip b i{display:none}.sc{align-content:start;grid-template-rows:auto auto auto}.sc small,.sc b{line-height:1!important}.sc .own:not([hidden]){order:1;font-size:3.4cqw;line-height:1;display:flex;align-items:center;gap:.5cqw}#bug .own svg{width:3.6cqw;height:3.6cqw}.tms{font-size:4.2cqw}.sc small{font-size:3cqw}.sc b{font-size:9cqw}#clk{font-size:8cqw}#bug svg{width:4.500cqw;height:4.500cqw}}
 #pts{position:fixed;left:16px;top:16px;width:262px;max-height:calc(100% - var(--bug) - 242px);overflow:auto;background:#fffaf0ee;border-radius:12px;padding:8px 14px 10px;font-size:15px}
 .ways h2{font-size:16px;font-weight:900;margin:7px 0 1px}.ways div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #17150f2e;padding:2px 0}.ways b{font-variant-numeric:tabular-nums;white-space:nowrap}
 #deck{position:fixed;left:16px;bottom:calc(var(--bug) + 12px);background:var(--ink);color:var(--paper);border-radius:12px;padding:10px 14px;width:270px;pointer-events:none}
@@ -149,10 +149,11 @@ fieldset:disabled .seg{opacity:.45}
  <button type="button" class="go big" id="hmulti"><b>Multiplayer</b><span>Play a match online with friends</span></button>
  <button type="button" class="go big" id="htour"><b>Tournament</b><span>Up to 40 teams online: qualifications, a leaderboard, alliance picking and playoffs</span></button>
  <!-- change this time with every update; it is shown in each player's own time zone -->
- <p id="ver">Last updated <time datetime="2026-12-25T00:22Z">Dec 24, 2026, 4:22 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-25T00:45Z">Dec 24, 2026, 4:45 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-24T16:45-08:00", "Straight black bar", "The timer box in the scorebug is shorter, so the black bar runs all the way across."],
 ["2026-12-24T16:22-08:00", "Scorebug like the real one", "For the last minute the nectar lock turns into a flower, with the flowers each alliance owns, like at real events. The autoscorer can now stop when the hive has enough balls to tip. A 100% shooter no longer holds your shots when the hive is almost full."],
 ["2026-12-24T16:06-08:00", "Fouls matter more", "Pinning a robot for 3 seconds is now a major foul, with a countdown. Every foul gets a big card and a whistle, and the results list them. The scorebug shows who owns each flower. Your robot no longer drops nectar in a flower too early, and loose nectar that falls in is not a foul. A shooter at 100% accuracy now never misses."],
 ["2026-12-24T15:26-08:00", "Online accuracy is now 97%", "In multiplayer and tournaments, every player’s shooter makes 97% of shots standing still, up from 95%. On the move is still 90%."],
