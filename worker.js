@@ -1,11 +1,13 @@
-/* Runs on Cloudflare. It keeps the World record lists, one for the same robot (list "same") and one for any settings (list "any"); every other address is just the game's files.
+/* Runs on Cloudflare. It counts who is playing right now and keeps the World record lists, one for the same robot (list "same") and one for any settings (list "any"); every other address is just the game's files.
    GET  /api/records?list=LIST&who=ID          the top 20, plus where this player is
    POST /api/records/start  {list, who}            a match begins: gives back a one-time ticket
-   POST /api/records/finish {list, ticket, name, team, score}   a match ended: keeps this player's best score */
+   POST /api/records/finish {list, ticket, name, team, score}   a match ended: keeps this player's best score
+   POST /api/online {who, bye}                     an open game checks in once a minute: gives back how many are open */
 import { DurableObject } from 'cloudflare:workers';
 
 const SHORTEST = 155000;          // a full match lasts about 162 seconds, so a score that comes sooner is not real
 const LONGEST = 2 * 3600 * 1000;  // tickets stop working after two hours
+const AWAY = 130000;              // a game that has not checked in for this long is closed
 const LISTS = { same: { name: 'solo-1', most: 1500 }, any: { name: 'any-1', most: 30000 } };   // most: far above what a perfect driver can score. A new name starts an empty list
 const ID = /^[\w-]{16,64}$/;
 // Nicknames are public: letters, numbers and a few signs only, and the worst words are turned away. It can't catch everything.
@@ -17,6 +19,12 @@ export class Records extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS best (who TEXT PRIMARY KEY, name TEXT NOT NULL, team TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS tickets (who TEXT PRIMARY KEY, ticket TEXT NOT NULL, at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS online (who TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID');
+  }
+  here(who, bye, now = Date.now()) {
+    this.sql.exec('DELETE FROM online WHERE at < ?', now - AWAY);
+    if (bye) this.sql.exec('DELETE FROM online WHERE who = ?', who); else this.sql.exec('INSERT OR REPLACE INTO online (who, at) VALUES (?, ?)', who, now);
+    return { n: this.sql.exec('SELECT COUNT(*) AS n FROM online').toArray()[0].n };
   }
   list(who) {
     const top = this.sql.exec('SELECT who, name, team, score, at FROM best ORDER BY score DESC, at ASC LIMIT 20').toArray().map(r => ({ name: r.name, team: r.team, score: r.score, at: r.at, me: r.who === who }));   // "who" itself is never sent out
@@ -49,6 +57,7 @@ export default {
     if (request.method !== 'POST') return reply({ error: 'Not found' }, 404);
     if (request.headers.get('origin') !== url.origin) return reply({ error: 'Play on the website' }, 403);
     let q; try { const text = await request.text(); if (text.length > 500) throw 0; q = JSON.parse(text) || {}; } catch (e) { return reply({ error: 'Bad request' }, 400); }
+    if (url.pathname === '/api/online') return ID.test(q.who) ? reply(await env.RECORDS.getByName('online').here(q.who, !!q.bye)) : reply({ error: 'Bad request' }, 400);
     const L = pick(q.list), list = book(L);
     if (url.pathname === '/api/records/start') return ID.test(q.who) ? reply(await list.start(q.who)) : reply({ error: 'Bad request' }, 400);
     if (url.pathname === '/api/records/finish') {

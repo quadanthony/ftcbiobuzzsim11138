@@ -105,7 +105,7 @@ tr.t td{font-weight:900;font-size:26px;border:0}
 fieldset:disabled .seg{opacity:.45}
 #startmap{display:block;width:100%;touch-action:none;cursor:grab;border-radius:8px}#sreset:disabled{opacity:.45}
 .stack{display:flex;flex-direction:column;gap:14px}.forMp .solo,.forRec .norec{display:none}.stack[hidden]{display:none}
-.big{display:grid;gap:4px;padding:20px 20px 18px;text-align:left;line-height:1.05}.big b{font-size:36px}.big span{font-weight:500;font-size:18px;color:var(--paper)}#home{justify-content:safe center;gap:16px}#home h1{font-size:clamp(46px,9vw,68px)}#home p{font-size:20px;margin-bottom:10px}#home #by{font-weight:800}#ver{font-size:16px;margin:4px 0 0}#log{font-size:16px}#log summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}#log summary::before{content:"▶";font-size:13px}#log[open] summary::before{content:"▼"}#log summary::-webkit-details-marker{display:none}#log ol{list-style:none;margin:0;padding:0 14px 0 0;max-height:min(46vh,440px);overflow-y:auto;overscroll-behavior:contain}#log li{display:grid;gap:2px;padding:12px 0;border-top:2px solid rgba(24,23,16,.18);line-height:1.35}#log li b{font-size:19px}#log li time{font-size:15px}
+.big{display:grid;gap:4px;padding:20px 20px 18px;text-align:left;line-height:1.05}.big b{font-size:36px}.big span{font-weight:500;font-size:18px;color:var(--paper)}#home{justify-content:safe center;gap:16px}#home h1{font-size:clamp(46px,9vw,68px)}#home p{font-size:20px;margin-bottom:10px}#home #online:not([hidden]){display:flex;align-items:center;gap:9px;font-weight:700;margin:-8px 0 4px}#online i{width:12px;height:12px;border-radius:50%;background:#1f7a34}#home #by{font-weight:800}#ver{font-size:16px;margin:4px 0 0}#log{font-size:16px}#log summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}#log summary::before{content:"▶";font-size:13px}#log[open] summary::before{content:"▼"}#log summary::-webkit-details-marker{display:none}#log ol{list-style:none;margin:0;padding:0 14px 0 0;max-height:min(46vh,440px);overflow-y:auto;overscroll-behavior:contain}#log li{display:grid;gap:2px;padding:12px 0;border-top:2px solid rgba(24,23,16,.18);line-height:1.35}#log li b{font-size:19px}#log li time{font-size:15px}
 #mpin{text-transform:uppercase}.codebox{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;background:var(--ink);color:var(--paper);border-radius:12px;padding:12px 16px}.codebox span{grid-column:1/-1}.codebox strong{font-size:52px;font-weight:900;line-height:1;color:var(--honey);user-select:text;-webkit-user-select:text}.codebox .go.alt{background:#fff2;color:var(--paper);padding:0 14px}
 #mpseats{display:grid;grid-template-columns:1fr 1fr;gap:8px}#mpseats button{border:3px solid #0000;border-radius:12px;color:#fff;padding:9px 12px;display:grid;text-align:left;min-height:92px;align-content:start;cursor:pointer}#mpseats .red{background:var(--red)}#mpseats .blue{background:var(--blue)}#mpseats span{font-size:21px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}#mpseats small{font-size:14.5px}#mpseats button:disabled{cursor:default}#mpseats .mine{border-color:var(--ink)}
 #mpseats .red{grid-column:1}#mpseats .blue{grid-column:2}#mpseats button:nth-child(odd){grid-row:1}#mpseats button:nth-child(even){grid-row:2}#mpnote:empty{display:none}
@@ -170,16 +170,18 @@ fieldset:disabled .seg{opacity:.45}
 <main class="sheet" id="home">
  <h1>Biobuzz robot simulator</h1>
  <p>Drive a robot through a full 2026–27 FTC BIOBUZZ match.</p>
+ <p id="online" hidden><i></i><span id="onlinen"></span></p>
  <button type="button" class="go big" id="hsolo"><b>Singleplayer</b><span>Matches against computer robots, timed practice, or free practice</span></button>
  <button type="button" class="go big" id="hrec"><b>World record</b><span>Solo. Get the highest score, with the same robot as everyone or any settings you want</span></button>
  <button type="button" class="go big" id="hmulti"><b>Multiplayer</b><span>Play a match online with friends</span></button>
  <button type="button" class="go big" id="htour"><b>Tournament</b><span>Up to 40 teams online: qualifications, a leaderboard, alliance picking and playoffs</span></button>
  <!-- change this time with every update; it is shown in each player's own time zone -->
  <p id="by">Made by AH from FTC Team 11138</p>
- <p id="ver">Last updated <time datetime="2026-12-25T08:18Z">Dec 25, 2026, 12:18 AM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-25T08:34Z">Dec 25, 2026, 12:34 AM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-25T00:34-08:00", "Players online", "The home page now shows how many people have the game open right now."],
 ["2026-12-25T00:18-08:00", "Label the parts, fixed", "New Paint brush for labeling parts of an uploaded robot, even when the CAD has parts stuck together. A tap no longer grabs almost the whole robot, uploaded robots look sharper, and Test it says what will move."],
 ["2026-12-25T00:08-08:00", "Turrets and intakes that fit", "With a turret, the StarterBot, 11138 V1 and Intake Monster get a flat deck, so the turret stands on top. Double and quad intakes are now sized for the StarterBot and 11138 V1, and Intake Monster shows the intakes you pick. Shooter accuracy can be changed again with legal settings in singleplayer."],
 ["2026-12-24T22:53-08:00", "Men and women", "The crowd, drivers and referees are now a mix of men and women, with new faces and hairstyles."],
@@ -433,5 +435,5 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=55"></script><script src="net.js?v=55"></script><script src="tour.js?v=55"></script><script src="online.js?v=55"></script><script src="cad.js?v=55"></script><script src="bot11138.js?v=55"></script><script src="bot3954.js?v=55"></script><script src="teams.js?v=55"></script><script src="view.js?v=55"></script>
+<script src="sim.js?v=56"></script><script src="net.js?v=56"></script><script src="tour.js?v=56"></script><script src="online.js?v=56"></script><script src="cad.js?v=56"></script><script src="bot11138.js?v=56"></script><script src="bot3954.js?v=56"></script><script src="teams.js?v=56"></script><script src="view.js?v=56"></script>
 </body></html>
