@@ -2,7 +2,7 @@
    GET  /api/records?list=LIST&who=ID          the top 20, plus where this player is
    POST /api/records/start  {list, who}            a match begins: gives back a one-time ticket
    POST /api/records/finish {list, ticket, name, team, score}   a match ended: keeps this player's best score
-   POST /api/online {who, bye}                     an open game checks in once a minute: gives back how many are open, and for someone signed in, how many new messages
+   POST /api/online {who, bye}                     an open game checks in once a minute: gives back how many are open, how many players there ever were, and for someone signed in, how many new messages
    POST /api/people/...                            accounts, who is online and messages: see People below */
 import { DurableObject } from 'cloudflare:workers';
 
@@ -21,11 +21,13 @@ export class Records extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS best (who TEXT PRIMARY KEY, name TEXT NOT NULL, team TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS tickets (who TEXT PRIMARY KEY, ticket TEXT NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS online (who TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ever (who TEXT PRIMARY KEY) WITHOUT ROWID'); this.sql.exec('CREATE TABLE IF NOT EXISTS total (k TEXT PRIMARY KEY, n INTEGER NOT NULL)');   // everyone who ever played, and how many that is, so nobody has to count them each time
   }
   here(who, bye, now = Date.now()) {
     this.sql.exec('DELETE FROM online WHERE at < ?', now - AWAY);
     if (bye) this.sql.exec('DELETE FROM online WHERE who = ?', who); else this.sql.exec('INSERT OR REPLACE INTO online (who, at) VALUES (?, ?)', who, now);
-    return { n: this.sql.exec('SELECT COUNT(*) AS n FROM online').toArray()[0].n };
+    if (!bye && !this.sql.exec('SELECT 1 AS y FROM ever WHERE who = ?', who).toArray().length) { this.sql.exec('INSERT INTO ever (who) VALUES (?)', who); this.sql.exec("INSERT INTO total (k, n) VALUES ('players', 1) ON CONFLICT (k) DO UPDATE SET n = n + 1"); }
+    const t = this.sql.exec("SELECT n FROM total WHERE k = 'players'").toArray()[0]; return { n: this.sql.exec('SELECT COUNT(*) AS n FROM online').toArray()[0].n, all: t ? t.n : 0 };
   }
   list(who) {
     const top = this.sql.exec('SELECT who, name, team, score, at FROM best ORDER BY score DESC, at ASC LIMIT 20').toArray().map(r => ({ name: r.name, team: r.team, score: r.score, at: r.at, me: r.who === who }));   // "who" itself is never sent out

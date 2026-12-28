@@ -187,10 +187,12 @@ fieldset:disabled .seg{opacity:.45}
  <!-- change this time with every update; it is shown in each player's own time zone -->
  <button type="button" class="go alt" id="padfix0" hidden>Reset controller</button>
  <p id="by">Made by AH from FTC Team 11138</p>
- <p id="ver">Last updated <time datetime="2026-12-28T06:14Z">Dec 27, 2026, 10:14 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-28T06:20Z">Dec 27, 2026, 10:20 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-27T22:20-08:00", "Total player count", "The home page now shows how many players there have been in total, next to how many are online. It starts counting from this update."],
+["2026-12-27T22:16-08:00", "Starting pollen in free practice", "Free practice now has the starting pollen of the 3 missing robots in the loading zones, like timed practice."],
 ["2026-12-27T22:14-08:00", "Popups and invites", "When you are signed in, a small popup shows new messages and friend requests, even during a match. Tap it to answer. The pause menu and the online lobby have a Messages button. A small popup also tells you about a new update during a match. You can invite friends and online players to a match or tournament from the lobby, and answer in the new Invites tab."],
 ["2026-12-27T22:06-08:00", "Autoshooter in the pause menu", "The Autoshooter setting moved out of Adjust this robot, and you can change it from the pause menu, online too. Online players can ask the host to restart, and the host can restart the match in place. Robots that shoot out of their back, like the 11138 V1, get a bot camera that looks at the field; press V to turn it around. Singleplayer results no longer show a match number."],
 ["2026-12-27T22:01-08:00", "Opponents’ starting pollen is easier to see", "In timed practice and World record, the 8 pollen from the missing opponents now sit in one row in their loading zone. Before, half of them were hidden behind the others."],
@@ -486,6 +488,6 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=60"></script><script src="net.js?v=60"></script><script src="tour.js?v=60"></script><script src="online.js?v=60"></script><script src="cad.js?v=60"></script><script src="bot11138.js?v=60"></script><script src="bot3954.js?v=60"></script><script src="teams.js?v=60"></script><script src="social.js?v=60"></script>
-<script src="view.js?v=60"></script>
+<script src="sim.js?v=61"></script><script src="net.js?v=61"></script><script src="tour.js?v=61"></script><script src="online.js?v=61"></script><script src="cad.js?v=61"></script><script src="bot11138.js?v=61"></script><script src="bot3954.js?v=61"></script><script src="teams.js?v=61"></script><script src="social.js?v=61"></script>
+<script src="view.js?v=61"></script>
 </body></html>

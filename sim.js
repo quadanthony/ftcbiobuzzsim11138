@@ -183,7 +183,7 @@ class Sim {
     const P = [['red', 0, -20, 63.2, -Math.PI / 2], ['red', 1, -63.2, 2, 0], ['blue', 0, 20, -63.2, Math.PI / 2], ['blue', 1, 63.2, -2, Math.PI]];
     const gone = [];
     for (const [a, i, x, z, h] of P) {
-      if ((this.o.mode === 'practice' || this.o.solo) && (a !== this.o.alliance || i)) { if (this.o.mode !== 'practice') gone.push(a); continue; }
+      if ((this.o.mode === 'practice' || this.o.solo) && (a !== this.o.alliance || i)) { gone.push(a); continue; }
       // seats: an online match has up to four drivers, in the order red 1, red 2, blue 1, blue 2. Each brings a robot and settings; null is a computer robot, false is left empty.
       const n = (a === 'red' ? 0 : 2) + i, seat = this.o.seats ? this.o.seats[n] : null; if (seat === false) { gone.push(a); continue; }
       const me = this.o.seats ? n === this.o.mine : a === this.o.alliance && i === 0, hum = this.o.seats ? !!seat : me, own = seat ? { ...SEAT, ...seat } : this.o, kind = hum ? own.bot : cpuBot(this.o, n), boss = !hum && this.o.level > 3 && (!!this.o.seats || a !== this.o.alliance), s = makeSpec(kind, hum ? own.params : cpuParams(kind, boss)), away = s.fixed && s.face < 0;
