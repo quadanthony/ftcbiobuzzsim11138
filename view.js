@@ -621,6 +621,7 @@ function draw(dt) {
   else if (view.mode === 'driver' || view.mode === 'red' || view.mode === 'blue') { P.set(sd * (narrow ? 215 : 132), narrow ? 150 : 80, 0); L.set(sd * 6, 14, 0); fov = narrow ? 66 : 58; }
   else if (view.mode === 'crowd') { P.set(0, 52, 238); L.set(0, 23, 0); fov = clamp(Math.atan(0.4 / cam.aspect) * 360 / Math.PI, 34, 76); }   // a seat in the third row, over the heads in front
   else if (view.mode === 'top') { P.set(sd * 6, topFit().y, 0); L.set(0, 0, 0); fov = 52; }
+  else if (view.mode === 'free') { free.step(); P.copy(free.p); L.copy(free.dir()).multiplyScalar(60).add(P); fov = narrow ? 68 : 55; view.first = true; }
   else { const q = rear(r), hx = Math.cos(r.h) * q, hz = Math.sin(r.h) * q; P.set(r.x - hx * 46, 40, r.z - hz * 46); const far = 34 - Math.max(0, 62 - cfg.fov) * 1.5; /* zoomed in: look lower, so the robot stays above the scorebug */ L.set(r.x + hx * far, 17 - (34 - far) * 0.3, r.z + hz * far); fov = cfg.fov; k = 14; }
   const e = view.first ? 1 : 1 - Math.exp(-k * dt); cam.position.lerp(P, e); view.look.lerp(L, e); view.first = false; cam.lookAt(view.look);
   { const w = innerWidth, h = innerHeight, o = playing && !$('hud').hidden ? (innerWidth > 820 && innerHeight > 520 ? Math.round($('bar').offsetHeight * 0.42) : touch && narrow ? Math.round(clamp(246 - h * 0.31, 0, h * 0.1)) : 0) : 0;   // slide the field out from behind the scorebug, or up above the buttons on a phone
@@ -628,7 +629,8 @@ function draw(dt) {
     if (view.off !== ox + ':' + oy + ':' + w + ':' + h) { view.off = ox + ':' + oy + ':' + w + ':' + h; if (ox || oy) cam.setViewOffset(w, h, ox, oy, w, h); else cam.clearViewOffset(); } }
   if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   const close = p => playing && Math.hypot(p.position.x - cam.position.x, p.position.z - cam.position.z) < 48;   // the bot camera can back into someone standing by the wall
-  for (const a of ['red', 'blue']) for (const p of crew[a]) p.visible = !(playing && a === side && view.mode !== 'top' && view.mode !== 'crowd') && !close(p);
+  const away = view.mode === 'free' && Math.hypot(cam.position.x - sd * 132, cam.position.y - 80, cam.position.z) > 25;   // the free camera starts right behind your own drivers
+  for (const a of ['red', 'blue']) for (const p of crew[a]) p.visible = !(playing && a === side && view.mode !== 'top' && view.mode !== 'crowd' && !away) && !close(p);
   for (const p of refs) p.visible = !close(p);
   drawLine();
   view.sway = (view.sway || 0) + (reduce ? 0 : dt); for (const { g, s, i } of beams) { g.rotation.x = s * (0.32 + 0.14 * Math.sin(view.sway * 0.35 + i * 1.3)); g.rotation.z = 0.2 * Math.sin(view.sway * 0.27 + i * 2.1); }   // slow moving stage lights
@@ -695,7 +697,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && !$('board').hidden) { mp.board(false); return; }
   if (e.code === 'KeyR' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !planning && !mp.code && (playing || !$('end').hidden)) { restart(); return; }
   if (!playing) return; if (GAME.includes(e.code) && !(rep.on && e.target.type === 'range')) e.preventDefault(); if (rep.on && !pauseOpen && !ended && rep.key(e)) return; if (e.repeat) return; keys.add(e.code);
-  if (view.sat && /^Digit[1-8]$/.test(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey) { const c = seatCams()[+e.code[5] - 1]; if (c) setCam(c[0]); } if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyL' && !e.metaKey && !e.ctrlKey) flipLine(); if (e.code === 'KeyV' && !e.metaKey && !e.ctrlKey && !view.sat) turnCam(); if (e.code === 'KeyT' && !rep.on) flipIntake(); if (e.code === 'KeyB' && !e.metaKey && !e.ctrlKey) flipWall(); if (e.code === 'KeyM') setMute(); if (e.code === 'KeyP' || e.code === 'Escape') setPause(!pauseOpen);
+  if (view.sat && /^Digit[1-9]$/.test(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey) { const c = seatCams()[+e.code[5] - 1]; if (c) setCam(c[0]); } if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyZ' && !e.metaKey && !e.ctrlKey) free.swap(); if (e.code === 'KeyL' && !e.metaKey && !e.ctrlKey) flipLine(); if (e.code === 'KeyV' && !e.metaKey && !e.ctrlKey && !view.sat) turnCam(); if (e.code === 'KeyT' && !rep.on) flipIntake(); if (e.code === 'KeyB' && !e.metaKey && !e.ctrlKey) flipWall(); if (e.code === 'KeyM') setMute(); if (e.code === 'KeyP' || e.code === 'Escape') setPause(!pauseOpen);
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); if (playing && sim.live() && !mp.on) setPause(true); });
 for (const id of ['sl', 'sr']) { const el = $(id), k = el.firstElementChild; const mv = e => { const b = el.getBoundingClientRect(); let x = (e.clientX - b.left) / 62 - 1, y = (e.clientY - b.top) / 62 - 1; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } sticks[id] = [x, y]; k.style.transform = `translate(${x * 37}px,${y * 37}px)`; }, up = () => { sticks[id] = [0, 0]; k.style.transform = ''; }; el.onpointerdown = e => { el.setPointerCapture(e.pointerId); mv(e); }; el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) mv(e); }; el.onpointerup = el.onpointercancel = up; }
@@ -713,7 +715,7 @@ const pad = {
   list(kind) { // the controls list on screen shows whatever you are using
     if (pad.kind === kind) return; pad.kind = kind; document.body.classList.toggle('pad', !!kind); if (!kind) { $('keys').innerHTML = KEYLIST; return; }
     const n = kind === 'ps' ? ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options'] : ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu'];
-    $('keys').innerHTML = [['Left stick', 'drive'], ['Right stick', 'turn'], [n[7], 'launch at hive'], [n[0], 'pollen into flower'], [n[1], 'nectar into flower'], [n[2], 'spit out'], [n[6], 'intake on or off'], [n[5], 'ball blocker up or down'], [n[4], 'slow drive'], [n[3], 'camera'], ['D-pad left', 'shot line'], ['D-pad right', 'reset controller'], ...(document.body.classList.contains('backshot') ? [['D-pad down', 'turn bot camera around']] : []), [n[9], 'pause'], [n[8], 'restart']].map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('');
+    $('keys').innerHTML = [['Left stick', 'drive'], ['Right stick', 'turn'], [n[7], 'launch at hive'], [n[0], 'pollen into flower'], [n[1], 'nectar into flower'], [n[2], 'spit out'], [n[6], 'intake on or off'], [n[5], 'ball blocker up or down'], [n[4], 'slow drive'], [n[3], 'camera'], ...(free.on() ? [['Press right stick', 'camera or robot'], ['D-pad up, down', 'camera height']] : []), ['D-pad left', 'shot line'], ['D-pad right', 'reset controller'], ...(document.body.classList.contains('backshot') ? [['D-pad down', 'turn bot camera around']] : []), [n[9], 'pause'], [n[8], 'restart']].map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('');
   },
   poll(now) {
     let L = []; try { L = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected !== false); } catch (e) {}   // some embedded pages do not allow controllers
@@ -723,7 +725,7 @@ const pad = {
     const menu = !playing || pauseOpen || ended || !$('board').hidden, drive = playing && !menu && !(mp.on && mp.watch) && !watching;
     if (menu) pad.menu(g, down, hit, now); else {
       if (hit(3)) nextCam(); if (hit(9)) setPause(true); if (hit(8) && !mp.code) { pad.was = down; restart(); return; }
-      if (drive) { if (hit(5)) flipWall(); if (hit(6)) flipIntake(); if (hit(14)) flipLine(); if (hit(15)) pad.reset(); if (hit(13) && opt('aim') !== 'manual') turnCam(); }
+      if (drive) { if (hit(5)) flipWall(); if (hit(6)) flipIntake(); if (hit(14)) flipLine(); if (hit(15)) pad.reset(); if (hit(11)) free.swap(); if (hit(13) && opt('aim') !== 'manual' && !free.flying()) turnCam(); }
     }
     pad.was = down;
   },
@@ -746,14 +748,41 @@ const pad = {
 };
 addEventListener('gamepadconnected', () => { if (playing) toast('Controller connected'); }); addEventListener('gamepaddisconnected', () => { if (playing) { toast('Controller disconnected'); if (!mp.on && sim.live() && !pauseOpen) setPause(true); } });
 for (const t of ['keydown', 'pointerdown']) addEventListener(t, () => pad.list(''), true);
+// ---- free camera ---- fly anywhere: WASD, E and Q, drag to look, wheel to move in and out. When you are driving, Z swaps the keys between the camera and the robot
+const free = {
+  p: null, yaw: 0, tilt: 0, v: [0, 0, 0], at: 0, fly: true, look: new T.Vector3(),
+  on: () => playing && view.mode === 'free', flying: () => free.on() && (free.fly || !!view.sat || watching),
+  from() { const d = cam.getWorldDirection(new T.Vector3()); free.p = cam.position.clone(); free.tilt = clamp(Math.asin(clamp(d.y, -1, 1)), -1.5, 1.5); free.yaw = Math.hypot(d.x, d.z) > 0.02 ? Math.atan2(d.z, d.x) : Math.atan2(-cam.position.z, -cam.position.x || 1e-6); free.v = [0, 0, 0]; free.fly = true; },   // starts where the last camera was
+  dir() { const c = Math.cos(free.tilt); return free.look.set(Math.cos(free.yaw) * c, Math.sin(free.tilt), Math.sin(free.yaw) * c); },
+  turn(x, y) { free.yaw = BB.wrap(free.yaw + x); free.tilt = clamp(free.tilt + y, -1.5, 1.5); },
+  move(f, s, u) { const d = free.dir(), p = free.p; p.x = clamp(p.x + d.x * f - Math.sin(free.yaw) * s, -235, 235); p.y = clamp(p.y + d.y * f + u, 3, 190); p.z = clamp(p.z + d.z * f + Math.cos(free.yaw) * s, -235, 235); },
+  step() { // on its own clock, so it also moves while a replay is paused
+    const now = performance.now(), dt = Math.min(0.1, (now - free.at) / 1000); free.at = now; if (!free.p) free.from(); let f = 0, s = 0, u = 0, a = 0, b = 0, fast = 1;
+    if (free.flying() && !pauseOpen && !ended && $('board').hidden && !chatOver()) {
+      const K = (...c) => c.some(k => keys.has(k)) ? 1 : 0, g = pad.now; f = K('KeyW') - K('KeyS') - sticks.sl[1]; s = K('KeyD') - K('KeyA') + sticks.sl[0]; u = K('KeyE') - K('KeyQ'); a = K('ArrowRight') - K('ArrowLeft') + sticks.sr[0]; b = K('ArrowUp') - K('ArrowDown') - sticks.sr[1]; fast = K('ShiftLeft', 'ShiftRight') ? 2.5 : 1;
+      if (g) { const B = k => pad.held(g, k) ? 1 : 0; f -= stick(pad.ax(g, 1)); s += stick(pad.ax(g, 0)); a += stick(pad.ax(g, 2)); b -= stick(pad.ax(g, 3)); u += B(12) - B(13); if (B(4)) fast = 2.5; }
+    }
+    const n = Math.max(1, Math.hypot(f, s, u)), e = 1 - Math.exp(-9 * dt); [f, s, u].forEach((q, i) => { free.v[i] += (q / n * 105 * fast - free.v[i]) * e; }); free.turn(clamp(a, -1, 1) * 1.7 * dt, clamp(b, -1, 1) * 1.2 * dt); free.move(free.v[0] * dt, free.v[1] * dt, free.v[2] * dt);
+  },
+  swap() { if (!free.on() || view.sat || watching) return; free.fly = !free.fly; keys.clear(); free.show(); toast(free.fly ? 'You move the camera' : 'You drive the robot'); },
+  show() { const on = free.on(), own = on && !view.sat && !watching; document.body.classList.toggle('free', own); $('bfly').hidden = !own; $('bfly').textContent = free.fly ? 'Drive' : 'Fly'; $('bfly').title = free.fly ? 'Drive the robot, key Z' : 'Move the camera, key Z'; },
+  hint() { toast(touch ? 'Free camera: drag to look, two fingers to move' : 'Free camera: WASD to fly, E and Q for up and down, drag to look'); }
+};
+{ const el = $('view'), T0 = new Map(); let two = null; const mid = () => { const [a, b] = [...T0.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; }, up = e => { T0.delete(e.pointerId); two = T0.size === 2 ? mid() : null; };
+  el.addEventListener('pointerdown', e => { if (!free.on()) return; if (e.pointerType === 'mouse') e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); el.setPointerCapture(e.pointerId); T0.set(e.pointerId, { x: e.clientX, y: e.clientY, slide: e.button > 0 }); two = T0.size === 2 ? mid() : null; });
+  el.addEventListener('pointermove', e => { const q = T0.get(e.pointerId); if (!q || !free.on() || !free.p) return; const x = e.clientX - q.x, y = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
+    if (T0.size === 2 && two) { const m = mid(); free.move((m.d - two.d) * 0.45, -(m.x - two.x) * 0.3, (m.y - two.y) * 0.3); two = m; } else if (T0.size === 1) { if (q.slide) free.move(0, -x * 0.25, y * 0.25); else { const k = 0.0042; free.turn(-x * k, y * k); } } });   // the field follows your finger or the mouse
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, up); el.addEventListener('contextmenu', e => { if (free.on()) e.preventDefault(); });
+  el.addEventListener('wheel', e => { if (!free.on() || !free.p) return; e.preventDefault(); free.move(clamp(-e.deltaY * (e.deltaMode ? 16 : 1), -120, 120) * 0.15, 0, 0); }, { passive: false }); }
 function input() {
   const K = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let up = K('KeyW') - K('KeyS') - sticks.sl[1], rt = K('KeyD') - K('KeyA') + sticks.sl[0], turn = K('KeyE', 'ArrowRight') - K('KeyQ', 'ArrowLeft') + sticks.sr[0];
   let shoot = K('Space'), pp = K('KeyF'), pn = K('KeyG'), spit = K('KeyX'), slow = K('ShiftLeft', 'ShiftRight');
-  const g = pad.now;
-  if (g) { const B = k => pad.held(g, k); up -= stick(pad.ax(g, 1)); rt += stick(pad.ax(g, 0)); turn += stick(pad.ax(g, 2)); shoot = shoot || B(7); pp = pp || B(0); pn = pn || B(1); spit = spit || B(2); slow = slow || B(4); if (opt('aim') === 'manual') sim.me.power = clamp(sim.me.power + ((B(12) ? 1 : 0) - (B(13) ? 1 : 0)) * 0.5, 150, 330); }
-  if (opt('aim') === 'manual') sim.me.power = clamp(sim.me.power + (K('ArrowUp') - K('ArrowDown')) * 0.5, 150, 330);
+  const g = pad.now, fly = free.flying(), hand = opt('aim') === 'manual' && !fly;   // fly: the keys move the camera, so the robot stays put. It can still launch
+  if (g) { const B = k => pad.held(g, k); up -= stick(pad.ax(g, 1)); rt += stick(pad.ax(g, 0)); turn += stick(pad.ax(g, 2)); shoot = shoot || B(7); pp = pp || B(0); pn = pn || B(1); spit = spit || B(2); slow = slow || B(4); if (hand) sim.me.power = clamp(sim.me.power + ((B(12) ? 1 : 0) - (B(13) ? 1 : 0)) * 0.5, 150, 330); }
+  if (hand) sim.me.power = clamp(sim.me.power + (K('ArrowUp') - K('ArrowDown')) * 0.5, 150, 330);
+  if (fly) { up = rt = turn = 0; }
   const n = Math.hypot(up, rt); if (n > 1) { up /= n; rt /= n; } const q = slow ? 0.4 : 1; let f = up, s = rt, world = 0;
-  if (opt('steer') === 'field' && view.mode !== 'chase') { const sd = -sideOf(sim.o.alliance), vx = up * sd, vz = rt * sd, c = Math.cos(sim.me.h), d = Math.sin(sim.me.h); f = vx * c + vz * d; s = -vx * d + vz * c; if (mp.on && !mp.host) { world = 1; f = vx; s = vz; } }
+  if (opt('steer') === 'field' && view.mode !== 'chase') { const sd = -sideOf(sim.o.alliance), own = free.on() && free.p, fx = own ? Math.cos(free.yaw) : sd, fz = own ? Math.sin(free.yaw) : 0, vx = up * fx - rt * fz, vz = up * fz + rt * fx, c = Math.cos(sim.me.h), d = Math.sin(sim.me.h); f = vx * c + vz * d; s = -vx * d + vz * c; if (mp.on && !mp.host) { world = 1; f = vx; s = vz; } }
   else if (view.mode === 'chase' && rear(sim.me) < 0) { f = -f; s = -s; }   // forward is away from the camera
   return { world, f: f * q, s: s * q, r: clamp(turn, -1, 1) * 0.72 * q, shoot, placeP: pp && !pn, placeN: pn, intake: spit ? -1 : intakeOn ? 1 : 0, block: wallUp };
 }
@@ -1015,12 +1044,12 @@ for (const d of document.querySelectorAll('.seg[data-n]')) { const n = d.dataset
 fireRow();
 showRobots(); const bestKey = (solo, stock, legal) => 'best' + (solo ? 't' : '') + (stock ? 'u' : '') + (legal ? 'l' : ''), bestLine = () => { const u = stockNow(), t = cfg.mode === 'timed', v = cfg[bestKey(t, u, legalNow())]; $('best').textContent = v ? `Your best ${t ? 'timed practice' : 'alliance'} score${u ? ' with unlimited balls' : legalNow() ? ' with legal settings' : ''}: ${v}` : ''; };
 const toast = (t, c = '') => { const p = document.createElement('p'); p.textContent = t; p.className = c; $('toast').append(p); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => p.remove(), 2300); };
-const CAMS = ['driver', 'chase', 'top'], CN = { driver: 'Driver station camera', chase: 'Chase camera, robot-centric steering', top: 'Overhead camera', crowd: 'Audience camera' };
+const CAMS = ['driver', 'chase', 'top', 'free'], CN = { driver: 'Driver station camera', chase: 'Chase camera, robot-centric steering', top: 'Overhead camera', crowd: 'Audience camera' };
 // The audience can watch from its seat, from behind either drivers' wall, from above, or follow any robot
-const seatOf = r => (r.a === 'red' ? 0 : 2) + r.i, seatCams = () => [['crowd', 'Audience'], ['red', 'Red drivers'], ['blue', 'Blue drivers'], ['top', 'Overhead'], ...sim.robots.map(r => ['r' + seatOf(r), teamOf(r) || SEATS[seatOf(r)], r.a, SEATS[seatOf(r)]])];
+const seatOf = r => (r.a === 'red' ? 0 : 2) + r.i, seatCams = () => [['crowd', 'Audience'], ['red', 'Red drivers'], ['blue', 'Blue drivers'], ['top', 'Overhead'], ...sim.robots.map(r => ['r' + seatOf(r), teamOf(r) || SEATS[seatOf(r)], r.a, SEATS[seatOf(r)]]), ['free', 'Free camera']];
 const showCams = () => { const B = $('cams'), L = view.sat ? seatCams() : []; if (L.length && !L.some(c => c[0] === view.mode)) view.mode = 'crowd'; B.textContent = ''; B.hidden = !L.length;
   L.forEach(([m, t, a, s], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = a || (m === 'red' || m === 'blue' ? m : ''); b.setAttribute('aria-pressed', m === view.mode); b.title = (s ? 'Follow ' + s : t) + ', key ' + (i + 1); if (s) b.setAttribute('aria-label', `Follow ${s}, team ${t}`); b.onclick = () => { setCam(m); }; B.append(b); }); };
-const setCam = m => { view.mode = m; if (view.sat) { view.first = true; seatCams().forEach((c, i) => $('cams').children[i] && $('cams').children[i].setAttribute('aria-pressed', c[0] === m)); if (document.activeElement && $('cams').contains(document.activeElement)) document.activeElement.blur(); } else toast(CN[m]); };
+const setCam = m => { if (m === 'free' && view.mode !== 'free') free.from(); view.mode = m; free.show(); if (pad.kind) { const k = pad.kind; pad.kind = ''; pad.list(k); } if (m === 'free') free.hint(); if (view.sat) { view.first = true; seatCams().forEach((c, i) => $('cams').children[i] && $('cams').children[i].setAttribute('aria-pressed', c[0] === m)); if (document.activeElement && $('cams').contains(document.activeElement)) document.activeElement.blur(); } else if (m !== 'free') toast(CN[m]); };
 // field of view of the camera that follows a robot: one slider with the other settings and one in the pause menu, where the change shows right away
 const FOV = [40, 110, 62], syncFov = () => { cfg.fov = clamp(Math.round(+cfg.fov) || FOV[2], FOV[0], FOV[1]); for (const e of document.querySelectorAll('.fov')) { e.querySelector('input').value = cfg.fov; e.querySelector('b').textContent = cfg.fov + '°' + (cfg.fov === FOV[2] ? ', normal' : ''); } };
 for (const e of document.querySelectorAll('.fov input')) e.oninput = () => { cfg.fov = +e.value; syncFov(); save(); if (playing && !view.sat && view.mode !== 'chase') { view.mode = 'chase'; view.first = true; toast(CN.chase); } }; syncFov();
@@ -1029,7 +1058,7 @@ const TIPS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5, 2, 3, 4
 $('tipx').oninput = e => { cfg.tipx = TIPS[+e.target.value]; syncTip(); save(); stale(); }; syncTip();
 const nextCam = () => { const L = view.sat ? seatCams().map(c => c[0]) : CAMS; setCam(L[(L.indexOf(view.mode) + 1) % L.length]); };
 // Not on an alliance: you sit in the audience and your camera starts there. Back on a robot, the camera you had before returns.
-const takeSeat = sit => { document.body.classList.toggle('sit', sit); if (sit === !!view.sat) { showCams(); return; } view.sat = sit; if (sit) { view.back = view.mode; view.mode = 'crowd'; } else view.mode = view.back || 'driver'; view.first = true; showCams(); };
+const takeSeat = sit => { if (!sit && view.back === 'free') view.back = 'driver'; if (!sit && !view.sat && view.mode === 'free') view.mode = 'driver'; setTimeout(free.show); document.body.classList.toggle('sit', sit); if (sit === !!view.sat) { showCams(); return; } view.sat = sit; if (sit) { view.back = view.mode; view.mode = 'crowd'; } else view.mode = view.back || 'driver'; view.first = true; showCams(); };
 const setMute = () => { mute = !mute; $('bmute').textContent = mute ? 'Sound off' : 'Sound on'; if (mute) hush(); };
 const setPause = p => { if (!playing || ended) return; if (chatOver()) $('people').hidden = true; { const v = cfg[rec && !anyRec() ? 'rfire' : 'fire']; $('pfire-' + v).checked = true; $('pfirebox').hidden = $('psteerbox').hidden = watching || mp.on && mp.watch; $('psteer-' + (opt('steer') === 'robot' ? 'robot' : 'field')).checked = true; $('psteernote').hidden = view.mode !== 'chase'; $('pfirebox').disabled = !sim.me.o.autoAim; } mp.redoBtn(); if (mp.on && !rep.on) { $('ptitle').textContent = 'Match menu'; $('restart').hidden = !mp.host; $('restart').textContent = mp.tour ? 'Stop this match without a score' : 'End match, back to lobby'; $('quit').textContent = mp.tour ? 'Leave tournament' : 'Leave match'; pauseOpen = p; $('pause').hidden = !p; keys.clear(); return; } $('ptitle').textContent = 'Paused'; $('restart').hidden = false; $('restart').textContent = 'Restart'; $('quit').textContent = rep.on ? rep.back() : 'Back to setup'; pauseOpen = paused = p; $('pause').hidden = !p; keys.clear(); if (p) hush(); };
 let pauseOpen = false, at = 'home'; const chatOver = () => !$('people').hidden && $('people').classList.contains('over'), closeChat = () => { $('people').hidden = true; if (playing && !ended && pauseOpen) $('pause').hidden = false; };
@@ -1061,7 +1090,7 @@ const play = async watch => {
   takeSeat(false); hush(); if (watching || opt('mode') === 'practice') tape.drop(); else tape.start(); sim.start(); if (rec) board.start(); if (!watching && opt('mode') !== 'practice') gradeStart(); toast(watching ? 'Perfect driver, alone on the field' : opt('mode') !== 'practice' ? (opt('autop') === 'run' ? 'Auto: your robot runs its own program' : opt('autop') === 'drive' ? 'Auto: you are driving' : 'Auto: hands off for 30 seconds') : 'Free practice: no clock', 'h');
 };
 $('menu').onsubmit = e => { e.preventDefault(); if (mp.code) { mp.me(); screen('mp'); } else if (recSet) screen('rec'); else play(); }; $('again').onclick = $('restart').onclick = () => mp.on ? mp.toLobby() : restart(); $('watch').onclick = () => { if (result) play(result); }; $('quit').onclick = $('quit2').onclick = () => rep.on ? demo(rep.from) : mp.on ? mp.leave() : demo(rec ? 'rec' : 'menu'); $('resume').onclick = () => setPause(false); $('padfix').onclick = $('padfix0').onclick = () => pad.reset();
-$('bcam').onclick = () => { nextCam(); $('bcam').blur(); }; $('bmute').onclick = () => { setMute(); $('bmute').blur(); }; $('bpause').onclick = () => setPause(true);
+$('bcam').onclick = () => { nextCam(); $('bcam').blur(); }; $('bfly').onclick = () => { free.swap(); $('bfly').blur(); }; $('bmute').onclick = () => { setMute(); $('bmute').blur(); }; $('bpause').onclick = () => setPause(true);
 const P = BB.PTS, WAYS = [
   ['Auto, first 30 seconds', [['Robot leaves the wall', P.leave], ['Robot parks in your loading zone', P.park], ['Each hive tip', P.tip]]],
   ['Teleop, 2 minutes', [['Each hive tip', P.tip]]],
