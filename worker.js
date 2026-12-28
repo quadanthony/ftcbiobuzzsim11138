@@ -2,6 +2,8 @@
    GET  /api/records?list=LIST&who=ID          the top 20, plus where this player is
    POST /api/records/start  {list, who}            a match begins: gives back a one-time ticket
    POST /api/records/finish {list, ticket, name, team, score}   a match ended: keeps this player's best score
+   POST /api/records/replay?list=LIST  (header x-who, body: the file)   adds the replay of a score that was just set
+   GET  /api/records/replay?list=LIST&id=ID   that replay
    POST /api/online {who, bye}                     an open game checks in once a minute: gives back how many are open, how many players there ever were, and for someone signed in, how many new messages
    POST /api/people/...                            accounts, who is online and messages: see People below */
 import { DurableObject } from 'cloudflare:workers';
@@ -11,6 +13,7 @@ const LONGEST = 2 * 3600 * 1000;  // tickets stop working after two hours
 const AWAY = 130000;              // a game that has not checked in for this long is closed
 const LISTS = { same: { name: 'solo-1', most: 1500 }, any: { name: 'any-1', most: 30000 } };   // most: far above what a perfect driver can score. A new name starts an empty list
 const ID = /^[\w-]{16,64}$/;
+const REPLAY = 600000;            // most bytes in one replay; a normal one has about 100 thousand
 // Nicknames are public: letters, numbers and a few signs only, and the worst words are turned away. It can't catch everything.
 const BAD = /f+u+c+k|s+h+i+t|b+i+t+c+h|n+i+g+g|f+a+g+g?o?t|c+u+n+t|r+a+p+e|p+o+r+n|h+i+t+l+e+r|n+a+z+i|p+e+n+i+s|v+a+g+i+n|w+h+o+r+e|s+l+u+t|r+e+t+a+r+d/;
 const nickname = n => { n = typeof n === 'string' ? n.normalize('NFKC').replace(/[^\p{L}\p{N} _.'!-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim() : ''; const plain = n.toLowerCase().replace(/[013457]/g, d => 'oieast'['013457'.indexOf(d)]).replace(/[^a-z]/g, ''); return n && !BAD.test(plain) ? n : ''; };
@@ -20,6 +23,7 @@ export class Records extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS best (who TEXT PRIMARY KEY, name TEXT NOT NULL, team TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS tickets (who TEXT PRIMARY KEY, ticket TEXT NOT NULL, at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS replays (who TEXT PRIMARY KEY, id TEXT NOT NULL, at INTEGER NOT NULL, data BLOB NOT NULL)');   // one for each score on the list. at: when that score was set
     this.sql.exec('CREATE TABLE IF NOT EXISTS online (who TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS ever (who TEXT PRIMARY KEY) WITHOUT ROWID'); this.sql.exec('CREATE TABLE IF NOT EXISTS total (k TEXT PRIMARY KEY, n INTEGER NOT NULL)');   // everyone who ever played, and how many that is, so nobody has to count them each time
   }
@@ -30,7 +34,7 @@ export class Records extends DurableObject {
     const t = this.sql.exec("SELECT n FROM total WHERE k = 'players'").toArray()[0]; return { n: this.sql.exec('SELECT COUNT(*) AS n FROM online').toArray()[0].n, all: t ? t.n : 0 };
   }
   list(who) {
-    const top = this.sql.exec('SELECT who, name, team, score, at FROM best ORDER BY score DESC, at ASC LIMIT 20').toArray().map(r => ({ name: r.name, team: r.team, score: r.score, at: r.at, me: r.who === who }));   // "who" itself is never sent out
+    const top = this.sql.exec('SELECT b.who, b.name, b.team, b.score, b.at, r.id FROM best b LEFT JOIN replays r ON r.who = b.who AND r.at = b.at ORDER BY b.score DESC, b.at ASC LIMIT 20').toArray().map(r => ({ ...(r.id ? { replay: r.id } : {}), name: r.name, team: r.team, score: r.score, at: r.at, me: r.who === who }));   // "who" itself is never sent out
     const me = this.sql.exec('SELECT score, at FROM best WHERE who = ?', who).toArray()[0];
     const rank = me ? this.sql.exec('SELECT COUNT(*) AS n FROM best WHERE score > ? OR (score = ? AND at < ?)', me.score, me.score, me.at).toArray()[0].n + 1 : 0;
     return { top, rank, best: me ? me.score : 0, players: this.sql.exec('SELECT COUNT(*) AS n FROM best').toArray()[0].n };
@@ -49,6 +53,14 @@ export class Records extends DurableObject {
     else this.sql.exec('UPDATE best SET name = ?, team = ? WHERE who = ?', name, team, t.who);   // a new nickname shows even without a new best
     return this.list(t.who);
   }
+  // Only for a score that is on the list and was just set, and only once for each score. Replays of scores that are beaten or drop off the list are thrown away
+  keep(who, data, now = Date.now()) {
+    const me = this.sql.exec('SELECT who, at FROM best ORDER BY score DESC, at ASC LIMIT 20').toArray().find(r => r.who === who); if (!me || now - me.at > 600000) return { error: 'There is no new score for this replay' };
+    if (this.sql.exec('SELECT 1 AS y FROM replays WHERE who = ? AND at = ?', who, me.at).toArray().length) return { error: 'This score already has a replay' };
+    this.sql.exec('INSERT OR REPLACE INTO replays (who, id, at, data) VALUES (?, ?, ?, ?)', who, crypto.randomUUID(), me.at, data);
+    this.sql.exec('DELETE FROM replays WHERE who NOT IN (SELECT who FROM best ORDER BY score DESC, at ASC LIMIT 20)'); return { ok: true };
+  }
+  replay(id) { const r = this.sql.exec('SELECT data FROM replays WHERE id = ?', id).toArray()[0]; return r ? r.data : null; }
 }
 
 // ---- accounts, who is online, and messages ----
@@ -169,8 +181,14 @@ export default {
     const url = new URL(request.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const pick = k => Object.prototype.hasOwnProperty.call(LISTS, k) ? LISTS[k] : LISTS.same, book = L => env.RECORDS.getByName(L.name);
     if (request.method === 'GET' && url.pathname === '/api/records') return reply(await book(pick(url.searchParams.get('list'))).list(String(url.searchParams.get('who') || '')));
+    if (request.method === 'GET' && url.pathname === '/api/records/replay') { const d = await book(pick(url.searchParams.get('list'))).replay(String(url.searchParams.get('id') || '')); return d ? new Response(d, { headers: { 'content-type': 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=86400' } }) : reply({ error: 'Not found' }, 404); }
     if (request.method !== 'POST') return reply({ error: 'Not found' }, 404);
     if (request.headers.get('origin') !== url.origin) return reply({ error: 'Play on the website' }, 403);
+    if (url.pathname === '/api/records/replay') {
+      const who = request.headers.get('x-who') || ''; if (!ID.test(who) || !(+request.headers.get('content-length') <= REPLAY)) return reply({ error: 'Bad request' }, 400);
+      const d = await request.arrayBuffer(), b = new Uint8Array(d); if (b.length < 100 || b.length > REPLAY || b[0] !== 31 || b[1] !== 139) return reply({ error: 'Bad request' }, 400);
+      const out = await book(pick(url.searchParams.get('list'))).keep(who, d); return reply(out, out.error ? 400 : 200);
+    }
     let q; try { const text = await request.text(); if (text.length > (url.pathname === '/api/people/send' ? 2000 : 500)) throw 0; q = JSON.parse(text) || {}; if (typeof q !== 'object') throw 0; } catch (e) { return reply({ error: 'Bad request' }, 400); }
     const token = (/(?:^|;\s*)bb=([0-9a-f]{64})(?:;|$)/.exec(request.headers.get('cookie') || '') || [])[1] || '', people = () => env.PEOPLE.getByName('all');
     if (url.pathname === '/api/online') { if (!ID.test(q.who)) return reply({ error: 'Bad request' }, 400); const n = await env.RECORDS.getByName('online').here(q.who, !!q.bye); return reply(token ? { ...n, ...(await people().run('beat', { bye: !!q.bye }, token, '')).data } : n); }

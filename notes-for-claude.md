@@ -15,6 +15,7 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 ## Files in the repo
 - `index.html` pages, styles, update log | `view.js` 3D drawing, menus, controls | `sim.js` physics, scoring, computer drivers
 - `net.js` checks multiplayer data | `online.js` website multiplayer (PeerJS) | `tour.js` tournaments | `teams.js` Washington teams
+- `replay.js` writes matches down as small pictures (10 a second, only what changed) and reads them back. It never re-runs the physics, so old replays survive game updates: keep the file format readable
 - `cad.js` shrinks uploaded STLs | `bot11138.js` and `bot3954.js` CAD robots | `tick.js` background timer
 - `worker.js` and `wrangler.jsonc` Cloudflare server: leaderboards, player count, accounts, friends and messages
 - `social.js` the account, friends and messages page (the server side is `People` in `worker.js`)
@@ -25,7 +26,7 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - After each game change, Claude also updates the Claude page (not `worker.js`, `wrangler.jsonc` or `.assetsignore`).
 
 ## Do this with every update
-1. If the current `?v=` number is already pushed, raise it by 1 on all 10 script tags in `index.html`. Check with `git show HEAD:index.html`.
+1. If the current `?v=` number is already pushed, raise it by 1 on all 11 script tags in `index.html`. Check with `git show HEAD:index.html`.
 2. Add a row at the top of `LOG` in `index.html`: time, title, what changed. Use a time 5 minutes ahead of now (Pacific).
 3. Set the "Last updated" `<time>` to match.
 4. Test in the browser: the "biobuzz" server at http://localhost:8765. Put my saved settings back after testing.
@@ -41,6 +42,8 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - Do not copy code, art or music from the ElectroHive game (it has no license), and do not take audio from YouTube.
 
 ## Latest work
+- v62: replays. The last 10 finished games are kept in the browser (IndexedDB `biobuzz-replays`), and top 20 World record scores send theirs to the website (`replays` table in `worker.js`, 600 KB at most each). Records set before v62 have none. The shape of an uploaded robot is never sent. In `view.js`: `tape` records, `rep` plays, `reel` stores. Tests: `tools/tests/rp.mjs` and `rs.mjs`
+- v62: steering in the pause menu, and the overhead camera fits the whole field in the free part of the screen (`topFit`)
 - v61: total player count next to the online count (`ever` and `total` tables in `worker.js`). It counts browsers, so one person on two devices is two players
 - v61: free practice has the missing robots' starting pollen
 - v60: small popups for messages, friend requests, invites and new updates (also during a match), Messages in the pause menu and lobby, invites to matches and tournaments with an Invites tab. Tested with two players on a copy of the server, not checked on the real website
