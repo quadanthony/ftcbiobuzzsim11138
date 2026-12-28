@@ -122,6 +122,7 @@ const WALL = { lo: 3.4, tall: 14, up: 11.5, out: 5, back: 0.9, t: 0.25 };
 const intakeAt = (s, f, l) => s.quad && Math.abs(l) - s.hw > Math.abs(f) - s.hl ? { d: Math.abs(l), w: f, H: s.hw, W: s.hl, iw: Math.min(s.iw, s.hl - 0.25), k: l < 0 ? -1 : 1, side: 1 } : { d: s.dual ? Math.abs(f) : f, w: l, H: s.hl, W: s.hw, iw: s.iw, k: s.dual && f < 0 ? -1 : 1, side: 0 };
 const CORNER = 10;   // inches from both walls that count as a field corner
 const ARM = { reach: 4.85, see: 15.25, side: 7 };   // past the front bumper; side: the bar of the arm is 17 in wide
+const PULL = 0.1;   // seconds for a 1x flower mech to pull one pollen out of a flower
 const NIB = { reach: 3.4, side: 5, time: 1.2 };   // without the arm: bumper against the flower, and seconds for the floor intake to work one pollen out
 
 // Starting spot: at = inches along the walls of your half, h = heading in degrees. Both are for red, blue is the same turned half way round.
@@ -767,7 +768,7 @@ class Sim {
     const nibF = !spec.mech && spec.takes !== 'nectar' && it > 0 && !place && r.held.length < spec.hop ? this.flowers.find(f => { const b = f.stack[0], L = this.flowerLocal(r, f), q = intakeAt(spec, L.f, L.l); return b && !mine(f) && b.kind === 'pollen' && b.y - b.ty < 1.5 && q.d > q.H && q.d < q.H + NIB.reach && Math.abs(q.w) < Math.min(NIB.side, q.iw); }) : null;
     r.nib = nibF ? (r.nib || 0) + dt : Math.max(0, (r.nib || 0) - dt * 2);
     if (nibF) { if (!r.status) r.status = 'Intake pulling pollen, slow without a flower mech'; if (r.nib >= NIB.time) { const b = nibF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(nibF); r.nib = 0; r.grab = 0.14; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); } }
-    r.arm = clamp(r.arm + (armF ? 7.3 : -7.3) * spec.mspd * dt, 0, 1); r.pull = Math.max(0, (r.pull || 0) - 7.9 * spec.mspd * dt);
+    r.arm = clamp(r.arm + (armF ? 9.5 : -9.5) * spec.mspd * dt, 0, 1); r.pull = Math.max(0, (r.pull || 0) - 1.25 / PULL * spec.mspd * dt);
     if (armF && !r.status) { const L = this.flowerLocal(r, armF); r.status = L.f < spec.hl + ARM.reach && Math.abs(L.l) < ARM.side ? 'Flower arm pulling pollen' : 'Flower arm down, drive into the flower'; }
     if (it > 0 && !place && r.held.length < spec.hop && r.grab <= 0) {
       for (const b of this.balls) {
@@ -777,7 +778,7 @@ class Sim {
       }
       if (r.grab <= 0 && armF && r.arm >= 1) { // the arm is hooked behind the bottom pollen: drag it into the intake
         const L = this.flowerLocal(r, armF), b = armF.stack[0];
-        if (b && r.held.length < spec.hop && b.y - b.ty < 1.5 && L.f > spec.hl - 0.75 && L.f < spec.hl + ARM.reach && Math.abs(L.l) < ARM.side) { armF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(armF); r.grab = 0.15 / spec.mspd; r.pull = 1; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); }
+        if (b && r.held.length < spec.hop && b.y - b.ty < 1.5 && L.f > spec.hl - 0.75 && L.f < spec.hl + ARM.reach && Math.abs(L.l) < ARM.side) { armF.stack.shift(); b.st = 'held'; r.held.push(b); this.settle(armF); r.grab = PULL / spec.mspd + (r.grab > -0.009 ? r.grab : 0); r.pull = 1; r.pulled = (r.pulled || 0) + 1; this.ev('grab', { id: r.id }); }
       }
     } else if (it < 0 && r.held.length && r.grab <= 0) {
       const b = r.held.pop(), k = spec.hl + b.r + 0.6; r.grab = 0.22;
@@ -943,7 +944,7 @@ const grade = (pts, perfect) => { const p = perfect > 0 ? pts / perfect * 100 : 
 // Before a match the player's robot rehearses its autonomous period with a few different plans; the match is repeatable, so the best one plays out the same.
 const autoPlans = params => { const o = []; for (const side of [0, 25]) for (const noPark of [false, true]) for (const rush of params && params.move === 'no' ? [0] : [0, 0.6]) o.push({ rush, plan: { side, noPark } }); return o; };
 const tryAuto = o => { const s = new Sim(o), a = o.alliance; s.start(); let n = 0; while ((s.phase === 'auto' || s.phase === 'trans') && n++ < 6000) { s.step({}); s.events.length = 0; } const q = s.score[a], f = s.score[other(a)].fouls; return { value: q.total - f + s.me.shots * 0.01, tips: q.autoTips, total: q.total }; };
-const api = { TIPX, ONLINE, MTI, CPU, BOSS, BOSS_PLAN, cpuParams, CPUS, teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
+const api = { PULL, TIPX, ONLINE, MTI, CPU, BOSS, BOSS_PLAN, cpuParams, CPUS, teamRuns, teamRun, grade, legal, inLoading, WALL, startPose, START_LEN, autoPlans, tryAuto, Sim, fixedSpeed, shotFor, ZONE, TIP, BASES, LIMITS, CHOICES, cleanParams, makeSpec, bestRun, planRuns, PAN, ROBOT, FLOWERS, LOADING, GARDEN, CELL, PIVOT_Y, HIVE_X, HALF, WALL_H, LEGS, R, LOAD, PTS, RING_TOP, RING_MID, TIP_LOAD, clamp, wrap, sideOf, other, flight };
 if (typeof module !== 'undefined') module.exports = api; else root.BB = api;
 if (typeof importScripts === 'function') root.onmessage = e => { if (e.data.team) { root.postMessage({ total: teamRun(e.data.team, e.data.alliance, e.data.plans, e.data.stock, e.data.tipx) }); return; } if (e.data.auto) { root.postMessage(tryAuto(e.data.auto)); return; } const { bot, params, alliance, plan } = e.data; root.postMessage(bestRun(bot, params, alliance, plan)); };
 })(typeof self !== 'undefined' ? self : this);
