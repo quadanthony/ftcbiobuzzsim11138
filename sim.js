@@ -204,9 +204,9 @@ class Sim {
         const mate = this.robots.find(o => o.a === r.a && o !== r); if (!me && mate && mate.me && obb(mate.x, mate.z, mate.h, mate.s.hl + 1, mate.s.hw + 1, r.x, r.z, r.h, r.s.hl, r.s.hw)) { Object.assign(r, startPose(r.s, a, null)); }
       }
     }
-    // Manual 10.3.1: a robot that is not there still has its four pre-load pollen, set in the middle of its loading zone against the wall
+    // Manual 10.3.1: a robot that is not there still has its four pre-load pollen, set in the middle of its loading zone against the wall. Eight fit side by side, so none hides behind another
     for (const a of ['red', 'blue']) {
-      const q = LOADING[a], k = sideOf(a), mid = (q.z0 + q.z1) / 2, spots = []; for (let row = 0; row < 12; row++) for (const c of [-0.5, 0.5, -1.5, 1.5]) spots.push([k * (HALF - 1.45 - row * 2.85), mid + c * 2.85]);
+      const q = LOADING[a], k = sideOf(a), mid = (q.z0 + q.z1) / 2, spots = []; for (let row = 0; row < 12; row++) for (const c of [-0.5, 0.5, -1.5, 1.5, -2.5, 2.5, -3.5, 3.5]) spots.push([k * (HALF - 1.45 - row * 2.85), mid + c * 2.85]);
       const open = spots.filter(([x, z]) => !this.robots.some(r => obb(r.x, r.z, r.h, r.s.hl, r.s.hw, x, z, 0, 1.45, 1.45)));
       for (let n = gone.filter(g => g === a).length * 4; n > 0 && open.length; n--) { const [x, z] = open.shift(); this.ball('pollen', 'yellow', x, 1.4, z); }
     }

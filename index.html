@@ -39,7 +39,7 @@ button,select{font:inherit;color:inherit}
 #call{position:fixed;z-index:6;top:24%;left:50%;transform:translateX(-50%);display:grid;gap:2px;justify-items:center;text-align:center;width:max-content;max-width:min(92vw,560px);box-sizing:border-box;padding:12px 24px 14px;border-radius:14px;color:#fff;border:4px solid #fff;pointer-events:none;box-shadow:0 10px 30px #0008;line-height:1.15}#call[hidden],#pin[hidden]{display:none}#call.red{background:#b52f33}#call.blue{background:#2a4fc0}#call b{font-size:38px;font-weight:900}#call span{font-size:19px;font-weight:700}#call em{font-style:normal;font-weight:900;font-size:26px}
 #pin{position:fixed;z-index:5;top:calc(24% + 168px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);border-radius:12px;padding:6px 18px 6px 8px;pointer-events:none;width:max-content;max-width:92vw;font-weight:700;font-size:18px}#pin b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--honey);color:var(--ink);font-size:32px;font-weight:900}#pin.me{background:#b52f33;color:#fff;font-size:26px}#pin.me b{width:62px;height:62px;font-size:44px}
 @media(max-width:820px),(max-height:520px){#call{padding:7px 14px 8px;border-width:3px;border-radius:11px}#call b{font-size:23px}#call span{font-size:14px}#call em{font-size:17px}#pin{top:calc(24% + 108px);font-size:14px;padding:4px 12px 4px 5px;gap:8px}#pin b{width:30px;height:30px;font-size:20px}#pin.me{font-size:17px}#pin.me b{width:36px;height:36px;font-size:25px}}
-#newver{position:fixed;z-index:20;top:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--ink);color:var(--paper);border:3px solid var(--honey);border-radius:14px;padding:10px 14px;box-shadow:0 8px 24px #0006}#newver[hidden]{display:none}@media(min-aspect-ratio:5/4){#newver.end{top:auto;bottom:15vh}}#newver b{color:var(--honey);font-size:20px}#newver button{background:var(--honey);color:var(--ink);border:0;border-radius:9px;min-height:44px;padding:0 16px;font-weight:700;cursor:pointer}#newver .x{background:none;color:var(--paper);text-decoration:underline;padding:0 8px}
+.popup{position:fixed;z-index:20;top:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--ink);color:var(--paper);border:3px solid var(--honey);border-radius:14px;padding:10px 14px;box-shadow:0 8px 24px #0006}.popup[hidden]{display:none}@media(min-aspect-ratio:5/4){#newver.end{top:auto;bottom:15vh}}.popup b{color:var(--honey);font-size:20px}.popup button{background:var(--honey);color:var(--ink);border:0;border-radius:9px;min-height:44px;padding:0 16px;font-weight:700;cursor:pointer}.popup .x{background:none;color:var(--paper);text-decoration:underline;padding:0 8px}#redo{z-index:21;top:62px}body:not(.backshot) .vk,body:not(.backshot) #csidebox{display:none}
 #cams{position:fixed;right:16px;bottom:calc(var(--bug) + 12px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(440px,calc(100vw - 32px))}#cams[hidden]{display:none}#cams button{background:var(--paper);color:var(--ink);border:0;border-radius:9px;min-height:44px;padding:0 6px;font-weight:700;font-size:15px;cursor:pointer}#cams .red{background:#b52f33;color:#fff}#cams .blue{background:#2a4fc0;color:#fff}#cams [aria-pressed=true]{outline:4px solid #f7c64f;outline-offset:-1px}
 #tools{position:fixed;right:10px;top:10px;display:flex;gap:6px}
 #tools button{background:var(--paper);border:0;border-radius:9px;min-height:44px;padding:0 12px;font-weight:700;cursor:pointer}
@@ -162,7 +162,7 @@ fieldset:disabled .seg{opacity:.45}
 <div id="hud" hidden>
  <div id="bar"><div id="strip"><b><i>FTC</i>CANOPY</b><span>Biobuzz robot simulator</span><span id="mname"></span><b>BIOBUZZ</b></div><div id="bug"><div id="rp" class="pan"></div><div id="rt" class="tms"><span></span><span></span></div><div id="rs" class="sc"></div><div id="ck"><span id="ckico"></span><b id="clk"></b></div><div id="bs" class="sc"></div><div id="bt" class="tms"><span></span><span></span></div><div id="bp" class="pan"></div></div></div>
  <div id="deck"><div id="slots"></div><div id="hv"><div id="hv-red"><b>Red hive</b><span class="pc"></span><span class="n"></span><i><em></em></i></div><div id="hv-blue"><b>Blue hive</b><span class="pc"></span><span class="n"></span><i><em></em></i></div></div><div id="msg"></div></div>
- <div id="keys"><b>WASD</b><span>drive</span><b>Q E / ← →</b><span>turn</span><b>Space</b><span>launch at hive</span><b>F</b><span>pollen into flower</span><b>G</b><span>nectar into flower</span><b>X</b><span>spit out</span><b>T</b><span>intake on or off</span><b>B</b><span>ball blocker up or down</span><b>R</b><span>restart</span><b>Shift</b><span>slow drive</span><b>C</b><span>camera</span><b>L</b><span>shot line</span></div>
+ <div id="keys"><b>WASD</b><span>drive</span><b>Q E / ← →</b><span>turn</span><b>Space</b><span>launch at hive</span><b>F</b><span>pollen into flower</span><b>G</b><span>nectar into flower</span><b>X</b><span>spit out</span><b>T</b><span>intake on or off</span><b>B</b><span>ball blocker up or down</span><b>R</b><span>restart</span><b>Shift</b><span>slow drive</span><b>C</b><span>camera</span><b class="vk">V</b><span class="vk">turn bot camera around</span><b>L</b><span>shot line</span></div>
  <div id="pts" class="ways" hidden></div>
  <div id="cams" role="group" aria-label="Camera" hidden></div>
  <div id="tools"><button id="bbrd" hidden>Leaderboard</button><button id="bpts" aria-controls="pts">Points</button><button id="bcam">Camera</button><button id="bmute">Sound on</button><button id="bpause">Pause</button></div>
@@ -171,7 +171,8 @@ fieldset:disabled .seg{opacity:.45}
 <div id="toast" aria-live="polite"></div>
 <div id="call" role="alert" hidden></div>
 <div id="pin" role="status" hidden></div>
-<div id="newver" role="status" hidden><b>New update available!</b><span id="nvsay">Refresh to get the newest version.</span><button type="button" id="nvgo">Refresh</button><button type="button" id="nvx" class="x">Later</button></div>
+<div id="redo" class="popup" role="alert" hidden><b></b><button type="button" id="rdyes">Restart</button><button type="button" id="rdno" class="x">No</button></div>
+<div id="newver" class="popup" role="status" hidden><b>New update available!</b><span id="nvsay">Refresh to get the newest version.</span><button type="button" id="nvgo">Refresh</button><button type="button" id="nvx" class="x">Later</button></div>
 <main class="sheet" id="home">
  <h1>Biobuzz robot simulator</h1>
  <p>Drive a robot through a full 2026–27 FTC BIOBUZZ match.</p>
@@ -184,10 +185,12 @@ fieldset:disabled .seg{opacity:.45}
  <!-- change this time with every update; it is shown in each player's own time zone -->
  <button type="button" class="go alt" id="padfix0" hidden>Reset controller</button>
  <p id="by">Made by AH from FTC Team 11138</p>
- <p id="ver">Last updated <time datetime="2026-12-28T05:55Z">Dec 27, 2026, 9:55 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-28T06:06Z">Dec 27, 2026, 10:06 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-27T22:06-08:00", "Autoshooter in the pause menu", "The Autoshooter setting moved out of Adjust this robot, and you can change it from the pause menu, online too. Online players can ask the host to restart, and the host can restart the match in place. Robots that shoot out of their back, like the 11138 V1, get a bot camera that looks at the field; press V to turn it around. Singleplayer results no longer show a match number."],
+["2026-12-27T22:01-08:00", "Opponents’ starting pollen is easier to see", "In timed practice and World record, the 8 pollen from the missing opponents now sit in one row in their loading zone. Before, half of them were hidden behind the others."],
 ["2026-12-27T21:55-08:00", "Accounts, friends and messages", "On the website you can make an account with a username and password, change your nickname and team number, see who is online, add friends and send messages. New Reset controller button for sticks that drift. The new update message also shows on the results screen."],
 ["2026-12-25T03:07-08:00", "Double turret for the record robot", "In the World record, the same robot for everyone now has two turrets: one for pollen, one for nectar. Each one launches up to 20 balls per second, up from 16."],
 ["2026-12-25T00:34-08:00", "Players online", "The home page now shows how many people have the game open right now."],
@@ -389,7 +392,7 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
  <div class="stack" id="rsamebox">
  <section class="ways" id="rsame"></section>
  <p class="note">You can change these:</p>
- <fieldset><legend>Auto launch</legend><div class="seg" data-n="rfire" data-o="off:Off, I shoot|on:Shoot when it can|enough:Stop when the hive has enough"></div></fieldset>
+ <fieldset><legend>Autoshooter</legend><div class="seg" data-n="rfire" data-o="off:Off, I shoot|on:Shoot when it can|enough:Stop when the hive has enough"></div></fieldset>
  <fieldset><legend>Your auto period</legend><div class="seg" data-n="rautop" data-o="run:Score all it can|drive:Drive it yourself|none:Sit still"></div></fieldset>
  <fieldset><legend>Steering</legend><div class="seg" data-n="rsteer" data-o="field:Field-centric|robot:Robot-centric"></div></fieldset>
  <label class="rng" for="rspeed"><span>Drive speed</span><b id="v-rspeed"></b><input type="range" id="rspeed" min="2" max="12" step="0.1"></label>
@@ -435,9 +438,9 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
  <button type="button" class="go alt" id="blabel" hidden>Label the parts</button>
  <details id="tune"><summary>Adjust this robot</summary><div id="knobs"></div>
   <fieldset id="paint"><legend>Colors</legend><div id="cols"></div><p class="note" style="padding-top:5px">Number plates stay red or blue, so everyone can see your alliance.</p><button type="button" class="go alt" id="creset">Default colors</button></fieldset>
-  <fieldset id="fire"><legend>Autoscorer</legend><div class="seg" data-n="fire" data-o="off:Off, I shoot|on:Shoot when it can|enough:Stop when the hive has enough"></div><p class="note" id="firenote" style="padding-top:5px"></p></fieldset>
   <div class="two"><button type="button" class="go alt" id="breset">Reset to original</button><button type="button" class="go alt" id="bdel" hidden>Remove robot</button></div>
  </details>
+ <fieldset id="fire"><legend>Autoshooter</legend><div class="seg" data-n="fire" data-o="off:Off, I shoot|on:Shoot when it can|enough:Stop when the hive has enough"></div><p class="note" id="firenote" style="padding-top:5px"></p></fieldset>
  <section id="simbox" class="solo"><button type="button" class="go alt" id="bsim">Simulate best possible score</button>
   <p class="note" id="simnote" role="status">Plays full matches with a perfect driver who never hesitates and has the field alone. Your shooter accuracy still counts.</p>
   <div id="simout" class="ways" hidden></div><button type="button" class="go alt" id="watch" hidden>Watch this run</button></section>
@@ -465,7 +468,7 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
  <p class="note">Unofficial fan project. Field sizes, staging, timing and points come from the 2026–27 competition manual (Team Update 14). The match sounds follow the manual’s audio cue table but are recreated here, not the official recordings. The StarterBot’s size comes from goBILDA’s guide; its launch angle and range are estimates. The 11138 V1 comes from the team’s CAD; its speeds and shooting distance are estimates. The Intake Monster was designed by FTC Team 3954 and comes from their CAD, credit to them; its speeds and shooting distance are estimates. Not affiliated with FIRST or goBILDA.</p>
  <button class="go" id="go2">Start</button>
 </form>
-<div class="sheet" id="pause" hidden><h1 id="ptitle">Paused</h1><button class="go" id="resume">Resume</button><button class="go alt" id="restart">Restart</button><button type="button" class="go alt" id="padfix" hidden>Reset controller</button><label class="rng fov" for="fov2"><span>Bot camera field of view</span><b></b><input type="range" id="fov2" min="40" max="110" step="1"></label><div id="pkick" class="kick"></div><button class="go alt" id="quit">Back to setup</button></div>
+<div class="sheet" id="pause" hidden><h1 id="ptitle">Paused</h1><button class="go" id="resume">Resume</button><button class="go alt" id="restart">Restart</button><button type="button" class="go alt" id="mpredo" hidden></button><button type="button" class="go alt" id="padfix" hidden>Reset controller</button><fieldset id="pfirebox"><legend>Autoshooter</legend><div class="seg" data-n="pfire" data-o="off:Off, I shoot|on:Shoot when it can|enough:Stop when the hive has enough"></div></fieldset><fieldset id="csidebox"><legend>Bot camera looks past the</legend><div class="seg" data-n="cside" data-o="shoot:Shooter|front:Intake"></div></fieldset><label class="rng fov" for="fov2"><span>Bot camera field of view</span><b></b><input type="range" id="fov2" min="40" max="110" step="1"></label><div id="pkick" class="kick"></div><button class="go alt" id="quit">Back to setup</button></div>
 <div id="end" hidden role="region" aria-labelledby="et">
  <header><b>FTC <u>CANOPY</u></b><h1 id="et"></h1><b>BIOBUZZ</b></header>
  <div id="rgrid">
@@ -473,11 +476,11 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
   <div id="rmid"><div id="rhs"><span></span><span></span></div><div id="rsc"><div class="red"><span>Red</span><b></b></div><div class="blue"><span>Blue</span><b></b></div></div><table id="etab"></table></div>
   <div class="rteams red" id="rtr"></div><div class="rteams blue" id="rtb"></div>
   <div class="rps red" id="rrr"></div><div class="rps blue" id="rrb"></div>
-  <div id="ract"><p id="efoul"></p><div><button id="again">Play again</button><button id="bdet" aria-expanded="false">Details</button><button id="quit2">Back to setup</button><button id="ebrd" hidden>Leaderboard</button></div></div>
+  <div id="ract"><p id="efoul"></p><div><button id="again">Play again</button><button id="eask" hidden></button><button id="bdet" aria-expanded="false">Details</button><button id="quit2">Back to setup</button><button id="ebrd" hidden>Leaderboard</button></div></div>
  </div>
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=58"></script><script src="net.js?v=58"></script><script src="tour.js?v=58"></script><script src="online.js?v=58"></script><script src="cad.js?v=58"></script><script src="bot11138.js?v=58"></script><script src="bot3954.js?v=58"></script><script src="teams.js?v=58"></script><script src="social.js?v=58"></script>
-<script src="view.js?v=58"></script>
+<script src="sim.js?v=59"></script><script src="net.js?v=59"></script><script src="tour.js?v=59"></script><script src="online.js?v=59"></script><script src="cad.js?v=59"></script><script src="bot11138.js?v=59"></script><script src="bot3954.js?v=59"></script><script src="teams.js?v=59"></script><script src="social.js?v=59"></script>
+<script src="view.js?v=59"></script>
 </body></html>

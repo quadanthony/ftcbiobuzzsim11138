@@ -67,7 +67,7 @@ class Ghost {
   }
 }
 const num = (v, a, b) => { v = +v; return Number.isFinite(v) ? lim(v, a, b) : 0; };
-const cleanInput = q => { q = Array.isArray(q) ? q : []; return { f: num(q[0], -1, 1), s: num(q[1], -1, 1), r: num(q[2], -1, 1), shoot: !!q[3], placeP: !!q[4], placeN: !!q[5], intake: num(q[6], -1, 1), power: num(q[7], 150, 330) || 205, world: !!q[8], block: !!q[9] }; };
+const cleanInput = q => { q = Array.isArray(q) ? q : []; return { f: num(q[0], -1, 1), s: num(q[1], -1, 1), r: num(q[2], -1, 1), shoot: !!q[3], placeP: !!q[4], placeN: !!q[5], intake: num(q[6], -1, 1), power: num(q[7], 150, 330) || 205, world: !!q[8], block: !!q[9], fire: q[10] === undefined ? null : num(q[10], 0, 2) }; };   // fire: the autoshooter. null: an older version that does not send it
 // Robot colours travel as one short text: a hex colour or nothing for each part, in this order.
 const PARTS = ['frame', 'panels', 'base', 'wheels', 'intake', 'shooter', 'arm', 'lift', 'wall'];
 const cleanCol = v => { const L = String(typeof v === 'string' ? v : '').toLowerCase().split(','), o = PARTS.map((_, i) => /^[0-9a-f]{6}$/.test(L[i] || '') ? L[i] : ''); return o.some(Boolean) ? o.join(',') : ''; };

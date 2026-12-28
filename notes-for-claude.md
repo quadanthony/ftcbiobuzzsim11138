@@ -41,6 +41,7 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - Do not copy code, art or music from the ElectroHive game (it has no license), and do not take audio from YouTube.
 
 ## Latest work
+- v59: Autoshooter outside Adjust this robot and in the pause menu, guests can change it and ask the host to restart, bot camera for back-shooting robots looks at the field (V turns it around), no match number in singleplayer results, opponents' starting pollen in one row. Tested online with two tabs
 - v58: accounts, friends, online list and messages (website only), Reset controller, update popup on the results screen. Tested on a copy of the server, not checked on the real website
 - v57: double turret and 20 balls per second for the same robot record
 - v54: turrets on a flat deck, double and quad intakes that fit, accuracy sliders back for legal settings
