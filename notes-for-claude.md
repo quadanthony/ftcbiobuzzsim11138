@@ -41,6 +41,7 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - Do not copy code, art or music from the ElectroHive game (it has no license), and do not take audio from YouTube.
 
 ## Latest work
+- v60: small popups for messages, friend requests, invites and new updates (also during a match), Messages in the pause menu and lobby, invites to matches and tournaments with an Invites tab. Tested with two players on a copy of the server, not checked on the real website
 - v59: Autoshooter outside Adjust this robot and in the pause menu, guests can change it and ask the host to restart, bot camera for back-shooting robots looks at the field (V turns it around), no match number in singleplayer results, opponents' starting pollen in one row. Tested online with two tabs
 - v58: accounts, friends, online list and messages (website only), Reset controller, update popup on the results screen. Tested on a copy of the server, not checked on the real website
 - v57: double turret and 20 balls per second for the same robot record
@@ -56,6 +57,7 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - `sim.js` also runs inside background workers, so it cannot touch the page.
 - Check everything that comes from other players in `net.js`. Never trust it.
 - Accounts: the browser stretches the password into a key, and the server keeps only a salted hash of it. Never send, save or log real passwords. No email is asked for, so a forgotten password cannot be reset. Messages are deleted after 30 days.
+- Signed-in players check for news every 15 seconds (`/api/people/news`, which only reads). Do not make it much faster, because of Cloudflare's daily limits. Invites end after 10 minutes, or when the sender leaves.
 - Players may be kids, so keep the block button, word filter and no-links rule in messages.
 - In `wrangler.jsonc`, only add new migrations. Never change or remove old ones, or the saved data can be lost.
 - To start an empty leaderboard, change the list's name in `LISTS` in `worker.js` (`solo-1`, `any-1`). This hides all the old scores, so ask me first.

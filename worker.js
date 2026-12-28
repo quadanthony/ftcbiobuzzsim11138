@@ -71,7 +71,10 @@ export class People extends DurableObject {
     x('CREATE INDEX IF NOT EXISTS msgs_a ON msgs (a, b)'); x('CREATE INDEX IF NOT EXISTS msgs_b ON msgs (b, a)');
     x('CREATE TABLE IF NOT EXISTS blocks (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b))');   // a does not want to hear from b
     x('CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, ok INTEGER NOT NULL, PRIMARY KEY (a, b))'); x('CREATE INDEX IF NOT EXISTS friends_b ON friends (b)');   // a asked b. ok: b said yes. One row for each pair
+    x('CREATE TABLE IF NOT EXISTS invites (n INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT NOT NULL, b TEXT NOT NULL, code TEXT NOT NULL, tour INTEGER NOT NULL, at INTEGER NOT NULL, UNIQUE (a, b))');
   }
+  // Invites to an online match or tournament. They stop counting after 10 minutes, or once the one who sent it is gone
+  invites(id, now) { return this.all('SELECT i.n, i.code, i.tour, i.at, u.user, u.nick, u.team FROM invites i JOIN users u ON u.id = i.a WHERE i.b = ? AND i.at > ? AND u.seen > ? AND i.a NOT IN (SELECT b FROM blocks WHERE a = ?) ORDER BY i.n DESC LIMIT 20', id, now - 10 * MIN, now - AWAY, id); }
   all(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
   get(id) { return this.all('SELECT * FROM users WHERE id = ?', id)[0]; }
   // Counts tries; true once there have been too many. Addresses are only kept as a hash, and only until the count ends.
@@ -102,6 +105,11 @@ export class People extends DurableObject {
     const L = t && this.all('SELECT id FROM logins WHERE token = ? AND at > ?', t, now - STAY)[0], me = L && this.get(L.id);
     if (what === 'me') { if (!me) return { status: 200, data: { user: '' }, token: '' }; this.sql.exec('UPDATE logins SET at = ? WHERE token = ?', now, t); this.sql.exec('UPDATE users SET seen = ? WHERE id = ?', now, me.id); return { status: 200, data: this.card(me), token }; }
     if (what === 'beat') { if (!me) return { status: 200, data: {} }; this.sql.exec('UPDATE users SET seen = ? WHERE id = ?', q.bye ? 0 : now, me.id); return { status: 200, data: { user: me.user, unread: this.unread(me.id), asks: this.asks(me.id) } }; }
+    if (what === 'news') { // anything since message number `after`? Asked often, so it only reads
+      if (!me) return { status: 200, data: {} }; const after = Number.isInteger(q.after) ? q.after : -1, inv = this.invites(me.id, now), top = this.all('SELECT MAX(n) AS n FROM msgs WHERE b = ?', me.id)[0].n || 0;
+      const msgs = after < 0 || top <= after ? [] : this.all('SELECT m.n, m.text, u.user, u.nick FROM msgs m JOIN users u ON u.id = m.a WHERE m.b = ? AND m.n > ? AND m.seen = 0 AND m.a NOT IN (SELECT b FROM blocks WHERE a = ?) ORDER BY m.n DESC LIMIT 3', me.id, after, me.id).reverse();
+      return { status: 200, data: { user: me.user, unread: this.unread(me.id), asks: this.asks(me.id), top, msgs, inv } };
+    }
     if (!me) return { ...no('Sign in first.', 401), token: '' }; const ok = () => ({ status: 200, data: this.card(this.get(me.id)) });
     if (what === 'out') { this.sql.exec('DELETE FROM logins WHERE token = ?', t); this.sql.exec('UPDATE users SET seen = 0 WHERE id = ?', me.id); return { status: 200, data: { user: '' }, token: '' }; }
     if (what === 'save') {
@@ -111,15 +119,16 @@ export class People extends DurableObject {
     if (what === 'password' || what === 'delete') { // both ask for the password again
       if (!KEY.test(q.old) || what === 'password' && !KEY.test(q.key)) return no('Bad request'); if (this.over('old ' + me.id, 10, 15 * MIN, now)) return no('Too many tries. Wait 15 minutes and try again.', 429);
       if (!same(await sha(me.salt + q.old), me.hash)) return no('That is not your password now.', 403); this.sql.exec('DELETE FROM tries WHERE k = ?', 'old ' + me.id);
-      if (what === 'delete') { for (const s of ['DELETE FROM users WHERE id = ?', 'DELETE FROM logins WHERE id = ?', 'DELETE FROM msgs WHERE a = ?', 'DELETE FROM msgs WHERE b = ?', 'DELETE FROM blocks WHERE a = ?', 'DELETE FROM blocks WHERE b = ?', 'DELETE FROM friends WHERE a = ?', 'DELETE FROM friends WHERE b = ?']) this.sql.exec(s, me.id); return { status: 200, data: { user: '' }, token: '' }; }
+      if (what === 'delete') { for (const s of ['DELETE FROM users WHERE id = ?', 'DELETE FROM logins WHERE id = ?', 'DELETE FROM msgs WHERE a = ?', 'DELETE FROM msgs WHERE b = ?', 'DELETE FROM blocks WHERE a = ?', 'DELETE FROM blocks WHERE b = ?', 'DELETE FROM friends WHERE a = ?', 'DELETE FROM friends WHERE b = ?', 'DELETE FROM invites WHERE a = ?', 'DELETE FROM invites WHERE b = ?']) this.sql.exec(s, me.id); return { status: 200, data: { user: '' }, token: '' }; }
       const salt = random(16), hash = await sha(salt + q.key); this.sql.exec('UPDATE users SET salt = ?, hash = ? WHERE id = ?', salt, hash, me.id); this.sql.exec('DELETE FROM logins WHERE id = ? AND token <> ?', me.id, t); return ok();   // every other device is signed out
     }
     if (what === 'list') {
       const on = u => !!u.show && u.seen > now - AWAY && !this.blocked(u.id, me.id), line = u => ({ user: u.user, nick: u.nick, team: u.team, on: on(u), friend: this.friend(me.id, u.id) });
       const online = this.all('SELECT * FROM users WHERE seen > ? AND show = 1 AND id <> ? ORDER BY nick COLLATE NOCASE LIMIT 200', now - AWAY, me.id).filter(on).map(line);
       const chats = this.all('SELECT CASE WHEN a = ? THEN b ELSE a END AS o, MAX(n) AS n, text, at, a, SUM(b = ? AND seen = 0) AS fresh FROM msgs WHERE (a = ? OR b = ?) AND at > ? GROUP BY o ORDER BY n DESC LIMIT 50', me.id, me.id, me.id, me.id, now - KEEP).map(m => ({ m, u: this.get(m.o) })).filter(c => c.u && !this.blocked(me.id, c.u.id)).map(c => ({ ...line(c.u), text: c.m.text, at: c.m.at, mine: c.m.a === me.id, fresh: c.m.fresh }));
-      return { status: 200, data: { me: this.card(me), online, chats, friends: this.all('SELECT u.* FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ? ORDER BY u.nick COLLATE NOCASE LIMIT 300', me.id, me.id, me.id).map(line) } };
+      return { status: 200, data: { me: this.card(me), inv: this.invites(me.id, now), online, chats, friends: this.all('SELECT u.* FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ? ORDER BY u.nick COLLATE NOCASE LIMIT 300', me.id, me.id, me.id).map(line) } };
     }
+    if (what === 'uninvite') { this.sql.exec('DELETE FROM invites WHERE a = ?', me.id); return { status: 200, data: {} }; }   // left the lobby: take back what was sent
     const u = this.get(id); if (!u || u.id === me.id) return no('No player has that username.', 404);
     if (what === 'chat') {
       const msgs = this.all('SELECT n, a, text, at FROM msgs WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND at > ? ORDER BY n DESC LIMIT 100', me.id, u.id, u.id, me.id, now - KEEP).reverse().map(m => ({ n: m.n, mine: m.a === me.id, text: m.text, at: m.at }));
@@ -132,7 +141,13 @@ export class People extends DurableObject {
       if (this.blocked(me.id, u.id)) return no('You blocked this player. Unblock them first.'); if (this.blocked(u.id, me.id)) return no('This player is not taking friend requests.', 403); if (this.over('ask ' + me.id, 30, 60 * MIN, now)) return no('That is a lot of friend requests. Try again in an hour.', 429);
       if (this.all('SELECT COUNT(*) AS n FROM friends WHERE a = ? OR b = ?', me.id, me.id)[0].n >= 300) return no('You can have up to 300 friends.'); this.sql.exec('INSERT INTO friends (a, b, ok) VALUES (?, ?, 0)', me.id, u.id); return ok();
     }
-    if (what === 'block') { if (q.on) drop(); if (q.on) this.sql.exec('INSERT OR REPLACE INTO blocks (a, b) VALUES (?, ?)', me.id, u.id); else this.sql.exec('DELETE FROM blocks WHERE a = ? AND b = ?', me.id, u.id); return ok(); }
+    if (what === 'invite') {
+      if (!/^[A-Z]{5}$/.test(q.code)) return no('Make or join a match first.'); if (this.blocked(me.id, u.id)) return no('You blocked this player. Unblock them first.');
+      if (this.blocked(u.id, me.id) || !u.mail && this.friend(me.id, u.id) !== 'yes') return no('This player is not taking invites.', 403); if (this.over('inv ' + me.id, 60, 10 * MIN, now) || this.over('inv ' + me.id + ' ' + u.id, 3, 5 * MIN, now)) return no('You sent a lot of invites. Wait a few minutes.', 429);
+      this.sql.exec('INSERT OR REPLACE INTO invites (a, b, code, tour, at) VALUES (?, ?, ?, ?, ?)', me.id, u.id, q.code, q.tour ? 1 : 0, now); return { status: 200, data: { sent: 1 } };
+    }
+    if (what === 'answer') { this.sql.exec('DELETE FROM invites WHERE a = ? AND b = ?', u.id, me.id); return { status: 200, data: {} }; }   // joined, or said no
+    if (what === 'block') { if (q.on) { drop(); this.sql.exec('DELETE FROM invites WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', me.id, u.id, u.id, me.id); } if (q.on) this.sql.exec('INSERT OR REPLACE INTO blocks (a, b) VALUES (?, ?)', me.id, u.id); else this.sql.exec('DELETE FROM blocks WHERE a = ? AND b = ?', me.id, u.id); return ok(); }
     if (what === 'send') {
       const text = clean(q.text); if (!text || text.length > 300) return no('Messages can be up to 300 letters.'); if (LINK.test(text)) return no('Links and emails are not allowed in messages.');
       if (this.blocked(me.id, u.id)) return no('You blocked this player. Unblock them to write to them.');
