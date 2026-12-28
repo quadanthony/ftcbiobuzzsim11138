@@ -120,7 +120,6 @@ fieldset:disabled .seg{opacity:.45}
 #end .grade{margin:0;display:grid;grid-template-columns:calc(6*var(--u)) 1fr;align-items:center;background:#fff;color:#000;text-align:left;box-shadow:0 calc(.2*var(--u)) calc(.5*var(--u)) #0006;min-height:calc(6*var(--u));--g:#6b7280}#end .grade strong{align-self:stretch;display:grid;place-items:center;background:var(--g);color:#fff;font-size:calc(4.6*var(--u));font-weight:900;line-height:1}#end .rteams .grade span{display:grid;align-content:center;white-space:normal;min-width:0;gap:.2em;padding:calc(.4*var(--u)) calc(.9*var(--u))}#end .rteams .grade span b{all:unset;display:block;font-size:max(14px,calc(1.9*var(--u)));font-weight:900}#end .rteams .grade small{all:unset;font-size:max(12px,calc(1.3*var(--u)));font-weight:500;line-height:1.2}#end .grade.gS{--g:#8a5a00}#end .grade.gA{--g:#15803d}#end .grade.gB{--g:#0f766e}#end .grade.gC{--g:#a16207}#end .grade.gD{--g:#c2410c}#end .grade.gF{--g:#b91c1c}
 #end{overflow-anchor:none}
 #hacct{display:grid;gap:3px;text-align:left;padding:12px 20px;line-height:1.1}#hacct b{font-size:24px}#hacct span{font-weight:500;font-size:16px}#hacct.new{background:var(--ink);color:var(--honey)}
-#fb{border-top:2px solid #17150f40;padding-top:16px;margin-top:4px}#fb h2{font-size:32px;font-weight:900;margin:0 0 4px;line-height:1}#home #fb p{font-size:16px;margin:0}#fb form{display:grid;gap:6px;margin-top:12px}#fb label{font-weight:700;font-size:17px;margin-top:6px}#fb select,#fb textarea,#fb input{width:100%;box-sizing:border-box;font-family:inherit;font-weight:500;font-size:17px;line-height:1.35;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:9px;padding:9px 11px;min-height:46px;margin:0}#fb textarea{resize:vertical;min-height:104px}#fb-who{display:grid;gap:6px}#fb-who[hidden]{display:none}#fb .go{min-height:52px;font-size:21px;margin-top:6px}#fb p:empty{display:none}#home #fb-say{font-weight:700}#fb summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;font-size:17px;margin-top:6px}#fb ol{list-style:none;margin:0;padding:0}#fb li{border-top:1px solid #17150f40;padding:10px 0;font-size:17px;overflow-wrap:anywhere}#fb li b{font-weight:900}#fb li small{display:block;font-size:14px}#fb li span{display:block;margin:3px 0 0;line-height:1.35}#fb li button{background:none;border:0;color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;text-decoration:underline;min-height:40px;padding:0 10px 0 0;cursor:pointer}
 #people .rng[hidden],#people .stack[hidden]{display:none}#people summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}#people .stack p:empty{display:none}#a-id{margin-top:-8px;font-weight:700}
 .line{display:flex;gap:8px}.line>*{flex:1}.line input{flex:3!important}.line .go{min-height:46px;font-size:18px;padding:0 12px}
 .whos{display:grid;gap:6px}.who{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:11px;background:#17150f1a;padding:9px 12px;min-height:52px}button.who{cursor:pointer}button.who:hover{background:#17150f33}.who>b,.who>span{flex:1;overflow:hidden}.who>span{display:grid;line-height:1.2}.who span b{font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who small{font-size:14.5px}.who .last{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who i{width:12px;height:12px;border-radius:50%;border:2px solid #17150f88;flex:none}.who i.on{background:#1f7a34;border-color:#1f7a34}.who em{font-style:normal;font-weight:700;font-size:15px;flex:none}.who em.new{background:var(--ink);color:var(--honey);border-radius:9px;padding:3px 9px}.who .go{padding:0 14px;font-size:16px}.who>span+.go{background:var(--ink);color:var(--honey)}.line .go{line-height:1.05}
@@ -192,10 +191,11 @@ fieldset:disabled .seg{opacity:.45}
  <!-- change this time with every update; it is shown in each player's own time zone -->
  <button type="button" class="go alt" id="padfix0" hidden>Reset controller</button>
  <p id="by">Made by AH from FTC Team 11138</p>
- <p id="ver">Last updated <time datetime="2026-12-28T08:05Z">Dec 28, 2026, 12:05 AM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-28T08:34Z">Dec 28, 2026, 12:34 AM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-28T00:34-08:00", "Feedback removed for now", "The feedback section on the home page is gone for now. It may come back later."],
 ["2026-12-28T00:05-08:00", "Free camera", "Press C or Camera until you get the free camera, then fly anywhere: WASD to move, E and Q for up and down, drag to look, scroll to go in and out. Press Z to switch between moving the camera and driving. It works when you watch matches and replays too."],
 ["2026-12-27T23:57-08:00", "New turret design", "Turrets look like real FTC shooters now: a curved clear hood that slides up and down to aim, two flywheels, a toothed ring, and a motor with a belt. Dual turrets have it too."],
 ["2026-12-27T23:53-08:00", "Leave feedback, new default speeds", "There is a feedback section at the bottom of the home page. Send ideas, bugs and comments, and read what other players said. The Turret bot’s flower mech is 1x by default and the other robots’ is 0.5x. You can go up to 2x, or 1x in legal matches. The bot camera looks past the intake again on the 11138 V1. The Turret bot now drives 9.6 ft/s by default, and the other robots 7.2 ft/s."],
@@ -309,19 +309,6 @@ const when = (d, o) => d.toLocaleString('en-US', o), at = { hour: 'numeric', min
 t.dateTime = LOG[0][0]; t.textContent = when(new Date(LOG[0][0]), { ...day, ...at });
 for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = document.createElement('time'), h = document.createElement('b'), p = document.createElement('span'); m.dateTime = w; m.textContent = when(new Date(w), { ...day, ...at }); h.textContent = a; p.textContent = b; li.append(m, h, p); ol.append(li); }
 }</script>
- <section id="fb" hidden aria-labelledby="fb-h">
-  <h2 id="fb-h">Leave feedback</h2>
-  <p>Found a bug, have an idea, or like something? Tell us!</p>
-  <form id="fb-form" novalidate>
-   <label for="fb-kind">What is it?</label><select id="fb-kind"><option value="idea">An idea</option><option value="bug">A bug</option><option value="nice">Something I like</option><option value="other">Something else</option></select>
-   <label for="fb-text">Your feedback</label><textarea id="fb-text" maxlength="500" rows="4" aria-describedby="fb-note"></textarea>
-   <div id="fb-who"><label for="fb-name">Nickname</label><input type="text" id="fb-name" maxlength="16" autocomplete="off"></div>
-   <p id="fb-note">Everyone can read this, so don’t write your real name or other private things.</p>
-   <button class="go" id="fb-go">Send feedback</button>
-   <p id="fb-say" role="status"></p>
-  </form>
-  <details id="fb-all"><summary>Read what players said</summary><ol id="fb-list"></ol><p id="fb-none"></p><button type="button" class="go alt" id="fb-more" hidden>Show more</button></details>
- </section>
 </main>
 <section class="sheet" id="mp" hidden aria-label="Multiplayer">
  <button type="button" class="go alt" id="mphome">Back to home</button>
@@ -519,6 +506,6 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=65"></script><script src="net.js?v=65"></script><script src="replay.js?v=65"></script><script src="tour.js?v=65"></script><script src="online.js?v=65"></script><script src="cad.js?v=65"></script><script src="bot11138.js?v=65"></script><script src="bot3954.js?v=65"></script><script src="teams.js?v=65"></script><script src="social.js?v=65"></script>
-<script src="view.js?v=65"></script>
+<script src="sim.js?v=66"></script><script src="net.js?v=66"></script><script src="replay.js?v=66"></script><script src="tour.js?v=66"></script><script src="online.js?v=66"></script><script src="cad.js?v=66"></script><script src="bot11138.js?v=66"></script><script src="bot3954.js?v=66"></script><script src="teams.js?v=66"></script><script src="social.js?v=66"></script>
+<script src="view.js?v=66"></script>
 </body></html>
