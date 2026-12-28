@@ -39,7 +39,7 @@ button,select{font:inherit;color:inherit}
 #call{position:fixed;z-index:6;top:24%;left:50%;transform:translateX(-50%);display:grid;gap:2px;justify-items:center;text-align:center;width:max-content;max-width:min(92vw,560px);box-sizing:border-box;padding:12px 24px 14px;border-radius:14px;color:#fff;border:4px solid #fff;pointer-events:none;box-shadow:0 10px 30px #0008;line-height:1.15}#call[hidden],#pin[hidden]{display:none}#call.red{background:#b52f33}#call.blue{background:#2a4fc0}#call b{font-size:38px;font-weight:900}#call span{font-size:19px;font-weight:700}#call em{font-style:normal;font-weight:900;font-size:26px}
 #pin{position:fixed;z-index:5;top:calc(24% + 168px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);border-radius:12px;padding:6px 18px 6px 8px;pointer-events:none;width:max-content;max-width:92vw;font-weight:700;font-size:18px}#pin b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--honey);color:var(--ink);font-size:32px;font-weight:900}#pin.me{background:#b52f33;color:#fff;font-size:26px}#pin.me b{width:62px;height:62px;font-size:44px}
 @media(max-width:820px),(max-height:520px){#call{padding:7px 14px 8px;border-width:3px;border-radius:11px}#call b{font-size:23px}#call span{font-size:14px}#call em{font-size:17px}#pin{top:calc(24% + 108px);font-size:14px;padding:4px 12px 4px 5px;gap:8px}#pin b{width:30px;height:30px;font-size:20px}#pin.me{font-size:17px}#pin.me b{width:36px;height:36px;font-size:25px}}
-#newver{position:fixed;z-index:20;top:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--ink);color:var(--paper);border:3px solid var(--honey);border-radius:14px;padding:10px 14px;box-shadow:0 8px 24px #0006}#newver[hidden]{display:none}#newver b{color:var(--honey);font-size:20px}#newver button{background:var(--honey);color:var(--ink);border:0;border-radius:9px;min-height:44px;padding:0 16px;font-weight:700;cursor:pointer}#newver .x{background:none;color:var(--paper);text-decoration:underline;padding:0 8px}
+#newver{position:fixed;z-index:20;top:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--ink);color:var(--paper);border:3px solid var(--honey);border-radius:14px;padding:10px 14px;box-shadow:0 8px 24px #0006}#newver[hidden]{display:none}@media(min-aspect-ratio:5/4){#newver.end{top:auto;bottom:15vh}}#newver b{color:var(--honey);font-size:20px}#newver button{background:var(--honey);color:var(--ink);border:0;border-radius:9px;min-height:44px;padding:0 16px;font-weight:700;cursor:pointer}#newver .x{background:none;color:var(--paper);text-decoration:underline;padding:0 8px}
 #cams{position:fixed;right:16px;bottom:calc(var(--bug) + 12px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(440px,calc(100vw - 32px))}#cams[hidden]{display:none}#cams button{background:var(--paper);color:var(--ink);border:0;border-radius:9px;min-height:44px;padding:0 6px;font-weight:700;font-size:15px;cursor:pointer}#cams .red{background:#b52f33;color:#fff}#cams .blue{background:#2a4fc0;color:#fff}#cams [aria-pressed=true]{outline:4px solid #f7c64f;outline-offset:-1px}
 #tools{position:fixed;right:10px;top:10px;display:flex;gap:6px}
 #tools button{background:var(--paper);border:0;border-radius:9px;min-height:44px;padding:0 12px;font-weight:700;cursor:pointer}
@@ -69,7 +69,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0 0 5px;font-weight:700}
 #tune,#simbox{background:#17150f14;border-radius:12px;padding:12px}#simbox{display:grid;gap:8px}#tune summary{cursor:pointer;font-weight:900;font-size:19px;min-height:32px}
 #cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}.col{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}.col[hidden]{display:none}.col input{width:44px;height:36px;flex:none;padding:0;border:2px solid var(--ink);border-radius:8px;background:none;cursor:pointer}#paint{padding:0 0 12px}
 #knobs{display:grid;gap:12px;padding:8px 0 12px}#knobs h2{font-size:18px;font-weight:900;margin:8px 0 0}
-#menu input[type=text],#menu input[type=number],#mp input[type=text],#rec input[type=text]{font:inherit;width:100%;min-height:44px;border:2px solid var(--ink);border-radius:8px;padding:0 10px;background:var(--paper);color:var(--ink);user-select:text;-webkit-user-select:text}
+#menu input[type=text],#menu input[type=number],#mp input[type=text],#rec input[type=text],#people input[type=text],#people input[type=password]{font:inherit;width:100%;min-height:44px;border:2px solid var(--ink);border-radius:8px;padding:0 10px;background:var(--paper);color:var(--ink);user-select:text;-webkit-user-select:text}
 #prev{width:100%;aspect-ratio:21/11;border-radius:12px;background:#e9e2d2;display:block;flex:none}
 .wrap{flex-wrap:wrap}.wrap label{flex:1 1 40%}.wrap span{overflow-wrap:anywhere}.two{display:flex;gap:8px}.two>*{flex:1}.warn{font-weight:900}
 #simout strong{font-size:44px;font-weight:900;line-height:1;display:block}
@@ -116,6 +116,11 @@ fieldset:disabled .seg{opacity:.45}
 #mpsides{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#mpsides button{border:3px solid #0000;border-radius:11px;background:#17150f22;color:var(--ink);display:grid;gap:1px;padding:8px 6px;min-height:58px;align-content:center;text-align:center;cursor:pointer;line-height:1.1}#mpsides b{font-size:20px;font-weight:900}#mpsides span{font-size:14.5px}#mpsides .red{background:var(--red);color:#fff}#mpsides .blue{background:var(--blue);color:#fff}#mpsides [aria-pressed=true]{border-color:var(--ink)}#mpsides button:disabled{opacity:.5;cursor:default}
 #end .grade{margin:0;display:grid;grid-template-columns:calc(6*var(--u)) 1fr;align-items:center;background:#fff;color:#000;text-align:left;box-shadow:0 calc(.2*var(--u)) calc(.5*var(--u)) #0006;min-height:calc(6*var(--u));--g:#6b7280}#end .grade strong{align-self:stretch;display:grid;place-items:center;background:var(--g);color:#fff;font-size:calc(4.6*var(--u));font-weight:900;line-height:1}#end .rteams .grade span{display:grid;align-content:center;white-space:normal;min-width:0;gap:.2em;padding:calc(.4*var(--u)) calc(.9*var(--u))}#end .rteams .grade span b{all:unset;display:block;font-size:max(14px,calc(1.9*var(--u)));font-weight:900}#end .rteams .grade small{all:unset;font-size:max(12px,calc(1.3*var(--u)));font-weight:500;line-height:1.2}#end .grade.gS{--g:#8a5a00}#end .grade.gA{--g:#15803d}#end .grade.gB{--g:#0f766e}#end .grade.gC{--g:#a16207}#end .grade.gD{--g:#c2410c}#end .grade.gF{--g:#b91c1c}
 #end{overflow-anchor:none}
+#hacct{display:grid;gap:3px;text-align:left;padding:12px 20px;line-height:1.1}#hacct b{font-size:24px}#hacct span{font-weight:500;font-size:16px}#hacct.new{background:var(--ink);color:var(--honey)}
+#people .rng[hidden],#people .stack[hidden]{display:none}#people summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}#people .stack p:empty{display:none}#a-id{margin-top:-8px;font-weight:700}
+.line{display:flex;gap:8px}.line>*{flex:1}.line input{flex:3!important}.line .go{min-height:46px;font-size:18px;padding:0 12px}
+.whos{display:grid;gap:6px}.who{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:11px;background:#17150f1a;padding:9px 12px;min-height:52px}button.who{cursor:pointer}button.who:hover{background:#17150f33}.who>b,.who>span{flex:1;overflow:hidden}.who>span{display:grid;line-height:1.2}.who span b{font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who small{font-size:14.5px}.who .last{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who i{width:12px;height:12px;border-radius:50%;border:2px solid #17150f88;flex:none}.who i.on{background:#1f7a34;border-color:#1f7a34}.who em{font-style:normal;font-weight:700;font-size:15px;flex:none}.who em.new{background:var(--ink);color:var(--honey);border-radius:9px;padding:3px 9px}.who .go{padding:0 14px;font-size:16px}.who>span+.go{background:var(--ink);color:var(--honey)}.line .go{line-height:1.05}
+#a-ch{display:grid;line-height:1.15}#a-ch b{font-size:26px;overflow-wrap:anywhere}#a-log{height:min(44vh,420px);overflow-y:auto;overscroll-behavior:contain;background:#17150f1a;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:7px;user-select:text;-webkit-user-select:text}#a-log div{align-self:flex-start;max-width:86%;background:var(--paper);border-radius:11px;padding:7px 11px;display:grid;gap:1px;overflow-wrap:anywhere}#a-log .mine{align-self:flex-end;background:var(--ink);color:var(--paper)}#a-log small{font-size:13px;opacity:.8}
 /* tournaments */
 .num{display:grid;grid-template-columns:1fr 50px 70px 50px;gap:6px;align-items:center;font-weight:700}.num small{display:block;font-size:14.5px;font-weight:500}.num button{border:0;border-radius:9px;background:var(--ink);color:var(--honey);font-size:26px;font-weight:900;min-height:50px;cursor:pointer}.num button:disabled{opacity:.4;cursor:default}.num input{font:inherit;font-size:26px;font-weight:900;width:100%;box-sizing:border-box;min-height:50px;text-align:center;border:2px solid var(--ink);border-radius:9px;background:var(--paper);color:var(--ink);-moz-appearance:textfield;appearance:textfield}.num input::-webkit-inner-spin-button{appearance:none;margin:0}
 .places li{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;background:var(--paper);border-radius:9px;padding:8px 14px}.places li>b{font-size:21px;font-weight:900}.places li>div{display:grid;line-height:1.25;min-width:0}.places span{overflow-wrap:anywhere}.places small{font-size:14.5px}.places .me,.places .now{box-shadow:inset 0 0 0 3px var(--ink)}.places .dim{font-style:italic}
@@ -166,21 +171,24 @@ fieldset:disabled .seg{opacity:.45}
 <div id="toast" aria-live="polite"></div>
 <div id="call" role="alert" hidden></div>
 <div id="pin" role="status" hidden></div>
-<div id="newver" role="status" hidden><b>New update available!</b><span>Refresh to get the newest version.</span><button type="button" id="nvgo">Refresh</button><button type="button" id="nvx" class="x">Later</button></div>
+<div id="newver" role="status" hidden><b>New update available!</b><span id="nvsay">Refresh to get the newest version.</span><button type="button" id="nvgo">Refresh</button><button type="button" id="nvx" class="x">Later</button></div>
 <main class="sheet" id="home">
  <h1>Biobuzz robot simulator</h1>
  <p>Drive a robot through a full 2026–27 FTC BIOBUZZ match.</p>
  <p id="online" hidden><i></i><span id="onlinen"></span></p>
+ <button type="button" class="go alt" id="hacct" hidden></button>
  <button type="button" class="go big" id="hsolo"><b>Singleplayer</b><span>Matches against computer robots, timed practice, or free practice</span></button>
  <button type="button" class="go big" id="hrec"><b>World record</b><span>Solo. Get the highest score, with the same robot as everyone or any settings you want</span></button>
  <button type="button" class="go big" id="hmulti"><b>Multiplayer</b><span>Play a match online with friends</span></button>
  <button type="button" class="go big" id="htour"><b>Tournament</b><span>Up to 40 teams online: qualifications, a leaderboard, alliance picking and playoffs</span></button>
  <!-- change this time with every update; it is shown in each player's own time zone -->
+ <button type="button" class="go alt" id="padfix0" hidden>Reset controller</button>
  <p id="by">Made by AH from FTC Team 11138</p>
- <p id="ver">Last updated <time datetime="2026-12-25T11:07Z">Dec 25, 2026, 3:07 AM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-28T05:55Z">Dec 27, 2026, 9:55 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-27T21:55-08:00", "Accounts, friends and messages", "On the website you can make an account with a username and password, change your nickname and team number, see who is online, add friends and send messages. New Reset controller button for sticks that drift. The new update message also shows on the results screen."],
 ["2026-12-25T03:07-08:00", "Double turret for the record robot", "In the World record, the same robot for everyone now has two turrets: one for pollen, one for nectar. Each one launches up to 20 balls per second, up from 16."],
 ["2026-12-25T00:34-08:00", "Players online", "The home page now shows how many people have the game open right now."],
 ["2026-12-25T00:18-08:00", "Label the parts, fixed", "New Paint brush for labeling parts of an uploaded robot, even when the CAD has parts stuck together. A tap no longer grabs almost the whole robot, uploaded robots look sharper, and Test it says what will move."],
@@ -333,6 +341,40 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
  <p id="mpnote" role="status"></p>
  <p id="mpdirect" class="note" hidden>Players connect straight to each other, so someone in your match could find out your internet (IP) address. That includes strangers when you use public matches or tournaments, even just to see the list. Ask a parent first if you are under 18.</p>
 </section>
+<section class="sheet" id="people" hidden aria-labelledby="a-h">
+ <button type="button" class="go alt" id="a-home">Back to home</button>
+ <h1 id="a-h">Sign in</h1><p id="a-id" hidden></p>
+ <form id="a-out" class="stack" novalidate>
+  <div class="seg"><label><input type="radio" name="a-k" id="a-k0" checked><span>Sign in</span></label><label><input type="radio" name="a-k" id="a-k1"><span>Make an account</span></label></div>
+  <p class="note mk" hidden>Everyone can see your username, nickname and team number, so don’t use your real name.</p>
+  <label class="rng" for="a-user"><span>Username</span><input type="text" id="a-user" maxlength="17" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+  <label class="rng" for="a-pw"><span>Password</span><input type="password" id="a-pw" maxlength="100" autocomplete="current-password"></label>
+  <label class="rng mk" for="a-pw2" hidden><span>Password again</span><input type="password" id="a-pw2" maxlength="100" autocomplete="new-password"></label>
+  <label class="rng mk" for="a-nick0" hidden><span>Nickname. You can change it later</span><input type="text" id="a-nick0" maxlength="16" autocomplete="off"></label>
+  <label class="rng mk" for="a-team0" hidden><span>Team number, if you are on a team</span><input type="text" id="a-team0" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+  <p class="note mk" hidden>Use a password you don’t use anywhere else, and write it down. There is no way to get it back if you forget it.</p>
+  <button class="go" id="a-go">Sign in</button><p id="a-say" role="status"></p>
+ </form>
+ <div id="a-in" class="stack" hidden>
+  <div class="seg"><label><input type="radio" name="a-t" id="a-t-on"><span>Online</span></label><label><input type="radio" name="a-t" id="a-t-fr"><span id="a-fn">Friends</span></label><label><input type="radio" name="a-t" id="a-t-msg"><span id="a-tn">Messages</span></label><label><input type="radio" name="a-t" id="a-t-my"><span>Account</span></label></div>
+  <div id="a-on" class="stack"><div id="a-olist" class="whos"></div><p class="note">Only players who are signed in show up here.</p></div>
+  <div id="a-fr" class="stack" hidden><form id="a-ffind" class="line"><input type="text" id="a-ffu" maxlength="17" placeholder="Type a username" aria-label="Username to add as a friend" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="go alt" id="a-ffgo">Add friend</button></form><p id="a-say5" role="status"></p><div id="a-flist" class="whos"></div></div>
+  <div id="a-msg" class="stack" hidden>
+   <div id="a-chats" class="stack"><form id="a-find" class="line"><input type="text" id="a-fu" maxlength="17" placeholder="Type a username" aria-label="Username to message" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="go alt">Message</button></form><p id="a-say4" role="status"></p><div id="a-mlist" class="whos"></div></div>
+   <div id="a-chat" class="stack" hidden><div class="line"><button type="button" class="go alt" id="a-back">Back</button><button type="button" class="go alt" id="a-pal">Add friend</button><button type="button" class="go alt" id="a-block">Block</button></div><p id="a-ch"><b id="a-cname"></b><small id="a-cid"></small></p>
+    <div id="a-log" role="log" tabindex="0" aria-label="Messages"></div><form id="a-send" class="line"><input type="text" id="a-text" maxlength="300" placeholder="Type a message" aria-label="Message" autocomplete="off"><button class="go" id="a-sb">Send</button></form><p id="a-say2" role="status"></p><p class="note">Never share your full name, address, school, phone number or password. If someone is mean, block them and tell an adult.</p></div>
+  </div>
+  <div id="a-my" class="stack" hidden>
+   <form id="a-myf" class="stack"><label class="rng" for="a-nick"><span>Nickname</span><input type="text" id="a-nick" maxlength="16" autocomplete="off"></label><label class="rng" for="a-team"><span>Team number</span><input type="text" id="a-team" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Leave blank if you are not on a team"></label>
+    <p class="note">These are also used in multiplayer and on the leaderboards.</p>
+    <label class="tick"><input type="checkbox" id="a-show"><span>Show me on the online list</span></label><label class="tick"><input type="checkbox" id="a-mail"><span>Let players who aren’t my friends message me</span></label><button class="go" id="a-save">Save</button></form><p id="a-say3" role="status"></p>
+   <div id="a-blockbox" class="stack" hidden><b>Blocked players</b><div id="a-blocks" class="whos"></div></div>
+   <button type="button" class="go alt" id="a-signout">Sign out</button>
+   <details><summary>Change password</summary><form id="a-pwf" class="stack"><label class="rng" for="a-old"><span>Password now</span><input type="password" id="a-old" maxlength="100" autocomplete="current-password"></label><label class="rng" for="a-new"><span>New password</span><input type="password" id="a-new" maxlength="100" autocomplete="new-password"></label><button class="go alt" id="a-pwgo">Change password</button></form></details>
+   <details><summary>Delete account</summary><form id="a-delf" class="stack"><p>This deletes your account and every message you sent or got. It can’t be undone. Leaderboard scores stay.</p><label class="rng" for="a-dpw"><span>Password</span><input type="password" id="a-dpw" maxlength="100" autocomplete="current-password"></label><button class="go alt" id="a-delgo">Delete my account</button></form></details>
+  </div>
+ </div>
+</section>
 <section class="sheet" id="rec" hidden>
  <button type="button" class="go alt" id="rhome">Back to home</button>
  <h1>World record</h1>
@@ -423,7 +465,7 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
  <p class="note">Unofficial fan project. Field sizes, staging, timing and points come from the 2026–27 competition manual (Team Update 14). The match sounds follow the manual’s audio cue table but are recreated here, not the official recordings. The StarterBot’s size comes from goBILDA’s guide; its launch angle and range are estimates. The 11138 V1 comes from the team’s CAD; its speeds and shooting distance are estimates. The Intake Monster was designed by FTC Team 3954 and comes from their CAD, credit to them; its speeds and shooting distance are estimates. Not affiliated with FIRST or goBILDA.</p>
  <button class="go" id="go2">Start</button>
 </form>
-<div class="sheet" id="pause" hidden><h1 id="ptitle">Paused</h1><button class="go" id="resume">Resume</button><button class="go alt" id="restart">Restart</button><label class="rng fov" for="fov2"><span>Bot camera field of view</span><b></b><input type="range" id="fov2" min="40" max="110" step="1"></label><div id="pkick" class="kick"></div><button class="go alt" id="quit">Back to setup</button></div>
+<div class="sheet" id="pause" hidden><h1 id="ptitle">Paused</h1><button class="go" id="resume">Resume</button><button class="go alt" id="restart">Restart</button><button type="button" class="go alt" id="padfix" hidden>Reset controller</button><label class="rng fov" for="fov2"><span>Bot camera field of view</span><b></b><input type="range" id="fov2" min="40" max="110" step="1"></label><div id="pkick" class="kick"></div><button class="go alt" id="quit">Back to setup</button></div>
 <div id="end" hidden role="region" aria-labelledby="et">
  <header><b>FTC <u>CANOPY</u></b><h1 id="et"></h1><b>BIOBUZZ</b></header>
  <div id="rgrid">
@@ -436,5 +478,6 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=57"></script><script src="net.js?v=57"></script><script src="tour.js?v=57"></script><script src="online.js?v=57"></script><script src="cad.js?v=57"></script><script src="bot11138.js?v=57"></script><script src="bot3954.js?v=57"></script><script src="teams.js?v=57"></script><script src="view.js?v=57"></script>
+<script src="sim.js?v=58"></script><script src="net.js?v=58"></script><script src="tour.js?v=58"></script><script src="online.js?v=58"></script><script src="cad.js?v=58"></script><script src="bot11138.js?v=58"></script><script src="bot3954.js?v=58"></script><script src="teams.js?v=58"></script><script src="social.js?v=58"></script>
+<script src="view.js?v=58"></script>
 </body></html>

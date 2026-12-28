@@ -1,9 +1,9 @@
-// Tells Cloudflare how to run the website: the game's files, plus worker.js for the World record list.
+// Tells Cloudflare how to run the website: the game's files, plus worker.js for the World record list, accounts and messages.
 {
   "name": "ftcbiobuzzsim",
   "main": "worker.js",
   "compatibility_date": "2025-10-01",
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "RECORDS", "class_name": "Records" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Records"] }]
+  "durable_objects": { "bindings": [{ "name": "RECORDS", "class_name": "Records" }, { "name": "PEOPLE", "class_name": "People" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Records"] }, { "tag": "v2", "new_sqlite_classes": ["People"] }]
 }

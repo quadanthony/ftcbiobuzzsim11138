@@ -16,7 +16,8 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - `index.html` pages, styles, update log | `view.js` 3D drawing, menus, controls | `sim.js` physics, scoring, computer drivers
 - `net.js` checks multiplayer data | `online.js` website multiplayer (PeerJS) | `tour.js` tournaments | `teams.js` Washington teams
 - `cad.js` shrinks uploaded STLs | `bot11138.js` and `bot3954.js` CAD robots | `tick.js` background timer
-- `worker.js` and `wrangler.jsonc` Cloudflare server: leaderboards and player count
+- `worker.js` and `wrangler.jsonc` Cloudflare server: leaderboards, player count, accounts, friends and messages
+- `social.js` the account, friends and messages page (the server side is `People` in `worker.js`)
 
 ## How I like to work
 - Simple words and short, friendly messages.
@@ -24,7 +25,7 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - After each game change, Claude also updates the Claude page (not `worker.js`, `wrangler.jsonc` or `.assetsignore`).
 
 ## Do this with every update
-1. If the current `?v=` number is already pushed, raise it by 1 on all 9 script tags in `index.html`. Check with `git show HEAD:index.html`.
+1. If the current `?v=` number is already pushed, raise it by 1 on all 10 script tags in `index.html`. Check with `git show HEAD:index.html`.
 2. Add a row at the top of `LOG` in `index.html`: time, title, what changed. Use a time 5 minutes ahead of now (Pacific).
 3. Set the "Last updated" `<time>` to match.
 4. Test in the browser: the "biobuzz" server at http://localhost:8765. Put my saved settings back after testing.
@@ -40,6 +41,7 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - Do not copy code, art or music from the ElectroHive game (it has no license), and do not take audio from YouTube.
 
 ## Latest work
+- v58: accounts, friends, online list and messages (website only), Reset controller, update popup on the results screen. Tested on a copy of the server, not checked on the real website
 - v57: double turret and 20 balls per second for the same robot record
 - v54: turrets on a flat deck, double and quad intakes that fit, accuracy sliders back for legal settings
 - v55: "Label the parts" fixed for real CADs, with a Paint brush. Tested on a small V1 and Intake Monster, not on the full 610 MB V1 file
@@ -52,6 +54,9 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 - `sim.js` must give the same result every time for the same seed. Do not use `Math.random` in it.
 - `sim.js` also runs inside background workers, so it cannot touch the page.
 - Check everything that comes from other players in `net.js`. Never trust it.
+- Accounts: the browser stretches the password into a key, and the server keeps only a salted hash of it. Never send, save or log real passwords. No email is asked for, so a forgotten password cannot be reset. Messages are deleted after 30 days.
+- Players may be kids, so keep the block button, word filter and no-links rule in messages.
+- In `wrangler.jsonc`, only add new migrations. Never change or remove old ones, or the saved data can be lost.
 - To start an empty leaderboard, change the list's name in `LISTS` in `worker.js` (`solo-1`, `any-1`). This hides all the old scores, so ask me first.
 - Cloudflare's free plan has daily limits. The player count checks in once a minute for that reason, so do not make it faster.
 - Many CADs have parts stuck together as one piece. That is why Label the parts has Paint.
@@ -75,4 +80,4 @@ A 3D FTC BIOBUZZ (2026-27) robot driving game by AH from FTC Team 11138. Plain J
 These do not update with the game. To rebuild, from the folder that holds this repo:
 - Full: `python3 tools/1-one-file.py`, then `node tools/2-short-link.js`, then `node tools/3-sturdy-link.js`
 - Mini: edit `tools/mini/src.html`, then `node tools/mini/build.js`
-- Server tests: `node tools/tests/on.mjs` and `node tools/tests/wt.mjs`
+- Server tests: `node tools/tests/on.mjs`, `node tools/tests/wt.mjs` and `node tools/tests/pt.mjs` (accounts)
