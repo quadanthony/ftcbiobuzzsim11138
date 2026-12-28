@@ -192,10 +192,11 @@ fieldset:disabled .seg{opacity:.45}
  <!-- change this time with every update; it is shown in each player's own time zone -->
  <button type="button" class="go alt" id="padfix0" hidden>Reset controller</button>
  <p id="by">Made by AH from FTC Team 11138</p>
- <p id="ver">Last updated <time datetime="2026-12-28T18:59Z">Dec 28, 2026, 10:59 AM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-28T19:06Z">Dec 28, 2026, 11:06 AM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-28T11:06-08:00", "Yellow only when tipping", "The hive box turns yellow only while that hive is tipping."],
 ["2026-12-28T10:59-08:00", "See extra balls in the hive", "The hive percentage goes past 100% now. 8 pollen is 100% and 12 is 150%. More weight tips the hive faster."],
 ["2026-12-28T10:58-08:00", "Choose your background", "Pick where you play: the championship arena, a school gym, a flower meadow, a sunset beach, a city rooftop at night, the Moon, or a plain one. Change it on the home page, in the robot menu or while paused. It only changes how things look."],
 ["2026-12-28T00:34-08:00", "Feedback removed for now", "The feedback section on the home page is gone for now. It may come back later."],
@@ -510,6 +511,6 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=67"></script><script src="net.js?v=67"></script><script src="replay.js?v=67"></script><script src="tour.js?v=67"></script><script src="online.js?v=67"></script><script src="cad.js?v=67"></script><script src="bot11138.js?v=67"></script><script src="bot3954.js?v=67"></script><script src="teams.js?v=67"></script><script src="social.js?v=67"></script>
-<script src="view.js?v=67"></script>
+<script src="sim.js?v=68"></script><script src="net.js?v=68"></script><script src="replay.js?v=68"></script><script src="tour.js?v=68"></script><script src="online.js?v=68"></script><script src="cad.js?v=68"></script><script src="bot11138.js?v=68"></script><script src="bot3954.js?v=68"></script><script src="teams.js?v=68"></script><script src="social.js?v=68"></script>
+<script src="view.js?v=68"></script>
 </body></html>
