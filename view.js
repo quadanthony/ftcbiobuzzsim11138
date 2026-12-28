@@ -213,20 +213,37 @@ function addTurrets(r, g, u, y) { // one turret, or a dual: a smaller yellow one
   if (!r.s.two) { addTurret(g, u, shiny(teamMat(r.a), 0.45), y); return; }
   const n = {}, W = BB.BASES[r.s.base].p.wid / r.s.p.wid; [[u, M.pollen, 0.68, 0], [n, shiny(teamMat(r.a), 0.45), 0.76, 1]].forEach(([q, m, k, i]) => { addTurret(g, q, m, y); q.tur.scale.setScalar(k); q.tur.position.z = r.s.off[i] * W; }); Object.assign(u, { tur2: n.tur, fly2: n.fly, hood2: n.hood, disc2: n.disc });
 }
+M.gun = shiny(mat(0x7b8088, { metalness: 0.7, roughness: 0.4 }), 0.8); M.tread = shiny(mat(0x3a3c42, { roughness: 0.75 }), 0.3); M.hood = mat(0x9fb4c4, { transparent: true, opacity: 0.38, roughness: 0.12, side: T.DoubleSide, depthWrite: false });
+const ARC = { x: 2.75, y: 3, wheel: 1.5, out: 4.45 };   // the flywheel's middle, its size, and how far out the hood curves around it. Balls come up behind the wheel, roll over it under the hood and leave past the hood's tip
+function arcBand(R0, R1, a, b, z, m, p, sh) { const q = new T.Shape(); q.absarc(0, 0, R1, a, b, false); q.absarc(0, 0, R0, b, a, true); const g = new T.ExtrudeGeometry(q, { depth: z, bevelEnabled: false, curveSegments: 14 }).translate(0, 0, -z / 2); return mesh(g, m, 0, 0, 0, p, sh); }
 function addTurret(g, u, c, y) {
-  u.tur = new T.Group(); u.tur.position.set(-2.2, y, 0); g.add(u.tur); u.disc = new T.Group(); u.tur.add(u.disc); cyl(4, 0.4, M.black, 0, 0.2, 0, u.disc, 'y', 32);
-  const gear = new T.Shape(); for (let i = 0; i < 88; i++) { const a = i / 88 * Math.PI * 2, R = i % 4 < 2 ? 4.45 : 4.12; gear[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R, Math.sin(a) * R); } const ring = mesh(cutOut(gear, 0.36, [], 0), M.alu, 0, 0.58, 0, u.disc); ring.rotation.x = -Math.PI / 2;
-  { const h = mesh(new T.TorusGeometry(3.75, 0.11, 6, 48), new T.MeshBasicMaterial({ color: c.color.clone().lerp(new T.Color(1, 1, 1), 0.3) }), 0, 0.8, 0, u.disc, false); h.rotation.x = Math.PI / 2; }   // light ring
-  for (let i = 0; i < 8; i++) cyl(0.18, 0.12, M.steel, Math.cos(i * 0.785 + 0.4) * 3.2, 0.8, Math.sin(i * 0.785 + 0.4) * 3.5, u.disc, 'y', 6);
-  for (const s of [-1, 1]) { const q = new T.Shape(); [[-2.7, 0.7], [2.7, 0.7], [2.5, 1.7], [0.9, 4.2], [-1.6, 4.2], [-2.7, 3]].forEach((v, i) => q[i ? 'lineTo' : 'moveTo'](...v)); mesh(cutOut(q, 0.3, [[-0.6, 2.4, 0.42], [1.25, 1.65, 0.5], [-1.95, 1.45, 0.36], [0.45, 3.45, 0.32]]), c, 0, 0, s * 2.4, u.tur); bolts([[-2.3, 0.95, s * 2.6], [2.3, 0.95, s * 2.6], [-1.3, 3.8, s * 2.6]], u.tur); }
-  for (const [x, h] of [[-2.3, 0.95], [2.3, 0.95], [-1.3, 3.8]]) cyl(0.18, 4.8, M.steel, x, h, 0, u.tur, 'z', 8);
-  u.fly = cyl(1.7, 1.6, M.roll, -0.6, 2.4, 0, u.tur, 'z', 28); cyl(0.95, 1.66, M.black, 0, 0, 0, u.fly, 'y', 16); cyl(0.22, 4.4, M.steel, 0, 0, 0, u.fly, 'y', 6); for (let i = 0; i < 4; i++) cyl(0.2, 1.7, M.steel, Math.cos(i * 1.571) * 1.28, 0, Math.sin(i * 1.571) * 1.28, u.fly, 'y', 6);
-  cyl(0.7, 2, M.black, -0.6, 2.4, 3.6, u.tur, 'z', 16); cyl(0.73, 0.25, M.gb, -0.6, 2.4, 2.72, u.tur, 'z', 16); cyl(0.6, 0.35, M.black, -0.6, 2.4, -2.85, u.tur, 'z', 14); tube([[-0.8, 2.6, 4.5], [-2, 3, 4.2], [-3, 1.6, 3.2], [-3.2, 0.7, 2]], 0.13, M.wireR, u.tur); tube([[-0.4, 2.2, 4.5], [-2, 2.4, 4.5], [-3.2, 1.3, 3.4], [-3.4, 0.7, 2.2]], 0.13, M.black, u.tur);
-  u.hood = new T.Group(); u.hood.position.set(0, 2.4, 0); u.tur.add(u.hood); // the ball path: curved at the back, open at the front
-  box(4.2, 0.14, 3.7, clear, 1.7, 1.72, 0, u.hood, false); box(4.2, 0.2, 3.7, M.alu, 1.7, -1.4, 0, u.hood); for (const s of [-1, 1]) for (const k of [1.62, -1.3]) plate(4.5, 0.75, 0.2, M.alu, 1.6, k, s * 1.95, u.hood, [[-1.4, 0, 0.18], [0, 0, 0.18], [1.4, 0, 0.18]], 0.3);
-  for (let i = 0; i < 6; i++) { const a = Math.PI / 2 + i * 0.3, q = box(0.72, 0.16, 3.9, M.dark, -0.5 + Math.cos(a) * 2.05, -0.3 + Math.sin(a) * 2.05, 0, u.hood); q.rotation.z = a - Math.PI / 2; }
-  for (const k of [1.75, -1.42]) box(0.4, 0.42, 4.25, c, 3.75, k, 0, u.hood);
-  plate(1, 1.3, 2.9, M.black, 3.55, 1.5, 0, u.tur, [], 0.25); cyl(0.42, 0.2, M.lens, 4.1, 1.6, 0, u.tur, 'x', 16); for (const s of [-1, 1]) for (const k of [0.75, 1.1]) cyl(0.13, 0.1, M.led, 4.08, 1.6, s * k, u.tur, 'x', 8).castShadow = false;   // aiming camera
+  const glow = new T.MeshBasicMaterial({ color: c.color.clone().lerp(new T.Color(1, 1, 1), 0.3) }), { x: X, y: Y, wheel: RW, out: RO } = ARC, D = Math.PI / 180, flat = (s, t, m, h, holes) => { const q = mesh(cutOut(s, t, holes, 0), m, 0, h, 0, u.disc); q.rotation.x = -Math.PI / 2; return q; };
+  u.tur = new T.Group(); u.tur.position.set(-2.2, y, 0); g.add(u.tur); u.disc = new T.Group(); u.tur.add(u.disc);
+  // the bearing, a toothed ring that a small motor turns, and a top plate with the hole balls come up through
+  const round = R => { const s = new T.Shape(); for (let i = 0; i < 56; i++) s[i ? 'lineTo' : 'moveTo'](Math.cos(i / 28 * Math.PI) * R, Math.sin(i / 28 * Math.PI) * R); return s; }, gear = new T.Shape(), N = 60; for (let i = 0; i < N; i++) [[0, 4.2], [0.28, 4.45], [0.55, 4.45], [0.83, 4.2]].forEach(([f, R], k) => { const a = (i + f) / N * Math.PI * 2; gear[i || k ? 'lineTo' : 'moveTo'](Math.cos(a) * R, Math.sin(a) * R); });
+  flat(round(3.9), 0.3, M.black, 0.15, [[0, 0, 1.9]]); flat(gear, 0.34, M.gun, 0.47, [[0, 0, 1.9]]); flat(round(4), 0.2, M.black, 0.75, [[0, 0, 1.75]]);
+  { const h = mesh(new T.TorusGeometry(3.72, 0.09, 6, 56), glow, 0, 0.87, 0, u.disc, false); h.rotation.x = Math.PI / 2; }   // light ring
+  // two side plates that follow the wheel at the front and the hood at the back
+  const edge = [[-1.9, 0.85]], on = (R, a) => edge.push([X + Math.cos(a * D) * R, Y + Math.sin(a * D) * R]); for (let a = 195; a >= 160; a -= 7) on(RO + 0.3, a); on(3.1, 128); for (let a = 95; a >= -35; a -= 13) on(1.85, a); edge.push([3.9, 0.85]);
+  for (const s of [-1, 1]) {
+    const q = new T.Shape(); edge.forEach((v, i) => q[i ? 'lineTo' : 'moveTo'](...v)); mesh(cutOut(q, 0.24, [[0.1, 3.15, 0.72], [-0.95, 1.75, 0.34], [0.55, 1.6, 0.4], [X, 1.75, 0.3]]), c, 0, 0, s * 1.95, u.tur);
+    box(5.4, 0.45, 0.4, M.black, 1, 1.05, s * 2.2, u.tur); bolts([[-1.2, 1.08, s * 2.45], [1, 1.08, s * 2.45], [3.2, 1.08, s * 2.45], [-1.15, 3.9, s * 2.1]], u.tur); cyl(0.5, 0.16, M.gun, X, Y, s * 2.14, u.tur, 'z', 18); cyl(0.2, 0.3, M.steel, X, Y, s * 2.24, u.tur, 'z', 6);   // feet, bolts and bearings
+  }
+  for (const [x, h] of [[-1.15, 3.9], [3.3, 1.35]]) cyl(0.16, 3.8, M.steel, x, h, 0, u.tur, 'z', 8);
+  // flywheel: two soft wheels on one shaft
+  u.fly = cyl(0.62, 2.9, M.gun, X, Y, 0, u.tur, 'z', 18); for (const s of [-1, 1]) { cyl(RW, 0.95, M.roll, 0, s * 0.75, 0, u.fly, 'y', 32); cyl(RW * 0.72, 1.02, M.tread, 0, s * 0.75, 0, u.fly, 'y', 24); for (let i = 0; i < 5; i++) cyl(0.17, 1.08, M.steel, Math.cos(i * 1.257) * 0.82, s * 0.75, Math.sin(i * 1.257) * 0.82, u.fly, 'y', 8); }
+  // the motor and its belt on one side, the hood's servo on the other
+  cyl(0.72, 1.4, M.black, 0.1, 1.95, -3.2, u.tur, 'z', 20); cyl(0.74, 0.16, M.gb, 0.1, 1.95, -2.62, u.tur, 'z', 20); cyl(0.38, 0.3, M.gun, 0.1, 1.95, -2.36, u.tur, 'z', 14); cyl(0.55, 0.3, M.gun, X, Y, -2.42, u.tur, 'z', 18);
+  { const L = Math.hypot(X - 0.1, Y - 1.95), nx = -(Y - 1.95) / L, ny = (X - 0.1) / L; for (const s of [-1, 1]) rod([0.1 + nx * 0.42 * s, 1.95 + ny * 0.42 * s, -2.4], [X + nx * 0.6 * s, Y + ny * 0.6 * s, -2.4], 0.08, M.rubber, u.tur); }
+  box(1.3, 0.75, 0.7, M.black, -0.75, 2.75, 2.45, u.tur); cyl(0.32, 0.22, M.gb, -1.05, 3.05, 2.88, u.tur, 'z', 14); tube([[0.1, 1.95, -3.9], [-0.9, 2, -3.7], [-1.9, 1.5, -2.8], [-2.3, 0.9, -1.9]], 0.1, M.black, u.tur);
+  // a fixed guide behind the wheel, and the hood that slides out of it to aim higher or lower
+  const back = new T.Group(); back.position.set(X, Y, 0); u.tur.add(back); arcBand(RO + 0.08, RO + 0.2, 162 * D, 203 * D, 3.6, M.black, back);
+  u.hood = new T.Group(); u.hood.position.set(X, Y, 0); u.tur.add(u.hood); arcBand(RO - 0.1, RO, 91 * D, 146 * D, 3, M.hood, u.hood, false);
+  for (const s of [-1, 1]) { const q = arcBand(RO - 0.28, RO + 0.06, 90 * D, 146 * D, 0.22, c, u.hood); q.position.z = s * 1.6; }
+  for (const a of [92, 118, 144]) { const q = box(0.34, 0.16, 3.4, a === 92 ? c : M.gun, Math.cos(a * D) * (RO + 0.06), Math.sin(a * D) * (RO + 0.06), 0, u.hood); q.rotation.z = a * D - Math.PI / 2; }
+  box(0.08, 0.1, 2.9, glow, 0.06, RO + 0.05, 0, u.hood, false);   // light strip on the tip
+  // aiming camera, low at the front so the shot goes over it
+  plate(0.7, 1.05, 2.6, M.black, 4.05, 1.5, 0, u.tur, [], 0.2); cyl(0.36, 0.14, M.lens, 4.42, 1.5, 0, u.tur, 'x', 18); for (const s of [-1, 1]) for (const k of [0.65, 0.98]) cyl(0.12, 0.1, M.led, 4.41, 1.5, s * k, u.tur, 'x', 8).castShadow = false;
 }
 function addLift(g, u) { // two-stage slide with a tilting tray that sets balls into the top of a flower
   const L = u.lift = new T.Group(), mid = u.mid = new T.Group(); g.add(L); L.add(mid);
@@ -742,8 +759,10 @@ function input() {
 }
 
 // ---- interface ----
-const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', line: 'on', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', cpu: 'turret', mpcpu: 'turret', tcpu: 'turret', mpub: 'off', stock: 'off', tipx: 1, tname: '', tper: '5', bestu: 0, rfire: touch ? 'on' : 'off', rautop: 'run', rsteer: 'field', rturn: 330, rspeed: 12, rnick: '', rteam: '', bestr: 0, bestrt: 0, rkind: 'same', cside: 'shoot', srule: 'any', fov: 62, bestq: 0, bestqt: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', line: 'on', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', cpu: 'turret', mpcpu: 'turret', tcpu: 'turret', mpub: 'off', stock: 'off', tipx: 1, tname: '', tper: '5', bestu: 0, rfire: touch ? 'on' : 'off', rautop: 'run', rsteer: 'field', rturn: 330, rspeed: 12, rnick: '', rteam: '', bestr: 0, bestrt: 0, rkind: 'same', cside: 'front', srule: 'any', fov: 62, bestq: 0, bestqt: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 if (!cfg.starFix) { const p = cfg.mods && cfg.mods.star && cfg.mods.star.p; if (p) { p.mech = 'no'; if (p.acc === 60) { p.acc = 75; p.accm = 60; } } cfg.starFix = 1; }   // once: StarterBots saved with its old defaults get today's (no flower mech, 75%)
+const today = p => { let n = 0; if (p && p.mspd === 1) { p.mspd = 0.5; n = 1; } if (p && p.speed === 5.3) { p.speed = 7.2; n = 1; } return n; };   // robots saved with the old default speeds get today's
+if (cfg.v64 !== 4) { cfg.cside = 'front'; for (const k in cfg.mods || {}) if (k !== 'turret' && cfg.mods[k]) today(cfg.mods[k].p); }   // once: that, and the bot camera looks past the intake again
 if (!cfg.mods || typeof cfg.mods !== 'object') cfg.mods = {};
 if (cfg.bot === 'custom') { cfg.mods.turret = { name: 'Custom', p: BB.cleanParams('turret', { takes: cfg.takes, shooter: cfg.shooter, face: cfg.face, lift: cfg.lift, speed: cfg.speed, turn: cfg.turn, rate: cfg.rate }) }; cfg.bot = 'turret'; } // older saved settings
 for (const k of ['takes', 'shooter', 'face', 'lift', 'speed', 'turn', 'rate']) delete cfg[k];
@@ -775,6 +794,7 @@ const colOf = r => NET.cleanCol(r.built ? cfg.mods[r.id] && cfg.mods[r.id].c : r
 const legalNow = () => { const c = $('menu').classList; return c.contains('forMp') || !c.contains('forRec') && !rec && cfg.srule === 'legal'; }, allowed = r => legalNow() ? BB.legal(params(r), !$('menu').classList.contains('forMp')) : params(r), stockNow = () => cfg.stock === 'on' && !legalNow(), tipNow = () => legalNow() || rec && !anyRec() ? 1 : cfg.tipx;
 const params = r => BB.cleanParams(r.base, r.built ? cfg.mods[r.id] && cfg.mods[r.id].p : r.p);
 const saveShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(mine.map(r => ({ ...toFile(r), id: r.id })))); return true; } catch (e) { return false; } };
+if (cfg.v64 !== 4) { let n = 0; const T = cfg.mods.turret && cfg.mods.turret.p, fast = p => p && p.speed === 7 ? (p.speed = 9.6, 1) : 0; fast(T); for (const r of mine) n += r.base === 'turret' ? fast(r.p) : today(r.p); if (!n || saveShelf()) { cfg.v64 = 4; save(); } }   // the same for uploaded robots
 const setParam = (k, v) => { const r = robot(), p = { ...params(r), [k]: v }, o = k === 'pp' ? 'pn' : k === 'pn' ? 'pp' : ''; if (o && p.hold !== 'all') p[o] = Math.min(p[o], Math.max(0, p.hop - v));   // starting pollen and nectar share the hopper
   if (r.built) { cfg.mods[r.id] = { ...cfg.mods[r.id], p }; save(); } else { r.p = p; later(saveShelf); } stale(); syncKnobs(); later(buildPreview, 60); };
 const setCol = (k, v) => { const r = robot(), L = (colOf(r) || ',,,,,,,,').split(','); L[NET.PARTS.indexOf(k)] = v; const c = NET.cleanCol(k ? L.join(',') : ''); if (r.built) { cfg.mods[r.id] = { ...cfg.mods[r.id], c }; save(); } else { r.c = c; later(saveShelf); } later(buildPreview, 60); };
@@ -943,7 +963,7 @@ if (!cfg.slow) { cfg.slow = 1; const m = cfg.mods.star; if (m && m.p && m.p.rate
 if (!cfg.fast) { cfg.fast = 1; const m = cfg.mods.turret; if (m && m.p && m.p.rate === 3.7) m.p.rate = 16; save(); }   // the same for the Turret bot, now 16
 if (!cfg.sure) { cfg.sure = 1; for (const k in cfg.mods) { const p = cfg.mods[k] && cfg.mods[k].p; if (p) p.acc = p.accm = 100; } for (const r of mine) if (r.p) r.p.acc = r.p.accm = 100; if (mine.length) saveShelf(); save(); }   // once: every shooter now makes 100% of its shots, saved robots too
 if (touch && !cfg.touchFire) { cfg.touchFire = 1; if (cfg.fire === 'off') cfg.fire = 'on'; save(); }   // phones and tablets start with the autoscorer on; turning it off after that sticks
-if (!cfg.fast) { cfg.fast = 1; const m = cfg.mods.turret; if (m && m.p && m.p.speed === 5.3) m.p.speed = 7; save(); }   // the turret bot's normal speed used to be 5.3; do this once
+if (!cfg.fast) { cfg.fast = 1; const m = cfg.mods.turret; if (m && m.p && m.p.speed === 5.3) m.p.speed = 9.6; save(); }   // the turret bot's normal speed used to be 5.3; do this once
 if (!cfg.quad) { cfg.quad = 1; const m = cfg.mods.turret; if (m && m.p && m.p.intakes === 'two') m.p.intakes = 'four'; save(); }   // the turret bot's intake used to be front and back; do this once
 if (cfg.start && !(Number.isFinite(cfg.start.at) && Number.isFinite(cfg.start.h))) cfg.start = null;
 const startNow = () => { const r = robot(), s = BB.makeSpec(r.base, allowed(r)), p = BB.startPose(s, 'red', cfg.start, legalNow()), deg = Math.round(p.h * 180 / Math.PI); return { s, p, at: cfg.start ? cfg.start.at : 4 * 72 + p.x, h: cfg.start ? cfg.start.h : deg }; };
@@ -1503,6 +1523,6 @@ else { crowdN.beat(); setInterval(crowdN.beat, 60000); document.addEventListener
 $('nvx').onclick = () => { fresh.off = 1; fresh.show(); }; setTimeout(fresh.look, 1500); setInterval(fresh.look, 180000); setInterval(fresh.show, 1000); addEventListener('focus', fresh.look); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh.look(); });
 // ---- accounts ---- signing in fills your nickname and team number in everywhere a name is asked for
 $('hacct').onclick = () => screen('people'); $('a-home').onclick = () => chatOver() ? closeChat() : screen('home');
-if (!inClaude && /^https?:$/.test(location.protocol)) SOCIAL.start({ touch, pop: (head, text, user, tab) => pop(head, text, () => openChat(user, tab)), lobby: () => mp.code ? { code: mp.code, tour: !!(mp.tour || mp.tmode) } : null, busy: () => !!mp.code || playing && !ended, join: joinInvite, beat: () => { crowdN.at = -1e9; crowdN.beat(); }, name: me => { const k = me.nick + '|' + me.team; if (cfg.acct === k) return; cfg.acct = k; cfg.name = $('mpname').value = NET.cleanName(me.nick); cfg.rnick = nick(me.nick); cfg.rteam = me.team; if (me.team) { cfg.team = $('team').value = $('tnum').value = me.team; later(buildPreview, 60); } save(); } });
+if (!inClaude && /^https?:$/.test(location.protocol)) SOCIAL.start({ touch, who: () => board.who(), nick: () => cfg.rnick || '', pop: (head, text, user, tab) => pop(head, text, () => openChat(user, tab)), lobby: () => mp.code ? { code: mp.code, tour: !!(mp.tour || mp.tmode) } : null, busy: () => !!mp.code || playing && !ended, join: joinInvite, beat: () => { crowdN.at = -1e9; crowdN.beat(); }, name: me => { const k = me.nick + '|' + me.team; if (cfg.acct === k) return; cfg.acct = k; cfg.name = $('mpname').value = NET.cleanName(me.nick); cfg.rnick = nick(me.nick); cfg.rteam = me.team; if (me.team) { cfg.team = $('team').value = $('tnum').value = me.team; later(buildPreview, 60); } save(); } });
 window.game = { get sim() { return sim; }, view, play, keys, mp }; demo('home'); requestAnimationFrame(frame);
 }

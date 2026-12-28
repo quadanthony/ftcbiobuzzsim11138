@@ -75,6 +75,9 @@ const sha = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder
 const same = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return !d; };   // takes the same time however much of it matches
 const no = (error, status = 400) => ({ status, data: { error } });
 
+const NUMBER = /(?:\d[\s().-]*){7,}/;   // looks like a phone number
+const KINDS = ['idea', 'bug', 'nice', 'other'];
+
 export class People extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.sql = ctx.storage.sql; const x = q => this.sql.exec(q);
@@ -86,6 +89,8 @@ export class People extends DurableObject {
     x('CREATE TABLE IF NOT EXISTS blocks (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b))');   // a does not want to hear from b
     x('CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, ok INTEGER NOT NULL, PRIMARY KEY (a, b))'); x('CREATE INDEX IF NOT EXISTS friends_b ON friends (b)');   // a asked b. ok: b said yes. One row for each pair
     x('CREATE TABLE IF NOT EXISTS invites (n INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT NOT NULL, b TEXT NOT NULL, code TEXT NOT NULL, tour INTEGER NOT NULL, at INTEGER NOT NULL, UNIQUE (a, b))');
+    x('CREATE TABLE IF NOT EXISTS notes (n INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT NOT NULL, name TEXT NOT NULL, team TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL)');   // feedback on the home page. a: the account, or a hash of the browser's own id
+    x('CREATE TABLE IF NOT EXISTS flags (n INTEGER NOT NULL, a TEXT NOT NULL, PRIMARY KEY (n, a))');   // who reported which feedback
   }
   // Invites to an online match or tournament. They stop counting after 10 minutes, or once the one who sent it is gone
   invites(id, now) { return this.all('SELECT i.n, i.code, i.tour, i.at, u.user, u.nick, u.team FROM invites i JOIN users u ON u.id = i.a WHERE i.b = ? AND i.at > ? AND u.seen > ? AND i.a NOT IN (SELECT b FROM blocks WHERE a = ?) ORDER BY i.n DESC LIMIT 20', id, now - 10 * MIN, now - AWAY, id); }
@@ -124,6 +129,20 @@ export class People extends DurableObject {
       const msgs = after < 0 || top <= after ? [] : this.all('SELECT m.n, m.text, u.user, u.nick FROM msgs m JOIN users u ON u.id = m.a WHERE m.b = ? AND m.n > ? AND m.seen = 0 AND m.a NOT IN (SELECT b FROM blocks WHERE a = ?) ORDER BY m.n DESC LIMIT 3', me.id, after, me.id).reverse();
       return { status: 200, data: { user: me.user, unread: this.unread(me.id), asks: this.asks(me.id), top, msgs, inv } };
     }
+    if (what === 'notes' || what === 'note' || what === 'unnote' || what === 'flag') { // feedback: no account needed. The owner is the account named in the OWNER secret on Cloudflare
+      const from = me ? 'u ' + me.id : ID.test(q.who) ? 'd ' + await sha('note ' + q.who) : '', boss = !!me && !!this.env.OWNER && me.id === String(this.env.OWNER).trim().toLowerCase(); if (!from) return no('Bad request');
+      if (what === 'note') {
+        const text = clean(q.text); if (!text || text.length > 500) return no('Feedback can be up to 500 letters.'); if (LINK.test(text) || NUMBER.test(text)) return no('Links, emails and phone numbers are not allowed, because everyone can see this.');
+        if (this.over('note ' + from, 3, 10 * MIN, now) || this.over('notes ' + ip, 30, DAY, now)) return no('Thanks! That is a lot of feedback. Try again later.', 429);
+        this.sql.exec('INSERT INTO notes (a, name, team, kind, text, at) VALUES (?, ?, ?, ?, ?, ?)', from, me ? me.nick : nickname(q.name) || 'Player', me ? me.team : '', KINDS.includes(q.kind) ? q.kind : 'other', text, now); this.sql.exec('DELETE FROM notes WHERE n <= (SELECT MAX(n) FROM notes) - 2000');
+      } else if (what !== 'notes') {
+        const it = Number.isInteger(q.n) && this.all('SELECT n, a FROM notes WHERE n = ?', q.n)[0]; if (!it) return no('That feedback is already gone.', 404);
+        if (what === 'unnote') { if (it.a !== from && !boss) return no('You can only delete your own feedback.', 403); this.sql.exec('DELETE FROM notes WHERE n = ?', it.n); this.sql.exec('DELETE FROM flags WHERE n = ?', it.n); }
+        else { if (it.a === from) return no('This is your own feedback. You can delete it.'); if (this.over('flag ' + ip, 20, DAY, now)) return no('Too many reports from here today.', 429); this.sql.exec('INSERT OR IGNORE INTO flags (n, a) VALUES (?, ?)', it.n, from); }
+      }
+      const L = this.all('SELECT n, a, name, team, kind, text, at, (SELECT COUNT(*) FROM flags f WHERE f.n = notes.n) AS flags, (SELECT COUNT(*) FROM flags f WHERE f.n = notes.n AND f.a = ?) AS mine FROM notes ORDER BY n DESC LIMIT 200', from).filter(r => boss || r.a === from || r.flags < 3 && !r.mine);   // reported by 3 people, or by you: hidden. The owner still sees it
+      return { status: 200, data: { boss, notes: L.slice(0, 100).map(r => ({ n: r.n, name: r.name, team: r.team, kind: r.kind, text: r.text, at: r.at, own: r.a === from, ...(boss && r.flags ? { flags: r.flags } : {}) })) } };
+    }
     if (!me) return { ...no('Sign in first.', 401), token: '' }; const ok = () => ({ status: 200, data: this.card(this.get(me.id)) });
     if (what === 'out') { this.sql.exec('DELETE FROM logins WHERE token = ?', t); this.sql.exec('UPDATE users SET seen = 0 WHERE id = ?', me.id); return { status: 200, data: { user: '' }, token: '' }; }
     if (what === 'save') {
@@ -133,7 +152,7 @@ export class People extends DurableObject {
     if (what === 'password' || what === 'delete') { // both ask for the password again
       if (!KEY.test(q.old) || what === 'password' && !KEY.test(q.key)) return no('Bad request'); if (this.over('old ' + me.id, 10, 15 * MIN, now)) return no('Too many tries. Wait 15 minutes and try again.', 429);
       if (!same(await sha(me.salt + q.old), me.hash)) return no('That is not your password now.', 403); this.sql.exec('DELETE FROM tries WHERE k = ?', 'old ' + me.id);
-      if (what === 'delete') { for (const s of ['DELETE FROM users WHERE id = ?', 'DELETE FROM logins WHERE id = ?', 'DELETE FROM msgs WHERE a = ?', 'DELETE FROM msgs WHERE b = ?', 'DELETE FROM blocks WHERE a = ?', 'DELETE FROM blocks WHERE b = ?', 'DELETE FROM friends WHERE a = ?', 'DELETE FROM friends WHERE b = ?', 'DELETE FROM invites WHERE a = ?', 'DELETE FROM invites WHERE b = ?']) this.sql.exec(s, me.id); return { status: 200, data: { user: '' }, token: '' }; }
+      if (what === 'delete') { for (const s of ['DELETE FROM users WHERE id = ?', 'DELETE FROM logins WHERE id = ?', 'DELETE FROM msgs WHERE a = ?', 'DELETE FROM msgs WHERE b = ?', 'DELETE FROM blocks WHERE a = ?', 'DELETE FROM blocks WHERE b = ?', 'DELETE FROM friends WHERE a = ?', 'DELETE FROM friends WHERE b = ?', 'DELETE FROM invites WHERE a = ?', 'DELETE FROM invites WHERE b = ?']) this.sql.exec(s, me.id); this.sql.exec('DELETE FROM notes WHERE a = ?', 'u ' + me.id); return { status: 200, data: { user: '' }, token: '' }; }
       const salt = random(16), hash = await sha(salt + q.key); this.sql.exec('UPDATE users SET salt = ?, hash = ? WHERE id = ?', salt, hash, me.id); this.sql.exec('DELETE FROM logins WHERE id = ? AND token <> ?', me.id, t); return ok();   // every other device is signed out
     }
     if (what === 'list') {
@@ -189,7 +208,7 @@ export default {
       const d = await request.arrayBuffer(), b = new Uint8Array(d); if (b.length < 100 || b.length > REPLAY || b[0] !== 31 || b[1] !== 139) return reply({ error: 'Bad request' }, 400);
       const out = await book(pick(url.searchParams.get('list'))).keep(who, d); return reply(out, out.error ? 400 : 200);
     }
-    let q; try { const text = await request.text(); if (text.length > (url.pathname === '/api/people/send' ? 2000 : 500)) throw 0; q = JSON.parse(text) || {}; if (typeof q !== 'object') throw 0; } catch (e) { return reply({ error: 'Bad request' }, 400); }
+    let q; try { const text = await request.text(); if (text.length > (url.pathname === '/api/people/send' || url.pathname === '/api/people/note' ? 2000 : 500)) throw 0; q = JSON.parse(text) || {}; if (typeof q !== 'object') throw 0; } catch (e) { return reply({ error: 'Bad request' }, 400); }
     const token = (/(?:^|;\s*)bb=([0-9a-f]{64})(?:;|$)/.exec(request.headers.get('cookie') || '') || [])[1] || '', people = () => env.PEOPLE.getByName('all');
     if (url.pathname === '/api/online') { if (!ID.test(q.who)) return reply({ error: 'Bad request' }, 400); const n = await env.RECORDS.getByName('online').here(q.who, !!q.bye); return reply(token ? { ...n, ...(await people().run('beat', { bye: !!q.bye }, token, '')).data } : n); }
     if (url.pathname.startsWith('/api/people/')) {
