@@ -201,10 +201,11 @@ body:has(#chat:not([hidden])) #pops{top:114px}body:has(#chat.open:not([hidden]))
  <!-- change this time with every update; it is shown in each player's own time zone -->
  <button type="button" class="go alt" id="padfix0" hidden>Reset controller</button>
  <p id="by">Made by FTC Team 11138</p>
- <p id="ver">Last updated <time datetime="2026-12-29T00:59Z">Dec 28, 2026, 4:59 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-29T01:01Z">Dec 28, 2026, 5:01 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-28T17:01-08:00", "Chat during replays", "The chat box stays open while you watch a replay, so you can message friends and keep watching."],
 ["2026-12-28T16:59-08:00", "Zoom the driver station camera", "The driver station camera has its own field of view slider now, in the pause menu and on the robot page. Lower zooms in, higher shows more."],
 ["2026-12-28T16:30-08:00", "Intro video", "New here? Press Watch how to play on the home page to see a 2-minute video about the game."],
 ["2026-12-28T16:11-08:00", "Less lag", "Online matches are smoother on slow or busy Wi-Fi, and other robots are less behind on good Wi-Fi. Shadows take less work to draw. If the game is slow on your computer, set Graphics to Fastest on the home page or in the pause menu."],
@@ -539,6 +540,6 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=74"></script><script src="net.js?v=74"></script><script src="replay.js?v=74"></script><script src="tour.js?v=74"></script><script src="online.js?v=74"></script><script src="cad.js?v=74"></script><script src="bot11138.js?v=74"></script><script src="bot3954.js?v=74"></script><script src="teams.js?v=74"></script><script src="chat.js?v=74"></script><script src="social.js?v=74"></script>
-<script src="view.js?v=74"></script>
+<script src="sim.js?v=75"></script><script src="net.js?v=75"></script><script src="replay.js?v=75"></script><script src="tour.js?v=75"></script><script src="online.js?v=75"></script><script src="cad.js?v=75"></script><script src="bot11138.js?v=75"></script><script src="bot3954.js?v=75"></script><script src="teams.js?v=75"></script><script src="chat.js?v=75"></script><script src="social.js?v=75"></script>
+<script src="view.js?v=75"></script>
 </body></html>
