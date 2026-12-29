@@ -78,6 +78,7 @@ const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 const same = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return !d; };   // takes the same time however much of it matches
 const NUMBER = /(?:\d[\s().-]*){7,}/;   // looks like a phone number
+const DOING = ['menu', 'match', 'timed', 'practice', 'rec', 'lobby', 'mp', 'tour', 'replay'];   // what a signed-in player is doing. Only their friends are told
 const KINDS = ['idea', 'bug', 'nice', 'other'];
 const no = (error, status = 400) => ({ status, data: { error } });
 
@@ -91,6 +92,7 @@ export class People extends DurableObject {
     x('CREATE INDEX IF NOT EXISTS msgs_a ON msgs (a, b)'); x('CREATE INDEX IF NOT EXISTS msgs_b ON msgs (b, a)');
     x('CREATE TABLE IF NOT EXISTS blocks (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b))');   // a does not want to hear from b
     x('CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, ok INTEGER NOT NULL, PRIMARY KEY (a, b))'); x('CREATE INDEX IF NOT EXISTS friends_b ON friends (b)');   // a asked b. ok: b said yes. One row for each pair
+    x('CREATE TABLE IF NOT EXISTS doing (id TEXT PRIMARY KEY, what TEXT NOT NULL)');   // only means something while the player is online
     x('CREATE TABLE IF NOT EXISTS invites (n INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT NOT NULL, b TEXT NOT NULL, code TEXT NOT NULL, tour INTEGER NOT NULL, at INTEGER NOT NULL, UNIQUE (a, b))');
     x('CREATE TABLE IF NOT EXISTS notes (n INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT NOT NULL, name TEXT NOT NULL, team TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL)');   // the first feedback section (v64 to v65), not used any more. Kept so nothing players wrote is lost
     x('CREATE TABLE IF NOT EXISTS feedback (n INTEGER PRIMARY KEY AUTOINCREMENT, sent TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, name TEXT NOT NULL, team TEXT NOT NULL, a TEXT NOT NULL)');   // feedback from the home page. Never sent out; the owner reads it in Cloudflare's Data Studio. sent: Pacific time. a: the account, or a hash of the browser's own id
@@ -107,6 +109,7 @@ export class People extends DurableObject {
   }
   blocked(a, b) { return !!this.all('SELECT 1 AS y FROM blocks WHERE a = ? AND b = ?', a, b).length; }
   friend(a, b) { const r = this.all('SELECT a, ok FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', a, b, b, a)[0]; return !r ? '' : r.ok ? 'yes' : r.a === a ? 'asked' : 'wants'; }   // how a sees b
+  what(id) { const r = this.all('SELECT what FROM doing WHERE id = ?', id)[0]; return r ? r.what : ''; }
   asks(id) { return this.all('SELECT COUNT(*) AS n FROM friends WHERE b = ? AND ok = 0', id)[0].n; }
   unread(id) { return this.all('SELECT COUNT(*) AS n FROM msgs WHERE b = ? AND seen = 0 AND a NOT IN (SELECT b FROM blocks WHERE a = ?)', id, id)[0].n; }
   card(u) { return { user: u.user, nick: u.nick, team: u.team, show: !!u.show, mail: !!u.mail, unread: this.unread(u.id), asks: this.asks(u.id), blocks: this.all('SELECT u.user FROM blocks b JOIN users u ON u.id = b.b WHERE b.a = ? ORDER BY u.user', u.id).map(r => r.user) }; }
@@ -127,7 +130,7 @@ export class People extends DurableObject {
     }
     const L = t && this.all('SELECT id FROM logins WHERE token = ? AND at > ?', t, now - STAY)[0], me = L && this.get(L.id);
     if (what === 'me') { if (!me) return { status: 200, data: { user: '' }, token: '' }; this.sql.exec('UPDATE logins SET at = ? WHERE token = ?', now, t); this.sql.exec('UPDATE users SET seen = ? WHERE id = ?', now, me.id); return { status: 200, data: this.card(me), token }; }
-    if (what === 'beat') { if (!me) return { status: 200, data: {} }; this.sql.exec('UPDATE users SET seen = ? WHERE id = ?', q.bye ? 0 : now, me.id); return { status: 200, data: { user: me.user, unread: this.unread(me.id), asks: this.asks(me.id) } }; }
+    if (what === 'beat') { if (!me) return { status: 200, data: {} }; this.sql.exec('UPDATE users SET seen = ? WHERE id = ?', q.bye ? 0 : now, me.id); if (!q.bye && DOING.includes(q.doing) && this.what(me.id) !== q.doing) this.sql.exec('INSERT OR REPLACE INTO doing (id, what) VALUES (?, ?)', me.id, q.doing); return { status: 200, data: { user: me.user, unread: this.unread(me.id), asks: this.asks(me.id) } }; }
     if (what === 'news') { // anything since message number `after`? Asked often, so it only reads
       if (!me) return { status: 200, data: {} }; const after = Number.isInteger(q.after) ? q.after : -1, inv = this.invites(me.id, now), top = this.all('SELECT MAX(n) AS n FROM msgs WHERE b = ?', me.id)[0].n || 0;
       const msgs = after < 0 || top <= after ? [] : this.all('SELECT m.n, m.text, u.user, u.nick FROM msgs m JOIN users u ON u.id = m.a WHERE m.b = ? AND m.n > ? AND m.seen = 0 AND m.a NOT IN (SELECT b FROM blocks WHERE a = ?) ORDER BY m.n DESC LIMIT 3', me.id, after, me.id).reverse();
@@ -149,11 +152,11 @@ export class People extends DurableObject {
     if (what === 'password' || what === 'delete') { // both ask for the password again
       if (!KEY.test(q.old) || what === 'password' && !KEY.test(q.key)) return no('Bad request'); if (this.over('old ' + me.id, 10, 15 * MIN, now)) return no('Too many tries. Wait 15 minutes and try again.', 429);
       if (!same(await sha(me.salt + q.old), me.hash)) return no('That is not your password now.', 403); this.sql.exec('DELETE FROM tries WHERE k = ?', 'old ' + me.id);
-      if (what === 'delete') { for (const s of ['DELETE FROM users WHERE id = ?', 'DELETE FROM logins WHERE id = ?', 'DELETE FROM msgs WHERE a = ?', 'DELETE FROM msgs WHERE b = ?', 'DELETE FROM blocks WHERE a = ?', 'DELETE FROM blocks WHERE b = ?', 'DELETE FROM friends WHERE a = ?', 'DELETE FROM friends WHERE b = ?', 'DELETE FROM invites WHERE a = ?', 'DELETE FROM invites WHERE b = ?']) this.sql.exec(s, me.id); for (const s of ['notes', 'feedback']) this.sql.exec(`DELETE FROM ${s} WHERE a = ?`, 'u ' + me.id); return { status: 200, data: { user: '' }, token: '' }; }
+      if (what === 'delete') { for (const s of ['DELETE FROM users WHERE id = ?', 'DELETE FROM logins WHERE id = ?', 'DELETE FROM msgs WHERE a = ?', 'DELETE FROM msgs WHERE b = ?', 'DELETE FROM blocks WHERE a = ?', 'DELETE FROM blocks WHERE b = ?', 'DELETE FROM friends WHERE a = ?', 'DELETE FROM friends WHERE b = ?', 'DELETE FROM invites WHERE a = ?', 'DELETE FROM invites WHERE b = ?']) this.sql.exec(s, me.id); for (const s of ['notes', 'feedback']) this.sql.exec(`DELETE FROM ${s} WHERE a = ?`, 'u ' + me.id); this.sql.exec('DELETE FROM doing WHERE id = ?', me.id); return { status: 200, data: { user: '' }, token: '' }; }
       const salt = random(16), hash = await sha(salt + q.key); this.sql.exec('UPDATE users SET salt = ?, hash = ? WHERE id = ?', salt, hash, me.id); this.sql.exec('DELETE FROM logins WHERE id = ? AND token <> ?', me.id, t); return ok();   // every other device is signed out
     }
     if (what === 'list') {
-      const on = u => !!u.show && u.seen > now - AWAY && !this.blocked(u.id, me.id), line = u => ({ user: u.user, nick: u.nick, team: u.team, on: on(u), friend: this.friend(me.id, u.id) });
+      const on = u => !!u.show && u.seen > now - AWAY && !this.blocked(u.id, me.id), line = u => { const o = { user: u.user, nick: u.nick, team: u.team, on: on(u), friend: this.friend(me.id, u.id) }; if (o.on && o.friend === 'yes') o.doing = this.what(u.id); return o; };
       const online = this.all('SELECT * FROM users WHERE seen > ? AND show = 1 AND id <> ? ORDER BY nick COLLATE NOCASE LIMIT 200', now - AWAY, me.id).filter(on).map(line);
       const chats = this.all('SELECT CASE WHEN a = ? THEN b ELSE a END AS o, MAX(n) AS n, text, at, a, SUM(b = ? AND seen = 0) AS fresh FROM msgs WHERE (a = ? OR b = ?) AND at > ? GROUP BY o ORDER BY n DESC LIMIT 50', me.id, me.id, me.id, me.id, now - KEEP).map(m => ({ m, u: this.get(m.o) })).filter(c => c.u && !this.blocked(me.id, c.u.id)).map(c => ({ ...line(c.u), text: c.m.text, at: c.m.at, mine: c.m.a === me.id, fresh: c.m.fresh }));
       return { status: 200, data: { me: this.card(me), inv: this.invites(me.id, now), online, chats, friends: this.all('SELECT u.* FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ? ORDER BY u.nick COLLATE NOCASE LIMIT 300', me.id, me.id, me.id).map(line) } };
@@ -163,7 +166,7 @@ export class People extends DurableObject {
     if (what === 'chat') {
       const msgs = this.all('SELECT n, a, text, at FROM msgs WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND at > ? ORDER BY n DESC LIMIT 100', me.id, u.id, u.id, me.id, now - KEEP).reverse().map(m => ({ n: m.n, mine: m.a === me.id, text: m.text, at: m.at }));
       if (this.all('SELECT 1 AS y FROM msgs WHERE a = ? AND b = ? AND seen = 0 LIMIT 1', u.id, me.id).length) this.sql.exec('UPDATE msgs SET seen = 1 WHERE a = ? AND b = ? AND seen = 0', u.id, me.id);
-      return { status: 200, data: { user: u.user, nick: u.nick, team: u.team, on: !!u.show && u.seen > now - AWAY && !this.blocked(u.id, me.id), blocked: this.blocked(me.id, u.id), friend: this.friend(me.id, u.id), msgs } };
+      return { status: 200, data: { user: u.user, nick: u.nick, team: u.team, on: !!u.show && u.seen > now - AWAY && !this.blocked(u.id, me.id), blocked: this.blocked(me.id, u.id), friend: this.friend(me.id, u.id), ...(!!u.show && u.seen > now - AWAY && !this.blocked(u.id, me.id) && this.friend(me.id, u.id) === 'yes' ? { doing: this.what(u.id) } : {}), msgs } };
     }
     const drop = () => this.sql.exec('DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', me.id, u.id, u.id, me.id);
     if (what === 'friend') { // ask, say yes, or take it back
@@ -207,7 +210,7 @@ export default {
     }
     let q; try { const text = await request.text(); if (text.length > (url.pathname === '/api/people/send' || url.pathname === '/api/people/note' ? 2000 : 500)) throw 0; q = JSON.parse(text) || {}; if (typeof q !== 'object') throw 0; } catch (e) { return reply({ error: 'Bad request' }, 400); }
     const token = (/(?:^|;\s*)bb=([0-9a-f]{64})(?:;|$)/.exec(request.headers.get('cookie') || '') || [])[1] || '', people = () => env.PEOPLE.getByName('all');
-    if (url.pathname === '/api/online') { if (!ID.test(q.who)) return reply({ error: 'Bad request' }, 400); const n = await env.RECORDS.getByName('online').here(q.who, !!q.bye); return reply(token ? { ...n, ...(await people().run('beat', { bye: !!q.bye }, token, '')).data } : n); }
+    if (url.pathname === '/api/online') { if (!ID.test(q.who)) return reply({ error: 'Bad request' }, 400); const n = await env.RECORDS.getByName('online').here(q.who, !!q.bye); return reply(token ? { ...n, ...(await people().run('beat', { bye: !!q.bye, doing: q.doing }, token, '')).data } : n); }
     if (url.pathname.startsWith('/api/people/')) {
       const o = await people().run(url.pathname.slice(12), q, token, await sha('biobuzz ' + (request.headers.get('cf-connecting-ip') || ''))); return reply(o.data, o.status, o.token ? cookie(o.token, STAY / 1000) : o.token === '' && token ? cookie('', 0) : {});
     }

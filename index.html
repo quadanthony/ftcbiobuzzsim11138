@@ -201,10 +201,11 @@ body:has(#chat:not([hidden])) #pops{top:114px}body:has(#chat.open:not([hidden]))
  <!-- change this time with every update; it is shown in each player's own time zone -->
  <button type="button" class="go alt" id="padfix0" hidden>Reset controller</button>
  <p id="by">Made by FTC Team 11138</p>
- <p id="ver">Last updated <time datetime="2026-12-29T01:01Z">Dec 28, 2026, 5:01 PM Pacific</time></p>
+ <p id="ver">Last updated <time datetime="2026-12-29T01:09Z">Dec 28, 2026, 5:09 PM Pacific</time></p>
  <details id="log"><summary>Update log</summary><ol></ol></details>
  <script>{ // newest first: [time, title, what changed]. The first one is also the "Last updated" time
 const LOG = [
+["2026-12-28T17:09-08:00", "See what your friends are playing", "Friends and the chat box show if a friend is online and which mode they are in, like a multiplayer match or a world record try. Only friends can see it. You can turn it off under Account."],
 ["2026-12-28T17:01-08:00", "Chat during replays", "The chat box stays open while you watch a replay, so you can message friends and keep watching."],
 ["2026-12-28T16:59-08:00", "Zoom the driver station camera", "The driver station camera has its own field of view slider now, in the pause menu and on the robot page. Lower zooms in, higher shows more."],
 ["2026-12-28T16:30-08:00", "Intro video", "New here? Press Watch how to play on the home page to see a 2-minute video about the game."],
@@ -423,7 +424,7 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
   <div id="a-my" class="stack" hidden>
    <form id="a-myf" class="stack"><label class="rng" for="a-nick"><span>Nickname</span><input type="text" id="a-nick" maxlength="16" autocomplete="off"></label><label class="rng" for="a-team"><span>Team number</span><input type="text" id="a-team" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Leave blank if you are not on a team"></label>
     <p class="note">These are also used in multiplayer and on the leaderboards.</p>
-    <label class="tick"><input type="checkbox" id="a-show"><span>Show me on the online list</span></label><label class="tick"><input type="checkbox" id="a-mail"><span>Let players who aren’t my friends message me</span></label><button class="go" id="a-save">Save</button></form><p id="a-say3" role="status"></p>
+    <label class="tick"><input type="checkbox" id="a-show"><span>Show when I’m online, and show my friends what I’m playing</span></label><label class="tick"><input type="checkbox" id="a-mail"><span>Let players who aren’t my friends message me</span></label><button class="go" id="a-save">Save</button></form><p id="a-say3" role="status"></p>
    <div id="a-blockbox" class="stack" hidden><b>Blocked players</b><div id="a-blocks" class="whos"></div></div>
    <button type="button" class="go alt" id="a-signout">Sign out</button>
    <details><summary>Change password</summary><form id="a-pwf" class="stack"><label class="rng" for="a-old"><span>Password now</span><input type="password" id="a-old" maxlength="100" autocomplete="current-password"></label><label class="rng" for="a-new"><span>New password</span><input type="password" id="a-new" maxlength="100" autocomplete="new-password"></label><button class="go alt" id="a-pwgo">Change password</button></form></details>
@@ -540,6 +541,6 @@ for (const [w, a, b] of LOG) { const li = document.createElement('li'), m = docu
 </div>
 <div id="board" hidden role="dialog" aria-labelledby="bhead"><header><h1 id="bhead">Leaderboard</h1><button type="button" id="bclose">Close</button></header><p id="bnote"></p><div id="btable"></div><p class="note">Ranked by average ranking points (RP), like a real FTC event. Ties go to average score without fouls, then average hive tips, then average auto points.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=75"></script><script src="net.js?v=75"></script><script src="replay.js?v=75"></script><script src="tour.js?v=75"></script><script src="online.js?v=75"></script><script src="cad.js?v=75"></script><script src="bot11138.js?v=75"></script><script src="bot3954.js?v=75"></script><script src="teams.js?v=75"></script><script src="chat.js?v=75"></script><script src="social.js?v=75"></script>
-<script src="view.js?v=75"></script>
+<script src="sim.js?v=76"></script><script src="net.js?v=76"></script><script src="replay.js?v=76"></script><script src="tour.js?v=76"></script><script src="online.js?v=76"></script><script src="cad.js?v=76"></script><script src="bot11138.js?v=76"></script><script src="bot3954.js?v=76"></script><script src="teams.js?v=76"></script><script src="chat.js?v=76"></script><script src="social.js?v=76"></script>
+<script src="view.js?v=76"></script>
 </body></html>
