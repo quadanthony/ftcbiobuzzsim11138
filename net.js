@@ -66,6 +66,16 @@ class Ghost {
     for (const o of [this, ...this.past]) { o.x += dx * k; o.z += dz * k; o.h += dh; } for (const s of this.sent.keys()) if (s < seq) this.sent.delete(s);
   }
 }
+// How far behind a guest draws the match. Pictures of the field never arrive evenly, so a guest waits just long enough for the late ones:
+// little on a good connection, more on a bad one. It grows quickly when pictures come late and shrinks slowly.
+class Lag {
+  constructor(first) { this.delay = first; this.q = []; }
+  add(at, t) { // at: when a picture arrived; t: its moment in the match, both in ms
+    const q = this.q, l = q[q.length - 1]; if (l && t < l.t) return this.delay; q.push({ at, t }); if (q.length > 60) q.shift(); if (q.length < 8) return this.delay;
+    let off = Infinity; for (const p of q) off = Math.min(off, p.at - p.t); const late = q.map(p => p.at - p.t - off).sort((a, b) => a - b), gaps = q.slice(1).map((p, i) => p.t - q[i].t).sort((a, b) => a - b), want = lim(late[Math.floor(q.length * 0.95)] + gaps[Math.floor(gaps.length * 0.8)] + 8, 60, 320);
+    this.delay += (want - this.delay) * (want > this.delay ? 0.25 : 0.05); return this.delay;
+  }
+}
 const num = (v, a, b) => { v = +v; return Number.isFinite(v) ? lim(v, a, b) : 0; };
 const cleanInput = q => { q = Array.isArray(q) ? q : []; return { f: num(q[0], -1, 1), s: num(q[1], -1, 1), r: num(q[2], -1, 1), shoot: !!q[3], placeP: !!q[4], placeN: !!q[5], intake: num(q[6], -1, 1), power: num(q[7], 150, 330) || 205, world: !!q[8], block: !!q[9], fire: q[10] === undefined ? null : num(q[10], 0, 2) }; };   // fire: the autoshooter. null: an older version that does not send it
 // Robot colours travel as one short text: a hex colour or nothing for each part, in this order.
@@ -77,6 +87,12 @@ const cleanSeat = (q, BB) => { // another player's robot and settings: nothing i
 };
 const cleanName = v => String(v || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
 const slimSeat = (q, BB) => { const d = BB.BASES[q.bot].p, params = {}; for (const k in q.params) if (q.params[k] !== d[k]) params[k] = q.params[k]; if ('acc' in params) params.accm = q.params.accm; return { ...q, params, col: q.col || undefined }; };   // only what differs from the stock robot
-const api = { Ghost, pack, unpack, show, cleanInput, cleanSeat, cleanCol, PARTS, cleanName, slimSeat, SCORE };
+// ---- match chat ---- checked by whoever writes, by the host and by whoever reads. Bad words become stars; links, emails and phone numbers are not sent. It can't catch everything
+const LINK = /https?:|www\.|\S@\S|[\p{L}\p{N}-]\.(com|net|org|gg|io|dev|me|co|app|xyz|tv|ly|us|link|site)\b/iu, NUMBER = /(?:\d[\s().-]*){7,}/;
+const SWEAR = /^(f+u+c+k|s+h+i+t|b+i+t+c+h|n+i+g+g|f+a+g+(g?o?t)?s?$|c+u+n+t|r+a+p+(e|ist)|p+o+r+n|p+e+n+i+s|v+a+g+i+n|w+h+o+r+e|s+l+u+t|r+e+t+a+r+d|motherf)/;
+const badSay = t => LINK.test(t) ? 'Links and emails are not allowed in chat.' : NUMBER.test(t) ? 'Phone numbers are not allowed in chat.' : '';
+const cleanSay = s => { s = (typeof s === 'string' ? s.slice(0, 400).normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').trim() : '').slice(0, 120); return badSay(s) ? '' : s.replace(/\S+/g, w => SWEAR.test(w.toLowerCase().replace(/[013457$@!]/g, d => 'oieastsai'['013457$@!'.indexOf(d)]).replace(/[^a-z]/g, '')) ? '****' : w); };
+const cleanChat = l => (Array.isArray(l) ? l.slice(-10) : []).map(m => m && typeof m === 'object' && Number.isSafeInteger(m.k) && m.k > 0 && typeof m.i === 'string' ? { k: m.k, i: m.i.slice(0, 64), n: String(m.n || 'Player').replace(/[^\p{L}\p{N} _.'&!,-]/gu, '').slice(0, 40) || 'Player', t: cleanSay(m.t) } : null).filter(m => m && m.t);
+const api = { Lag, badSay, cleanSay, cleanChat, Ghost, pack, unpack, show, cleanInput, cleanSeat, cleanCol, PARTS, cleanName, slimSeat, SCORE };
 if (typeof module !== 'undefined') module.exports = api; else root.NET = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -2,7 +2,7 @@
 const $ = i => document.getElementById(i), { Sim, ROBOT, PAN, CELL, PIVOT_Y, HIVE_X, clamp, sideOf, wrap } = BB, T = THREE;
 const RED = 0xd3202e, BLUE = 0x1c4fc4, COL = { red: RED, blue: BLUE, yellow: 0xffd21f };
 let gl; try { gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true }); } catch (e) { $('menu').insertAdjacentHTML('afterbegin', '<p><b>This browser has 3D graphics (WebGL) turned off, so the simulator cannot draw.</b></p>'); throw e; }
-gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
+gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
 gl.outputEncoding = T.sRGBEncoding;
 const scene = new T.Scene(); scene.background = new T.Color(0x0a0d17); scene.fog = new T.Fog(new T.Color(0x0a0d17).convertSRGBToLinear(), 260, 900);
 const touch = matchMedia('(pointer:coarse)').matches;   // a phone or tablet: name the buttons on screen, not keys
@@ -715,7 +715,7 @@ function draw(dt) {
   for (const p of refs) p.visible = !close(p);
   drawLine();
   view.sway = (view.sway || 0) + (reduce ? 0 : dt); for (const { g, s, i } of beams) { g.rotation.x = s * (0.32 + 0.14 * Math.sin(view.sway * 0.35 + i * 1.3)); g.rotation.z = 0.2 * Math.sin(view.sway * 0.27 + i * 2.1); }   // slow moving stage lights
-  gl.render(scene, cam);
+  gl.shadowMap.needsUpdate = ++speed.tick % 2 === 0 || dt === 0; gl.render(scene, cam);   // shadows are drawn on every other picture: nobody can tell, and it is much less work
 }
 // ---- shot line ---- dots along the path of your next ball: green when it would go in, white when it would miss
 const lines = [0, 1].map(() => { const dots = new T.InstancedMesh(new T.SphereGeometry(0.42, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, fog: false }), 90), end = new T.Mesh(new T.TorusGeometry(2.4, 0.32, 8, 28), dots.material); dots.frustumCulled = false; dots.visible = end.visible = false; scene.add(dots, end); return { dots, end }; });   // a dual turret robot has two
@@ -780,7 +780,7 @@ addEventListener('keydown', e => {
   if (!playing) return; if (GAME.includes(e.code) && !(rep.on && e.target.type === 'range')) e.preventDefault(); if (rep.on && !pauseOpen && !ended && rep.key(e)) return; if (e.repeat) return; keys.add(e.code);
   if (view.sat && /^Digit[1-9]$/.test(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey) { const c = seatCams()[+e.code[5] - 1]; if (c) setCam(c[0]); } if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyZ' && !e.metaKey && !e.ctrlKey) free.swap(); if (e.code === 'KeyL' && !e.metaKey && !e.ctrlKey) flipLine(); if (e.code === 'KeyV' && !e.metaKey && !e.ctrlKey && !view.sat) turnCam(); if (e.code === 'KeyT' && !rep.on) flipIntake(); if (e.code === 'KeyB' && !e.metaKey && !e.ctrlKey) flipWall(); if (e.code === 'KeyM') setMute(); if (e.code === 'KeyP' || e.code === 'Escape') setPause(!pauseOpen);
 });
-addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); if (playing && sim.live() && !mp.on) setPause(true); });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('keydown', e => { if (e.code === 'Enter' && playing && !pauseOpen && !e.repeat && !e.defaultPrevented && (e.target === document.body || e.target.id === 'view') && CHAT.type()) e.preventDefault(); });   // Enter: write in the chat addEventListener('blur', () => { keys.clear(); if (playing && sim.live() && !mp.on) setPause(true); });
 for (const id of ['sl', 'sr']) { const el = $(id), k = el.firstElementChild; const mv = e => { const b = el.getBoundingClientRect(); let x = (e.clientX - b.left) / 62 - 1, y = (e.clientY - b.top) / 62 - 1; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } sticks[id] = [x, y]; k.style.transform = `translate(${x * 37}px,${y * 37}px)`; }, up = () => { sticks[id] = [0, 0]; k.style.transform = ''; }; el.onpointerdown = e => { el.setPointerCapture(e.pointerId); mv(e); }; el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) mv(e); }; el.onpointerup = el.onpointercancel = up; }
 for (const b of document.querySelectorAll('.act button')) { b.onpointerdown = e => { b.setPointerCapture(e.pointerId); keys.add(b.dataset.k); if (b.dataset.k === 'KeyB') flipWall(); }; b.onpointerup = b.onpointercancel = () => keys.delete(b.dataset.k); }
 // ---- game controller ---- Xbox, PlayStation and other standard pads. The sticks and held buttons are read in input(); presses and menus are handled here, once a frame
@@ -869,7 +869,7 @@ function input() {
 }
 
 // ---- interface ----
-const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', line: 'on', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', cpu: 'turret', mpcpu: 'turret', tcpu: 'turret', mpub: 'off', stock: 'off', tipx: 1, tname: '', tper: '5', bestu: 0, rfire: touch ? 'on' : 'off', rautop: 'run', rsteer: 'field', rturn: 330, rspeed: 12, rnick: '', rteam: '', bestr: 0, bestrt: 0, rkind: 'same', env: 'arena', cside: 'front', srule: 'any', fov: 62, bestq: 0, bestqt: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const KEY = 'biobuzz-sim-1', SHELF = 'biobuzz-robots-1'; let cfg = { bot: 'v1', team: '11138', mods: {}, mode: 'match', alliance: 'red', level: '0', aim: 'auto', line: 'on', autop: 'run', fire: 'off', start: null, steer: 'field', best: 0, name: '', mlevel: '0', mfill: 'on', cpu: 'turret', mpcpu: 'turret', tcpu: 'turret', mpub: 'off', stock: 'off', tipx: 1, tname: '', tper: '5', bestu: 0, rfire: touch ? 'on' : 'off', rautop: 'run', rsteer: 'field', rturn: 330, rspeed: 12, rnick: '', rteam: '', bestr: 0, bestrt: 0, rkind: 'same', env: 'arena', chat: '', gfx: 'auto', cside: 'front', srule: 'any', fov: 62, bestq: 0, bestqt: 0 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 if (!cfg.starFix) { const p = cfg.mods && cfg.mods.star && cfg.mods.star.p; if (p) { p.mech = 'no'; if (p.acc === 60) { p.acc = 75; p.accm = 60; } } cfg.starFix = 1; }   // once: StarterBots saved with its old defaults get today's (no flower mech, 75%)
 const today = p => { let n = 0; if (p && p.mspd === 1) { p.mspd = 0.5; n = 1; } if (p && p.speed === 5.3) { p.speed = 7.2; n = 1; } return n; };   // robots saved with the old default speeds get today's
 if (cfg.v64 !== 4) { cfg.cside = 'front'; for (const k in cfg.mods || {}) if (k !== 'turret' && cfg.mods[k]) today(cfg.mods[k].p); }   // once: that, and the bot camera looks past the intake again
@@ -1327,12 +1327,15 @@ function hud() {
 }
 let last = performance.now(), acc = 0, tick = 0;
 // On a slow device, draw fewer pixels: late frames feel like slow controls. If that does not help, go back to full sharpness.
-const FULL = Math.min(devicePixelRatio, 2), speed = { ms: [], sharp: FULL, was: 0, wait: 0 };
+const FULL = Math.min(devicePixelRatio, 2), speed = { ms: [], sharp: FULL, was: 0, wait: 0, step: 0, tick: 0 };
+const sharpen = s => { speed.sharp = s; gl.setPixelRatio(s); fit(); }, shade = on => { sun.castShadow = on; };
+// Graphics: "best" and "fast" are the player's choice. "auto" starts at the best and goes one step down each time the game is slower than about 48 pictures a second: less sharp, no shadows, then less sharp again
+const setGfx = () => { Object.assign(speed, { ms: [], was: 0, wait: 1, step: 0 }); const f = cfg.gfx === 'fast'; shade(!f); sharpen(f ? Math.min(FULL, 1) : FULL); };
 function pace(ms) {
-  if (!playing || paused || document.hidden || ms > 400) { speed.ms.length = 0; return; } speed.ms.push(ms); if (speed.ms.length < 75) return; const mid = speed.ms.sort((a, b) => a - b)[37]; speed.ms = []; if (speed.wait-- > 0) return;
-  const set = v => { speed.sharp = v; gl.setPixelRatio(v); fit(); };
-  if (speed.was) { if (mid > speed.was * 0.9) { set(speed.back); speed.was = 0; speed.wait = Infinity; return; } speed.was = 0; }
-  if (mid > 21 && speed.sharp > 0.75) { speed.was = mid; speed.back = speed.sharp; set(Math.max(0.75, speed.sharp * 0.72)); speed.wait = 1; }
+  if (cfg.gfx !== 'auto' || !playing || paused || document.hidden || ms > 400) { speed.ms.length = 0; return; } speed.ms.push(ms); if (speed.ms.length < 75) return; const mid = speed.ms.sort((a, b) => a - b)[37]; speed.ms = []; if (speed.wait-- > 0) return;
+  if (speed.was) { if (mid > speed.was * 0.95) sharpen(speed.back); speed.was = 0; }   // being less sharp did not help, so be sharp again and try the next step
+  if (mid <= 21 || speed.step > 3) return; const n = speed.step++; speed.wait = 1;
+  if (n === 1) shade(false); else if (speed.sharp > 0.75) { speed.was = mid; speed.back = speed.sharp; sharpen(Math.max(0.75, speed.sharp * 0.72)); }
 }
 function frame(now) {
   requestAnimationFrame(frame); pace(now - last); pad.poll(now); const dt = Math.min(0.06, (now - last) / 1000); last = now;
@@ -1388,7 +1391,7 @@ const SEATS = ['Red 1', 'Red 2', 'Blue 1', 'Blue 2'], LETTERS = 'ABCDEFGHJKMNPQR
 const mpSay = (t, bad) => { $('mpnote').textContent = t; $('mpnote').classList.toggle('warn', !!bad); };
 const OFFLINE = !inClaude ? 'Could not reach the online service. Check your internet connection and try again.' : 'Online play is not available here. Open the game at its claude.ai link while signed in. Friends have to be invited to it by the owner, because the live connection does not reach people who only have a public link.';
 Object.assign(mp, {
-  reset() { Object.assign(mp, { r: null, code: '', host: false, on: false, hostId: '', hostLeft: 0, seats: [null, null, null, null], placed: new Set(), banned: new Set(), lobby: null, tour: null, deny: [], teamKey: '', tourKey: '', cur: null, now: '', po: false, shown: 0, mid: 0, snaps: [], sent: 0, n: 0, log: [], heard: 0, inp: {}, q: 0, last: '', lastAt: 0, lastTick: 0, acc: 0, askAt: -1e9, askK: 0, asker: null, off: mp.off || [] }); $('redo').hidden = true; for (const f of mp.off) f(); mp.off = []; },
+  reset() { Object.assign(mp, { r: null, code: '', host: false, on: false, hostId: '', hostLeft: 0, seats: [null, null, null, null], placed: new Set(), banned: new Set(), lobby: null, tour: null, deny: [], teamKey: '', tourKey: '', cur: null, now: '', po: false, shown: 0, mid: 0, snaps: [], sent: 0, n: 0, log: [], heard: 0, inp: {}, q: 0, last: '', lastAt: 0, lastTick: 0, acc: 0, askAt: -1e9, askK: 0, endK: 0, endAt: -1e9, asker: null, chat: [], chatN: 0, sayAt: [], off: mp.off || [] }); $('redo').hidden = true; CHAT.stop(); for (const f of mp.off) f(); mp.off = []; },
   advert() { // tell the public list about this match, or take it off
     const T = mp.tour, o = !mp.host || !mp.code || cfg.mpub !== 'on' ? null : T ? T.s === 'done' ? null : { c: mp.code, t: 1, name: mp.label(T.t.find(t => t.id === mp.id())) || cfg.team, n: T.t.length, st: T.s === 'join' ? 'lobby' : 'play' } : { c: mp.code, name: mp.team(), who: cfg.name || '', n: mp.seats.filter(Boolean).length, st: mp.on ? 'play' : 'lobby' }, k = JSON.stringify(o); if (!mp.room || k === mp.adv) return; mp.adv = k; if (mp.room.direct) mp.room.announce(o); else mp.room.presence({ open: o }).catch(() => {});
   },
@@ -1425,7 +1428,7 @@ Object.assign(mp, {
     if (!mp.room || mp.busy || mp.tmode && !mp.saveTeam()) return; mp.busy = true; if (!mp.tmode) { const n = TOUR.cleanNum($('tnum').value); if (n) cfg.team = $('team').value = n; $('tnum').value = cfg.team; cfg.tname = $('tname').value = TOUR.cleanTeam($('tname').value); later(buildPreview, 60); } cfg.name = NET.cleanName($('mpname').value); $('mpname').value = cfg.name; save(); mpSay(host ? mp.tmode ? 'Making your tournament…' : 'Making your match…' : 'Looking for that match…');
     try {
       const r = await (mp.room.direct ? mp.room.join(code.toLowerCase(), host, host && mp.tmode ? TOUR.MAX - 1 : undefined) : mp.room.join('bb-' + code.toLowerCase())); if (at !== 'mp') { r.leave().catch(() => {}); mp.busy = false; return; }   // went back while it was connecting
-      mp.reset(); mp.hideList(); mp.r = r; mp.code = code; mp.host = host; if (host && mp.tmode) mp.tour = TOUR.fresh(+cfg.tper); mp.since = performance.now();
+      mp.reset(); mp.hideList(); mp.r = r; mp.code = code; mp.host = host; CHAT.start(); if (host && mp.tmode) mp.tour = TOUR.fresh(+cfg.tper); mp.since = performance.now();
       const gone = e => { if (mp.r === r) mp.leave(e && e.code === 'not_granted' ? OFFLINE : 'The connection was lost. Join again with the same code.'); };
       mp.off = [r.onPeers(c => { if (mp.r === r) mp.peers(c); }, gone)]; mp.me(); if (host) mp.publish(); mpSay(host ? '' : 'Looking for that match…'); mp.draw();
       if (!host) setTimeout(() => { if (mp.r === r && !mp.hostId) mp.leave('No match found with that code. Check the letters, and that the host still has the lobby open.'); }, 7000);
@@ -1449,7 +1452,7 @@ Object.assign(mp, {
   peers(c) {
     if (mp.host && mp.banned.size) mp.sayOut(); const all = c.peers.filter(p => p.kind !== 'agent' && !mp.banned.has(p.peer));
     if (mp.host) {
-      mp.asked(all); if (mp.tour) mp.teams(all);
+      mp.asked(all); mp.said(all); if (mp.tour) mp.teams(all);
       let ch = false; const here = new Set(all.map(p => p.peer));
       mp.seats.forEach((id, n) => { if (!id) return; const rb = mp.on && sim.robots.find(r => r.seat === n); if (here.has(id)) { if (rb && rb.ai && rb.hum) { rb.ai = false; toast(rb.o.name + ' is back', 'h'); } } else if (mp.on) { if (rb && !rb.ai) { rb.ai = true; toast(rb.o.name + ' left, a computer takes over', 'h'); } } else { mp.seats[n] = null; ch = true; } });
       if (!mp.on && !mp.tour) for (const p of all) {
@@ -1462,8 +1465,8 @@ Object.assign(mp, {
     const h = all.find(p => mp.hostId ? p.peer === mp.hostId : p.presence.host === 1 && !p.sameTab);
     if (!h) { if (mp.hostId && !mp.hostLeft) { mp.hostLeft = performance.now(); const r = mp.r; setTimeout(() => { if (mp.r === r && mp.hostLeft) mp.leave('The host left, so the match is over.'); }, 5000); } return; }
     if (Array.isArray(h.presence.out) && h.presence.out.includes(mp.id())) { mp.leave('The host removed you from this match.'); return; }
-    if (h.presence.no && h.presence.no === mp.askK) { mp.askK = 0; toast('The host said no to a restart'); }
-    mp.hostId = h.peer; mp.hostLeft = 0; const s = h.presence, was = mp.lobby && mp.lobby.st; mp.lobby = { st: s.st === 'play' ? 'play' : 'lobby', seats: [0, 1, 2, 3].map(n => Array.isArray(s.seats) && typeof s.seats[n] === 'string' ? s.seats[n] : null), lvl: s.lvl, fill: !!s.fill, by: typeof s.by === 'string' ? s.by : '' }; const tk = JSON.stringify(s.tour || null); if (tk !== mp.tourKey) { mp.tourKey = tk; mp.tour = TOUR.clean(s.tour); mp.draw(); }
+    if (h.presence.no && h.presence.no === mp.askK) { mp.askK = 0; toast('The host said no to a restart'); } if (h.presence.no && h.presence.no === mp.endK) { mp.endK = 0; toast('The host wants to keep playing'); }
+    mp.hostId = h.peer; mp.hostLeft = 0; CHAT.room_(NET.cleanChat(h.presence.chat), mp.id()); const s = h.presence, was = mp.lobby && mp.lobby.st; mp.lobby = { st: s.st === 'play' ? 'play' : 'lobby', seats: [0, 1, 2, 3].map(n => Array.isArray(s.seats) && typeof s.seats[n] === 'string' ? s.seats[n] : null), lvl: s.lvl, fill: !!s.fill, by: typeof s.by === 'string' ? s.by : '' }; const tk = JSON.stringify(s.tour || null); if (tk !== mp.tourKey) { mp.tourKey = tk; mp.tour = TOUR.clean(s.tour); mp.draw(); }
     if (mp.lobby.st === 'lobby') { if (mp.on) { mp.on = false; mp.mid = 0; demo('mp'); } if (!playing) mpSay(''); mp.draw(); return; }
     const my = mp.lobby.seats.indexOf(mp.id()), back = mp.on && mp.watch && !ended && my >= 0 && s.set && Array.isArray(s.set.seats) && !!s.set.seats[my];   // came back in the middle of a match: take the controls again
     if (s.set && (s.set.mid !== mp.mid || back)) mp.begin(s.set); if (mp.on) mp.hear(s); if (was !== 'play') mp.draw();
@@ -1478,10 +1481,26 @@ Object.assign(mp, {
   },
   // ---- restarting ---- the host can start the same match over; anyone else playing can ask for it
   redo() { if (!mp.host || !mp.on || mp.tour) return; $('redo').hidden = true; mp.go({ ...mp.set, mid: (Math.random() * 1e9 | 0) + 1 }); toast('Match restarted', 'h'); },
-  redoBtn() { const b = $('mpredo'), wait = performance.now() - (mp.askAt || -1e9) < 15000; b.hidden = !mp.on || !!mp.tour || mp.watch && !mp.host; b.disabled = !mp.host && wait; b.textContent = mp.host ? ended ? 'Play again' : 'Restart match' : wait ? 'Asked the host' : ended ? 'Ask to play again' : 'Ask the host to restart'; $('eask').hidden = b.hidden || !ended; $('eask').disabled = b.disabled; $('eask').textContent = b.textContent; },
+  redoBtn() { const b = $('mpredo'), wait = performance.now() - (mp.askAt || -1e9) < 15000; b.hidden = !mp.on || !!mp.tour || mp.watch && !mp.host; b.disabled = !mp.host && wait; b.textContent = mp.host ? ended ? 'Play again' : 'Restart match' : wait ? 'Asked the host' : ended ? 'Ask to play again' : 'Ask the host to restart'; $('eask').hidden = b.hidden || !ended; $('eask').disabled = b.disabled; $('eask').textContent = b.textContent; { const e = $('mpend'), w = performance.now() - (mp.endAt || -1e9) < 15000; e.hidden = !mp.on || mp.host || mp.watch || ended; e.disabled = w; e.textContent = w ? 'Asked the host' : 'Ask the host to end the match'; } },
   askRedo() { if (mp.host) { mp.redo(); return; } mp.askK = (Math.random() * 1e9 | 0) + 1; mp.askAt = performance.now(); mp.share({ ask: mp.askK }); toast('Asked the host to restart'); const r = mp.r; setTimeout(() => { if (mp.r === r) mp.redoBtn(); }, 15100); mp.redoBtn(); },
+  askEnd() { if (mp.host || !mp.on || ended) return; mp.endK = (Math.random() * 1e9 | 0) + 1; mp.endAt = performance.now(); mp.share({ end: mp.endK }); toast('Asked the host to end the match'); const r = mp.r; setTimeout(() => { if (mp.r === r) mp.redoBtn(); }, 15100); mp.redoBtn(); },
   asked(all) { // host: show the newest request. Someone who was told no has to wait before asking again
-    for (const p of all) { const k = p.presence.ask; if (p.sameTab || typeof k !== 'number' || mp.inp[p.peer + 'a'] === k) continue; mp.inp[p.peer + 'a'] = k; if (!mp.on || mp.tour || !mp.seats.includes(p.peer) || performance.now() - (mp.inp[p.peer + 'no'] || -1e9) < 30000) continue; const B = $('redo'); mp.asker = { id: p.peer, k }; B.firstChild.textContent = `${mp.who(p.peer).name} wants to ${ended ? 'play again' : 'restart the match'}`; B.hidden = false; clearTimeout(mp.askT); mp.askT = setTimeout(() => { B.hidden = true; }, 15000); }
+    for (const p of all) for (const [f, end] of [['ask', 0], ['end', 1]]) {
+      const k = p.presence[f], id = p.peer + (end ? 'e' : 'a'); if (p.sameTab || typeof k !== 'number' || mp.inp[id] === k) continue; mp.inp[id] = k; if (!mp.on || (end ? ended : mp.tour) || !mp.seats.includes(p.peer) || performance.now() - (mp.inp[id + 'no'] || -1e9) < 30000) continue;
+      const B = $('redo'), who = mp.tour ? mp.label(mp.tour.t.find(t => t.id === p.peer)) || mp.who(p.peer).name : mp.who(p.peer).name; mp.asker = { id, k, end }; B.firstChild.textContent = `${who} wants to ${end ? 'end the match' : ended ? 'play again' : 'restart the match'}`; $('rdyes').textContent = end ? 'End match' : 'Restart'; B.hidden = false; clearTimeout(mp.askT); mp.askT = setTimeout(() => { B.hidden = true; }, 15000);
+    }
+  },
+  // ---- chat ---- everyone sends their newest message to the host, and the host sends the last few to everyone
+  tell(text) { // returns why it could not be sent
+    const t = NET.cleanSay(text), now = performance.now(); if (!t || !mp.r) return 'That message could not be sent.'; mp.sayAt = mp.sayAt.filter(a => now - a < 15000); if (mp.sayAt.length >= 6) return 'Slow down a little.'; mp.sayAt.push(now);
+    if (mp.host) { mp.heardSay(mp.id(), t); return ''; } if (!mp.hostId) return 'Still connecting. Try again.'; const say = { k: (Math.random() * 1e9 | 0) + 1, t }, r = mp.r; mp.saying = say.k; for (const ms of [0, 400, 1200]) setTimeout(() => { if (mp.r === r && mp.saying === say.k) mp.share({ say }); }, ms); return '';   // sent a few times, in case one gets lost
+  },
+  heardSay(id, t) {
+    const T = mp.tour && mp.tour.t.find(q => q.id === id), w = mp.who(id); mp.chat = [...mp.chat, { k: ++mp.chatN, i: id, n: T ? mp.label(T) : w ? w.name + (w.team ? ', ' + w.team : '') : 'Player', t }].slice(mp.room && mp.room.direct ? -10 : -5);
+    const n = mp.chatN, r = mp.r; for (const ms of [0, 400, 1200]) setTimeout(() => { if (mp.r === r && mp.chatN === n) mp.share({ chat: mp.chat }); }, ms); CHAT.room_(NET.cleanChat(mp.chat), mp.id());
+  },
+  said(all) { // host: collect new messages. Nobody can flood the chat
+    const now = performance.now(); for (const p of all) { const s = p.presence.say; if (p.sameTab || !s || typeof s !== 'object' || typeof s.k !== 'number' || mp.inp[p.peer + 's'] === s.k) continue; mp.inp[p.peer + 's'] = s.k; const a = mp.inp[p.peer + 'st'] = (mp.inp[p.peer + 'st'] || []).filter(q => now - q < 15000), t = NET.cleanSay(s.t); if (!t || a.length >= 7) continue; a.push(now); mp.heardSay(p.peer, t); }
   },
   begin(set) { // everyone builds the same field
     const seats = [0, 1, 2, 3].map(n => { const q = Array.isArray(set.seats) ? set.seats[n] : null; return q ? NET.cleanSeat(q, BB) : q === false ? false : null; }), mine = (mp.host ? mp.seats : mp.lobby.seats).indexOf(mp.id()); if (!seats.some(q => q !== false)) return; mpSay('');
@@ -1512,7 +1531,7 @@ Object.assign(mp, {
     mp.share(o);
   },
   hear(s) { // guest: a new picture of the field
-    if (!s.m || typeof s.n !== 'number' || s.n === mp.n) return; mp.n = s.n; let q; try { q = NET.unpack(s.m); } catch (e) { return; } const now = performance.now(); mp.snaps.push({ at: now, s: q }); { const k = s.ack && s.ack[sim.o.mine], r = q.robots.find(r => r.seat === sim.o.mine); if (mp.ghost && r && Array.isArray(k) && Number.isFinite(k[0]) && Number.isFinite(k[1])) mp.ghost.hear(r, k[0], k[1]); } if (mp.snaps.length > 40) mp.snaps.shift();
+    if (!s.m || typeof s.n !== 'number' || s.n === mp.n) return; mp.n = s.n; let q; try { q = NET.unpack(s.m); } catch (e) { return; } const now = performance.now(); mp.snaps.push({ at: now, s: q }); { const L = mp.lag && mp.lag.mid === mp.mid ? mp.lag : mp.lag = Object.assign(new NET.Lag(mp.delay), { mid: mp.mid }); mp.delay = L.add(now, q.t * 1000); } { const k = s.ack && s.ack[sim.o.mine], r = q.robots.find(r => r.seat === sim.o.mine); if (mp.ghost && r && Array.isArray(k) && Number.isFinite(k[0]) && Number.isFinite(k[1])) mp.ghost.hear(r, k[0], k[1]); } if (mp.snaps.length > 40) mp.snaps.shift();
     if (Array.isArray(s.ev)) for (const e of s.ev) if (e && typeof e.k === 'number' && e.k > mp.heard && HEARD.includes(e.type)) { mp.heard = e.k; if (['red', 'blue'].includes(e.a) || !['tip', 'foul'].includes(e.type)) mp.later.push({ at: now + mp.delay, e: { ...e, rule: String(e.rule || '').slice(0, 90), pts: +e.pts || 0, n: +e.n || 0, v: +e.v || 0 } }); }
   },
   watchFrame(now, dt) { // guest: draw slightly in the past, so motion between two pictures is smooth
@@ -1614,7 +1633,7 @@ $('mpname').value = cfg.name; $('hsolo').onclick = () => screen('menu'); $('hrec
 const make = pub => { cfg.mpub = pub; save(); $('mpub-' + pub).checked = true; const v = crypto.getRandomValues(new Uint32Array(5)); mp.enter([...v].map(n => LETTERS[n % LETTERS.length]).join(''), true); };
 const joinCode = () => { const c = $('mpin').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) { mpSay('A match code is 5 letters.', true); return; } mp.enter(c, false); };
 $('mpgo').onclick = $('tgo').onclick = () => make('off'); $('mppub').onclick = $('tpub').onclick = () => make('on'); $('mpsee').onclick = () => mp.see(); $('mpjoin').onclick = joinCode; $('mpin').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5); }; $('mpin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); joinCode(); } };
-$('mpredo').onclick = $('eask').onclick = () => { const on = !ended; mp.askRedo(); if (on && !mp.host) setPause(false); }; $('rdyes').onclick = () => mp.redo(); $('rdno').onclick = () => { $('redo').hidden = true; if (mp.asker) { mp.inp[mp.asker.id + 'no'] = performance.now(); mp.share({ no: mp.asker.k }); } };
+$('mpredo').onclick = $('eask').onclick = () => { const on = !ended; mp.askRedo(); if (on && !mp.host) setPause(false); }; $('mpend').onclick = () => { mp.askEnd(); setPause(false); }; $('rdyes').onclick = () => mp.asker && mp.asker.end ? mp.toLobby() : mp.redo(); $('rdno').onclick = () => { $('redo').hidden = true; if (mp.asker) { mp.inp[mp.asker.id + 'no'] = performance.now(); mp.share({ no: mp.asker.k }); } };
 $('mpstart').onclick = () => mp.start(); $('mprobot').onclick = () => screen('menu'); $('mpcopy').onclick = async () => { try { await navigator.clipboard.writeText(mp.code); $('mpcopy').textContent = 'Copied'; } catch (e) { $('mpcopy').textContent = 'Copy blocked, read it out'; } setTimeout(() => { $('mpcopy').textContent = 'Copy code'; }, 1600); };
 try { const w = new Worker('tick.js'); w.onmessage = () => { if (document.hidden && mp.on && mp.host) { mp.run(performance.now()); events(); } }; } catch (e) {}   // keep the match going for the others while the host looks at another tab
 // ---- small popups ---- a new message or update, wherever you are. They go away by themselves; tapping a message opens it
@@ -1638,6 +1657,8 @@ else { crowdN.beat(); setInterval(crowdN.beat, 60000); document.addEventListener
 $('nvx').onclick = () => { fresh.off = 1; fresh.show(); }; setTimeout(fresh.look, 1500); setInterval(fresh.look, 180000); setInterval(fresh.show, 1000); addEventListener('focus', fresh.look); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh.look(); });
 // ---- accounts ---- signing in fills your nickname and team number in everywhere a name is asked for
 $('hacct').onclick = () => screen('people'); $('a-home').onclick = () => chatOver() ? closeChat() : screen('home');
+for (const id of ['gfx0', 'gfx1', 'gfx2']) { const e = $(id); e.onchange = () => { cfg.gfx = e.value; save(); for (const o of ['gfx0', 'gfx1', 'gfx2']) $(o).value = cfg.gfx; setGfx(); }; } { if (!['auto', 'best', 'fast'].includes(cfg.gfx)) cfg.gfx = 'auto'; for (const o of ['gfx0', 'gfx1', 'gfx2']) $(o).value = cfg.gfx; setGfx(); }
+CHAT.init({ open: cfg.chat === 'on' || cfg.chat === '' && !touch && innerWidth > 820, keep: o => { cfg.chat = o ? 'on' : 'off'; save(); }, still: () => keys.clear(), quiet: () => { $('pops').textContent = ''; }, playing: () => playing && !ended && !pauseOpen, away: () => !$('people').hidden || rep.on || !$('board').hidden, tell: t => mp.tell(t), sign: () => playing || mp.code ? openChat('', 'msg') : screen('people'), all: u => openChat(u, 'msg'), pop: (n, t) => pop(n, t, () => { CHAT.toggle(true); }) });
 if (!inClaude && /^https?:$/.test(location.protocol)) SOCIAL.start({ touch, who: () => board.who(), nick: () => cfg.rnick || '', pop: (head, text, user, tab) => pop(head, text, () => openChat(user, tab)), lobby: () => mp.code ? { code: mp.code, tour: !!(mp.tour || mp.tmode) } : null, busy: () => !!mp.code || playing && !ended, join: joinInvite, beat: () => { crowdN.at = -1e9; crowdN.beat(); }, name: me => { const k = me.nick + '|' + me.team; if (cfg.acct === k) return; cfg.acct = k; cfg.name = $('mpname').value = NET.cleanName(me.nick); cfg.rnick = nick(me.nick); cfg.rteam = me.team; if (me.team) { cfg.team = $('team').value = $('tnum').value = me.team; later(buildPreview, 60); } save(); } });
 window.game = { get sim() { return sim; }, view, play, keys, mp }; demo('home'); requestAnimationFrame(frame);
 }

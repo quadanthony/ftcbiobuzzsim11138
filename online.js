@@ -4,6 +4,7 @@
 (function (root) {
 'use strict';
 const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js', SUM = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
+const FULL = 7000;   // bytes still waiting to go out. On a slow connection, wait and send only the newest picture of the field, so nobody watches old ones that piled up
 const MAX = 12000, GUESTS = 7, QUIET = 9000, fail = code => Object.assign(new Error(code), { code });
 let lib = null, mine = null;   // mine: a guest keeps one id while the page is open, so joining again gives them their own robot back
 const load = () => lib || (lib = new Promise((ok, no) => { const s = document.createElement('script'); s.src = LIB; s.integrity = SUM; s.crossOrigin = 'anonymous'; s.onload = () => ok(root.Peer); s.onerror = () => { lib = null; s.remove(); no(fail('offline')); }; document.head.append(s); }));
@@ -22,7 +23,7 @@ async function join(name, host, cap = GUESTS) {   // cap: how many others can co
   const mark = (id, keys) => { for (const l of links.values()) if (l.id !== id) for (const k of keys) if (id === me || k === 'me') l.dirty.add(id + '\n' + k); };
   const flush = () => {
     last = performance.now(); clearTimeout(due); due = 0;
-    for (const l of links.values()) { if (slow.has(l.id) && last - l.sent < gap) { if (!due) due = setTimeout(flush, gap); continue; } if (!l.c.open || !l.dirty.size && !l.gone.length || l.c.dataChannel && l.c.dataChannel.bufferedAmount > 40000) continue; const p = {}; for (const d of l.dirty) { const [id, k] = d.split('\n'), q = all.get(id); if (q) (p[id] = p[id] || {})[k] = q[k] === undefined ? null : q[k]; } l.dirty.clear(); try { l.c.send({ n: ++l.n, p, gone: l.gone.splice(0) }); l.sent = last; } catch (e) {} }
+    for (const l of links.values()) { if (slow.has(l.id) && last - l.sent < gap) { if (!due) due = setTimeout(flush, gap); continue; } if (!l.c.open || !l.dirty.size && !l.gone.length || l.c.dataChannel && l.c.dataChannel.bufferedAmount > FULL) continue; const p = {}; for (const d of l.dirty) { const [id, k] = d.split('\n'), q = all.get(id); if (q) (p[id] = p[id] || {})[k] = q[k] === undefined ? null : q[k]; } l.dirty.clear(); try { l.c.send({ n: ++l.n, p, gone: l.gone.splice(0) }); l.sent = last; } catch (e) {} }
   };
   const soon = () => { const w = 30 - (performance.now() - last); if (w <= 0) flush(); else if (!due) due = setTimeout(flush, w); };
   const drop = id => { const l = links.get(id); if (!l) return; links.delete(id); try { l.c.close(); } catch (e) {} if (host) { all.delete(id); for (const o of links.values()) o.gone.push(id); soon(); } else for (const k of [...all.keys()]) if (k !== me) all.delete(k); tell(); };
